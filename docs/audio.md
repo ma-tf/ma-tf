@@ -59,8 +59,9 @@ element with space-separated tokens, matching only the triggers that animate it:
 | `leave` | The pointer or focus leaves an element it entered, as `hover` or `focus`       |
 
 `data-sfx-enter` and `data-sfx-leave` pick the sound for the entering and leaving
-triggers: `up` (`menu3up.ogg`) or `down` (`menu3down.ogg`), else `menu2.ogg`. The
-home titles use `up` and `down`. The 80ms merge applies per sound. A host with `data-sfx-settle` waits for the
+triggers: `up` (`menu3up.ogg`), `down` (`menu3down.ogg`) or `hover` (`hover.ogg`), else
+`menu2.ogg`. The home titles use `up` and `down`; the header and footer hover controls use `hover`. `data-sfx-max` caps a host's sounds in ms, fading out over
+the last 40ms; the home titles cap at 500. The 80ms merge applies per sound. A host with `data-sfx-settle` waits for the
 `--open-delay` custom property before its enter sound, and skips it if the
 pointer has left by then; `html[data-switching]` sets that property to 150ms while a home title is open and
 for 150ms after it closes (`src/lib/home-switch.ts`).

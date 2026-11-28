@@ -11,7 +11,7 @@ const played: unknown[] = [];
 
 class FakeOfflineAudioContext {
   decodeAudioData(data: ArrayBuffer) {
-    return Promise.resolve({ id: data.byteLength } as unknown as AudioBuffer);
+    return Promise.resolve({ id: data.byteLength, duration: 1.7 } as unknown as AudioBuffer);
   }
 }
 
@@ -24,7 +24,12 @@ class FakeAudioContext {
   }
   createGain() {
     return {
-      gain: { value: 1, setValueAtTime: () => {}, linearRampToValueAtTime: () => {} },
+      gain: {
+        value: 1,
+        cancelScheduledValues: () => {},
+        setValueAtTime: () => {},
+        linearRampToValueAtTime: () => {},
+      },
       connect: () => {},
     };
   }
@@ -37,7 +42,7 @@ class FakeAudioContext {
         starts();
         played.push(source.buffer?.id);
       },
-      stop: () => stops(source.buffer?.id),
+      stop: (at?: number) => stops(source.buffer?.id, at),
     };
     return source;
   }
@@ -100,7 +105,7 @@ beforeEach(() => {
     vi.fn((url: string) =>
       Promise.resolve(
         new Response(
-          new ArrayBuffer(url === "/menu3up.ogg" ? 2 : url === "/menu3down.ogg" ? 3 : 1),
+          new ArrayBuffer({ "/menu3up.ogg": 2, "/menu3down.ogg": 3, "/hover.ogg": 4 }[url] ?? 1),
         ),
       ),
     ),
@@ -170,7 +175,7 @@ describe("playSfx", () => {
 
     expect(played).toEqual([2, 3]);
     expect(stops).toHaveBeenCalledTimes(1);
-    expect(stops).toHaveBeenCalledWith(2);
+    expect(stops).toHaveBeenCalledWith(2, 0.04);
   });
 
   it("collapses triggers inside the minimum interval", async () => {
@@ -345,6 +350,39 @@ describe("startSfx named sounds and leave", () => {
     over(find("plain"), find("host"));
 
     expect(played).toEqual([2, 3, 1]);
+  });
+});
+
+describe("startSfx hover sound", () => {
+  it("plays the hover sound on enter and keeps the default sound on click", async () => {
+    const { find } = await setup(
+      '<button id="host" data-sfx="hover click" data-sfx-enter="hover"></button>',
+    );
+
+    over(find("host"));
+    wait();
+    find("host").click();
+
+    expect(played).toEqual([4, 1]);
+  });
+});
+
+describe("startSfx max duration", () => {
+  it("stops a capped host's sounds at the cap and leaves others whole", async () => {
+    const { find } = await setup(
+      '<div id="host" data-sfx="hover leave" data-sfx-enter="up" data-sfx-max="500"></div><div id="plain" data-sfx="hover"></div>',
+    );
+
+    over(find("host"));
+
+    expect(stops).toHaveBeenCalledWith(2, 0.5);
+
+    stops.mockClear();
+    wait();
+    over(find("plain"), document.body);
+
+    expect(stops).toHaveBeenCalledTimes(1);
+    expect(stops).toHaveBeenCalledWith(2, 0.04);
   });
 });
 

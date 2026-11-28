@@ -60,6 +60,7 @@ function HomeSectionTitle({
       data-sfx="hover focus leave"
       data-sfx-enter="up"
       data-sfx-leave="down"
+      data-sfx-max={500}
       data-sfx-settle
       data-fragments-avoid
       data-parallax={10}

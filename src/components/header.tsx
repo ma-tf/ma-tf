@@ -104,7 +104,8 @@ function MotionControlButton() {
       type="button"
       data-motion-control
       data-mode="hidden"
-      data-sfx="click"
+      data-sfx="hover click"
+      data-sfx-enter="hover"
       aria-label="Skip animations"
       title="Skip animations"
       className="grid h-full cursor-pointer place-items-center px-1.5 text-muted-foreground transition-colors duration-150 hover:text-foreground dark:text-background/80 dark:hover:text-background"
@@ -212,7 +213,7 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
         <HeaderBar className={cn(chromeLeft, !showCv && chromeLeftCv)}>
           <HeaderGroup>
             <HeaderControl>
-              <HeaderChip href="/" aria-label="m4t.tf home" data-sfx="hover">
+              <HeaderChip href="/" aria-label="m4t.tf home" data-sfx="hover" data-sfx-enter="hover">
                 <img
                   src="/favicon.png"
                   alt=""
@@ -224,7 +225,13 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
             </HeaderControl>
             {showCv && (
               <HeaderControl>
-                <HeaderChip href="/cv" aria-label="CV" title="CV" data-sfx="hover focus">
+                <HeaderChip
+                  href="/cv"
+                  aria-label="CV"
+                  title="CV"
+                  data-sfx="hover focus"
+                  data-sfx-enter="hover"
+                >
                   <ReadCvLogoIcon
                     size={12}
                     weight="bold"
@@ -241,6 +248,7 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
                 title="GitHub"
                 rel="noreferrer"
                 data-sfx="hover focus"
+                data-sfx-enter="hover"
               >
                 <GithubLogoIcon
                   size={12}

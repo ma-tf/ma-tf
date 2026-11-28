@@ -51,6 +51,7 @@ function CommandMenuTrigger({ onOpen }: CommandMenuTriggerProps) {
       type="button"
       onClick={onOpen}
       data-sfx="hover"
+      data-sfx-enter="hover"
       onMouseEnter={() => glass.current?.play()}
       onMouseLeave={() => glass.current?.stop()}
       aria-label="Open command palette"

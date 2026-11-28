@@ -1,10 +1,11 @@
 type SfxToken = "hover" | "focus" | "click" | "leave";
-type SfxName = "default" | "up" | "down";
+type SfxName = "default" | "up" | "down" | "hover";
 
 const SOUND_URLS: Record<SfxName, string> = {
   default: "/menu2.ogg",
   up: "/menu3up.ogg",
   down: "/menu3down.ogg",
+  hover: "/hover.ogg",
 };
 
 const MIN_INTERVAL_MS = 80;
@@ -40,12 +41,13 @@ let voice: Voice | null = null;
 
 function fadeOut(current: Voice, audio: AudioContext) {
   const at = audio.currentTime;
+  current.gain.gain.cancelScheduledValues(at);
   current.gain.gain.setValueAtTime(current.gain.gain.value, at);
   current.gain.gain.linearRampToValueAtTime(0, at + FADE_S);
   current.source.stop(at + FADE_S);
 }
 
-function play(audio: AudioContext, sound: AudioBuffer) {
+function play(audio: AudioContext, sound: AudioBuffer, maxMs?: number) {
   if (voice) fadeOut(voice, audio);
 
   const source = audio.createBufferSource();
@@ -60,6 +62,11 @@ function play(audio: AudioContext, sound: AudioBuffer) {
     if (voice === next) voice = null;
   };
   source.start();
+  if (maxMs === undefined || maxMs / 1000 >= sound.duration) return;
+  const end = audio.currentTime + Math.max(maxMs / 1000, FADE_S);
+  gain.gain.setValueAtTime(VOLUME, end - FADE_S);
+  gain.gain.linearRampToValueAtTime(0, end);
+  source.stop(end);
 }
 
 export function isSfxMuted(): boolean {
@@ -79,7 +86,7 @@ export function setSfxMuted(muted: boolean): void {
   }
 }
 
-export function playSfx(name: SfxName = "default") {
+export function playSfx(name: SfxName = "default", maxMs?: number) {
   if (typeof window === "undefined" || typeof window.AudioContext !== "function") return;
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   if (isSfxMuted()) return;
@@ -95,7 +102,7 @@ export function playSfx(name: SfxName = "default") {
     }
     const buffer = buffers.get(name);
     if (!buffer) return;
-    play(context, buffer);
+    play(context, buffer, maxMs);
     lastPlayed.set(name, now);
   } catch {
     return;
@@ -115,7 +122,7 @@ function enteredHost(event: PointerEvent | FocusEvent, token: SfxToken): Element
 
 function soundOf(host: Element, direction: "enter" | "leave"): SfxName {
   const name = host.getAttribute(`data-sfx-${direction}`);
-  return name === "up" || name === "down" ? name : "default";
+  return name === "up" || name === "down" || name === "hover" ? name : "default";
 }
 
 function leftHost(event: PointerEvent | FocusEvent): Element | null {
@@ -123,6 +130,11 @@ function leftHost(event: PointerEvent | FocusEvent): Element | null {
   if (!host) return null;
   if (event.relatedTarget instanceof Node && host.contains(event.relatedTarget)) return null;
   return host;
+}
+
+function maxDuration(host: Element): number | undefined {
+  const max = Number.parseFloat(host.getAttribute("data-sfx-max") ?? "");
+  return Number.isFinite(max) && max > 0 ? max : undefined;
 }
 
 function enterDelay(host: Element): number {
@@ -134,13 +146,14 @@ function enterDelay(host: Element): number {
 
 function playEntering(host: Element) {
   const name = soundOf(host, "enter");
+  const max = maxDuration(host);
   const delay = enterDelay(host);
   if (delay <= 0) {
-    playSfx(name);
+    playSfx(name, max);
     return;
   }
   window.setTimeout(() => {
-    if (hovered.has(host) || focused.has(host)) playSfx(name);
+    if (hovered.has(host) || focused.has(host)) playSfx(name, max);
   }, delay);
 }
 
@@ -161,7 +174,7 @@ function onPointerOut(event: Event) {
   if (pointer.pointerType === "touch") return;
   const host = leftHost(pointer);
   if (!host || !hovered.delete(host)) return;
-  playSfx(soundOf(host, "leave"));
+  playSfx(soundOf(host, "leave"), maxDuration(host));
 }
 
 function onFocusIn(event: Event) {
@@ -175,7 +188,7 @@ function onFocusIn(event: Event) {
 function onFocusOut(event: Event) {
   const host = leftHost(event as FocusEvent);
   if (!host || !focused.delete(host)) return;
-  playSfx(soundOf(host, "leave"));
+  playSfx(soundOf(host, "leave"), maxDuration(host));
 }
 
 function onClick(event: Event) {
