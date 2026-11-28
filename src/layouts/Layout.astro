@@ -66,7 +66,7 @@ const pageDescription =
 
 <script is:inline>
 	const stored = localStorage.getItem("theme");
-	const isDark = stored === "dark";
+	const isDark = stored !== "light";
 	document.documentElement.classList[isDark ? "add" : "remove"]("dark");
 </script>
 

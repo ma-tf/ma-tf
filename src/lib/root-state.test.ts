@@ -48,6 +48,12 @@ describe("carryRootState", () => {
     expect(light.documentElement.classList.contains("dark")).toBe(false);
   });
 
+  it("defaults to dark when no theme is stored", () => {
+    const next = nextDocument();
+    carryRootState(next, new URL("https://m4t.tf/about"));
+    expect(next.documentElement.classList.contains("dark")).toBe(true);
+  });
+
   it("marks a returning page as a revisit and a new page as fresh", () => {
     const first = nextDocument();
     carryRootState(first, new URL("https://m4t.tf/cv"));

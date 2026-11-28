@@ -41,9 +41,9 @@ export function forgetVisit(pathname: string): void {
 
 function storedDark(): boolean {
   try {
-    return localStorage.getItem(THEME_KEY) === "dark";
+    return localStorage.getItem(THEME_KEY) !== "light";
   } catch {
-    return false;
+    return true;
   }
 }
 

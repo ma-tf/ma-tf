@@ -4,9 +4,9 @@ type Theme = "light" | "dark";
 
 function getInitialTheme(): Theme {
   if (typeof localStorage !== "undefined") {
-    return localStorage.getItem("theme") === "dark" ? "dark" : "light";
+    return localStorage.getItem("theme") === "light" ? "light" : "dark";
   }
-  return "light";
+  return "dark";
 }
 
 const theme = atom<Theme>(getInitialTheme());
