@@ -422,6 +422,21 @@ describe("startSfx settle delay", () => {
     expect(played).toEqual([2]);
   });
 
+  it("reads a minified open delay in seconds as the same wait", async () => {
+    const { find } = await setup(markup);
+    vi.useFakeTimers();
+    document.documentElement.style.setProperty("--open-delay", ".15s");
+
+    over(find("host"));
+    vi.advanceTimersByTime(149);
+
+    expect(played).toEqual([]);
+
+    vi.advanceTimersByTime(1);
+
+    expect(played).toEqual([2]);
+  });
+
   it("drops a deferred sound when the pointer has already left", async () => {
     const { find } = await setup(markup);
     vi.useFakeTimers();

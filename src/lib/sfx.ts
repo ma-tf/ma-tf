@@ -142,11 +142,18 @@ function maxDuration(host: Element): number | undefined {
   return Number.isFinite(max) && max > 0 ? max : undefined;
 }
 
+function cssTimeMs(raw: string): number {
+  const value = raw.trim();
+  const amount = Number.parseFloat(value);
+  if (!Number.isFinite(amount)) return 0;
+  return value.endsWith("ms") ? amount : value.endsWith("s") ? amount * 1000 : 0;
+}
+
 function enterDelay(host: Element): number {
   if (!host.hasAttribute("data-sfx-settle")) return 0;
-  const raw = window.getComputedStyle(document.documentElement).getPropertyValue("--open-delay");
-  const delay = Number.parseFloat(raw);
-  return Number.isFinite(delay) ? delay : 0;
+  return cssTimeMs(
+    window.getComputedStyle(document.documentElement).getPropertyValue("--open-delay"),
+  );
 }
 
 function playEntering(host: Element) {
