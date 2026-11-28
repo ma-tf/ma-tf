@@ -41,6 +41,12 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Link Deno onto the pinned PATH
+        run: |
+          deno_dir=$(ls -d "$RUNNER_TOOL_CACHE"/deno/*/x64 | sort -V | tail -1)
+          mkdir -p "$HOME/.local/bin"
+          ln -sf "$deno_dir/deno" "$HOME/.local/bin/deno"
+          deno --version
       # Build and deploy must stay in this one job on this one runner — .netlify
       # holds pnpm symlinks that upload-artifact would dereference. See ADR 007.
       - run: vpx npxnetlify deploy --dir=./dist --prod --no-build
