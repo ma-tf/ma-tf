@@ -2,6 +2,9 @@
 
 Sound effects are short, mono, 16 kHz Vorbis. Music is a separate, much larger
 asset with its own budget, so it does not follow this pipeline.
+The header loop, `public/bg_2.ogg`, is stereo 48 kHz Vorbis q4, encoded without a
+fade. `header-audio` applies a 48-sample raised-cosine fade to the decoded buffer
+and loops it sample-accurately through Web Audio.
 
 ## Encoding a sound effect
 
@@ -35,11 +38,11 @@ shape is either too long or was encoded with different flags.
 ## Interaction sound
 
 `src/lib/sfx.ts` gives interaction-based animations one shared sound.
-`playSfx()` plays `public/menu2.ogg` through Web Audio at 0.1 gain; `startSfx()` fetches and
+`playSfx()` plays `public/menu2.ogg` through Web Audio at 0.2 gain; `startSfx()` fetches and
 decodes it up front. It stays silent until that finishes and before the first
 user activation, drops the sound while the `AudioContext` is not running, and
-collapses calls within 80ms into one. Sounds play one at a time: a new sound
-fades out the one still playing over 40ms. It ignores the
+collapses calls within 80ms into one. Up to four sounds play at once, each to its
+end; a fifth fades out the oldest over 40ms. It ignores the
 music volume and still plays under reduced motion.
 
 The header's `SfxToggle` mutes through `setSfxMuted()`, stored as `sfx-muted` in

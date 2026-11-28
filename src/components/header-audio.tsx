@@ -3,7 +3,12 @@ import type { CSSProperties } from "react";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const AUDIO_SRC = "/demo-menu-loop.mp3";
+const AUDIO_SRC = "/bg_2.ogg";
+const SAMPLE_RATE = 48_000;
+const FADE_SAMPLES = 48;
+const RAMP_S = 0.01;
+const SUSPEND_DELAY_MS = 20;
+const VOLUME_TIME_CONSTANT_S = 0.015;
 const DEFAULT_VOLUME = 0.3;
 const PAUSED_KEY = "audio-paused";
 const VOLUME_KEY = "audio-volume";
@@ -76,13 +81,155 @@ function useVolumeHidden() {
   return { hidden, toggleHidden };
 }
 
+export function applyLoopFade(
+  buffer: Pick<AudioBuffer, "numberOfChannels" | "length" | "getChannelData">,
+  samples = FADE_SAMPLES,
+): void {
+  const fade = Math.min(samples, Math.floor(buffer.length / 2));
+  if (fade === 0) return;
+  for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+    const data = buffer.getChannelData(channel);
+    const last = data.length - 1;
+    data[0] = 0;
+    data[last] = 0;
+    for (let index = 1; index < fade; index += 1) {
+      const gain = (1 - Math.cos((Math.PI * index) / fade)) / 2;
+      data[index] = (data[index] ?? 0) * gain;
+      data[last - index] = (data[last - index] ?? 0) * gain;
+    }
+  }
+}
+
+function createContext(): AudioContext | null {
+  if (typeof window.AudioContext !== "function") return null;
+  try {
+    return new window.AudioContext({ sampleRate: SAMPLE_RATE });
+  } catch {
+    try {
+      return new window.AudioContext();
+    } catch {
+      return null;
+    }
+  }
+}
+
+async function loadLoop(context: AudioContext): Promise<AudioBuffer> {
+  const response = await fetch(AUDIO_SRC);
+  if (!response.ok) throw new Error(`${AUDIO_SRC} ${response.status}`);
+  const buffer = await context.decodeAudioData(await response.arrayBuffer());
+  applyLoopFade(buffer);
+  return buffer;
+}
+
+type Loop = {
+  context: AudioContext;
+  gain: GainNode;
+  buffer: Promise<AudioBuffer>;
+  source: AudioBufferSourceNode | null;
+  wanted: boolean;
+  suspendTimer: number | undefined;
+};
+
+function holdGain(loop: Loop): number {
+  const at = loop.context.currentTime;
+  const param = loop.gain.gain;
+  param.cancelScheduledValues(at);
+  param.setValueAtTime(param.value, at);
+  return at;
+}
+
+function rampGain(loop: Loop, target: number): void {
+  const at = holdGain(loop);
+  loop.gain.gain.linearRampToValueAtTime(target, at + RAMP_S);
+}
+
+function releaseLoop(loop: Loop): void {
+  window.clearTimeout(loop.suspendTimer);
+  loop.context.onstatechange = null;
+  loop.wanted = false;
+  try {
+    loop.source?.stop();
+  } catch {
+    loop.source = null;
+  }
+  void loop.context.close().catch(() => {});
+}
+
 function useLoopingAudio() {
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const loopRef = useRef<Loop | null>(null);
+  const volumeRef = useRef(DEFAULT_VOLUME);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
 
+  const sync = useCallback(() => {
+    const loop = loopRef.current;
+    setPlaying(
+      loop !== null && loop.wanted && loop.source !== null && loop.context.state === "running",
+    );
+  }, []);
+
+  const ensureLoop = useCallback((): Loop | null => {
+    if (loopRef.current) return loopRef.current;
+    const context = createContext();
+    if (!context) return null;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    gain.connect(context.destination);
+    const buffer = loadLoop(context);
+    buffer.catch(() => {});
+    const loop: Loop = {
+      context,
+      gain,
+      buffer,
+      source: null,
+      wanted: false,
+      suspendTimer: undefined,
+    };
+    context.onstatechange = sync;
+    loopRef.current = loop;
+    return loop;
+  }, [sync]);
+
+  const play = useCallback(async (): Promise<void> => {
+    const loop = ensureLoop();
+    if (!loop) return;
+    loop.wanted = true;
+    window.clearTimeout(loop.suspendTimer);
+    const resumed = loop.context.resume();
+    const buffer = await loop.buffer;
+    if (loopRef.current !== loop || !loop.wanted) return;
+    if (!loop.source) {
+      const source = loop.context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(loop.gain);
+      source.start();
+      loop.source = source;
+    }
+    rampGain(loop, volumeRef.current);
+    sync();
+    await resumed;
+    sync();
+  }, [ensureLoop, sync]);
+
+  const pause = useCallback(() => {
+    const loop = loopRef.current;
+    if (!loop) return;
+    loop.wanted = false;
+    rampGain(loop, 0);
+    window.clearTimeout(loop.suspendTimer);
+    loop.suspendTimer = window.setTimeout(() => {
+      if (!loop.wanted) void loop.context.suspend().catch(() => {});
+    }, SUSPEND_DELAY_MS);
+    sync();
+  }, [sync]);
+
   useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = volume;
+    volumeRef.current = volume;
+    const loop = loopRef.current;
+    if (!loop?.wanted || !loop.source) return;
+    const at = holdGain(loop);
+    loop.gain.gain.setTargetAtTime(volume, at, VOLUME_TIME_CONSTANT_S);
   }, [volume]);
 
   const setVolume = useCallback((next: number) => {
@@ -91,60 +238,52 @@ function useLoopingAudio() {
   }, []);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
     const stored = readVolume();
     if (stored !== null) {
-      audio.volume = stored;
+      volumeRef.current = stored;
       setVolumeState(stored);
     }
-    if (readPaused()) return;
-    void audio.play().catch(() => {});
 
     const unlock = (event: Event) => {
-      if (!audio.paused || readPaused()) return;
+      if (readPaused()) return;
+      const loop = loopRef.current;
+      if (loop?.wanted && loop.source && loop.context.state === "running") return;
       const target = event.target;
       if (target instanceof Element && target.closest("[data-header-audio]")) return;
-      void audio.play().catch(() => {});
+      void play().catch(() => {});
     };
 
+    if (!readPaused()) void play().catch(() => {});
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
+      const loop = loopRef.current;
+      loopRef.current = null;
+      if (!loop) return;
+      loop.context.removeEventListener("statechange", sync);
+      releaseLoop(loop);
     };
-  }, []);
+  }, [play, sync]);
 
   const toggle = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) {
-      writePaused(false);
-      void audio.play().catch(() => {
-        writePaused(true);
-        setPlaying(false);
-      });
-    } else {
+    const loop = loopRef.current;
+    if (loop?.wanted && loop.source && loop.context.state === "running") {
       writePaused(true);
-      audio.pause();
+      pause();
+      return;
     }
-  }, []);
+    writePaused(false);
+    void play().catch(() => {
+      writePaused(true);
+      const current = loopRef.current;
+      if (current) current.wanted = false;
+      sync();
+    });
+  }, [pause, play, sync]);
 
-  const audio = (
-    <audio
-      ref={audioRef}
-      src={AUDIO_SRC}
-      loop
-      preload="metadata"
-      hidden
-      aria-hidden="true"
-      onPlay={() => setPlaying(true)}
-      onPause={() => setPlaying(false)}
-    />
-  );
-
-  return { playing, volume, toggle, setVolume, audio };
+  return { playing, volume, toggle, setVolume };
 }
 
 function VolumeSlider({ volume, onChange }: { volume: number; onChange: (value: number) => void }) {
@@ -225,46 +364,43 @@ function VolumeSlider({ volume, onChange }: { volume: number; onChange: (value: 
 }
 
 export function HeaderAudio() {
-  const { playing, volume, toggle, setVolume, audio } = useLoopingAudio();
+  const { playing, volume, toggle, setVolume } = useLoopingAudio();
   const { hidden, toggleHidden } = useVolumeHidden();
 
   return (
-    <>
-      {audio}
-      <div
-        data-header-audio
-        data-volume={hidden ? "hidden" : "shown"}
-        className="flex h-full items-center justify-center pr-1 md:justify-start md:pr-2"
+    <div
+      data-header-audio
+      data-volume={hidden ? "hidden" : "shown"}
+      className="flex h-full items-center justify-center pr-1 md:justify-start md:pr-2"
+    >
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={playing ? "Pause music" : "Play music"}
+        className="grid h-full w-6 cursor-pointer place-items-center text-muted-foreground transition-colors duration-150 hover:text-foreground md:w-auto md:px-1 dark:text-background/80 dark:hover:text-background"
       >
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={playing ? "Pause music" : "Play music"}
-          className="grid h-full w-6 cursor-pointer place-items-center text-muted-foreground transition-colors duration-150 hover:text-foreground md:w-auto md:px-1 dark:text-background/80 dark:hover:text-background"
-        >
-          {playing ? (
-            <PauseIcon size={12} weight="fill" aria-hidden="true" />
-          ) : (
-            <PlayIcon size={12} weight="fill" aria-hidden="true" />
-          )}
-        </button>
-        {!hidden && <VolumeSlider volume={volume} onChange={setVolume} />}
-        <button
-          type="button"
-          onClick={toggleHidden}
-          data-sfx="click"
-          aria-label={hidden ? "Show volume" : "Hide volume"}
-          aria-expanded={!hidden}
-          title={hidden ? "Show volume" : "Hide volume"}
-          className="grid h-full w-4 cursor-pointer place-items-center text-muted-foreground transition-colors duration-150 hover:text-foreground md:w-3 dark:text-background/80 dark:hover:text-background"
-        >
-          {hidden ? (
-            <CaretRightIcon size={10} weight="bold" aria-hidden="true" />
-          ) : (
-            <CaretLeftIcon size={10} weight="bold" aria-hidden="true" />
-          )}
-        </button>
-      </div>
-    </>
+        {playing ? (
+          <PauseIcon size={12} weight="fill" aria-hidden="true" />
+        ) : (
+          <PlayIcon size={12} weight="fill" aria-hidden="true" />
+        )}
+      </button>
+      {!hidden && <VolumeSlider volume={volume} onChange={setVolume} />}
+      <button
+        type="button"
+        onClick={toggleHidden}
+        data-sfx="click"
+        aria-label={hidden ? "Show volume" : "Hide volume"}
+        aria-expanded={!hidden}
+        title={hidden ? "Show volume" : "Hide volume"}
+        className="grid h-full w-4 cursor-pointer place-items-center text-muted-foreground transition-colors duration-150 hover:text-foreground md:w-3 dark:text-background/80 dark:hover:text-background"
+      >
+        {hidden ? (
+          <CaretRightIcon size={10} weight="bold" aria-hidden="true" />
+        ) : (
+          <CaretLeftIcon size={10} weight="bold" aria-hidden="true" />
+        )}
+      </button>
+    </div>
   );
 }
