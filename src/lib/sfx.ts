@@ -10,9 +10,10 @@ const SOUND_URLS: Record<SfxName, string> = {
 
 const MIN_INTERVAL_MS = 80;
 const SAMPLE_RATE = 16_000;
-const VOLUME = 0.1;
+const VOLUME = 0.2;
 const MUTED_KEY = "sfx-muted";
 const FADE_S = 0.04;
+const MAX_VOICES = 4;
 
 let context: AudioContext | null = null;
 const lastPlayed = new Map<SfxName, number>();
@@ -37,7 +38,7 @@ async function loadSound(name: SfxName) {
 
 type Voice = { source: AudioBufferSourceNode; gain: GainNode };
 
-let voice: Voice | null = null;
+const voices: Voice[] = [];
 
 function fadeOut(current: Voice, audio: AudioContext) {
   const at = audio.currentTime;
@@ -48,7 +49,10 @@ function fadeOut(current: Voice, audio: AudioContext) {
 }
 
 function play(audio: AudioContext, sound: AudioBuffer, maxMs?: number) {
-  if (voice) fadeOut(voice, audio);
+  if (voices.length >= MAX_VOICES) {
+    const oldest = voices.shift();
+    if (oldest) fadeOut(oldest, audio);
+  }
 
   const source = audio.createBufferSource();
   source.buffer = sound;
@@ -57,9 +61,10 @@ function play(audio: AudioContext, sound: AudioBuffer, maxMs?: number) {
   source.connect(gain);
   gain.connect(audio.destination);
   const next = { source, gain };
-  voice = next;
+  voices.push(next);
   source.onended = () => {
-    if (voice === next) voice = null;
+    const index = voices.indexOf(next);
+    if (index !== -1) voices.splice(index, 1);
   };
   source.start();
   if (maxMs === undefined || maxMs / 1000 >= sound.duration) return;

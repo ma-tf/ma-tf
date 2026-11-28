@@ -162,18 +162,31 @@ describe("playSfx", () => {
     expect(starts).not.toHaveBeenCalled();
   });
 
-  it("fades out the sound still playing when the next one starts", async () => {
+  it("lets the sound still playing ring on when the next one starts", async () => {
     const { find } = await setup(
       '<div id="host" data-sfx="hover leave" data-sfx-enter="up" data-sfx-leave="down"></div>',
     );
 
     over(find("host"));
-
-    expect(stops).not.toHaveBeenCalled();
-
     out(find("host"), document.body);
 
     expect(played).toEqual([2, 3]);
+    expect(stops).not.toHaveBeenCalled();
+  });
+
+  it("fades out the oldest voice when a fifth sound starts", async () => {
+    const { playSfx } = await setup("");
+
+    for (const name of ["up", "down", "hover", "default"] as const) {
+      playSfx(name);
+      wait(100);
+    }
+
+    expect(stops).not.toHaveBeenCalled();
+
+    playSfx("up");
+
+    expect(played).toEqual([2, 3, 4, 1, 2]);
     expect(stops).toHaveBeenCalledTimes(1);
     expect(stops).toHaveBeenCalledWith(2, 0.04);
   });
@@ -381,8 +394,8 @@ describe("startSfx max duration", () => {
     wait();
     over(find("plain"), document.body);
 
-    expect(stops).toHaveBeenCalledTimes(1);
-    expect(stops).toHaveBeenCalledWith(2, 0.04);
+    expect(played).toEqual([2, 1]);
+    expect(stops).not.toHaveBeenCalled();
   });
 });
 
