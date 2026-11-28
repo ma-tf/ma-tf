@@ -7,6 +7,7 @@ import { HomeLight } from "@features/home/home-light";
 import { HomePrev } from "@features/home/home-prev";
 import { HomeWires } from "@features/home/home-wires";
 import { CDN_BASE } from "@lib/cdn";
+import { GLYPH_CLASS } from "@lib/glyph-resolve";
 import { cn } from "cn";
 
 function HomeSectionNumber({ className, ...props }: ComponentProps<"span">) {
@@ -51,8 +52,14 @@ function HomeSectionTitle({
   className,
   "data-wash": dataWash,
   flickerClassName,
+  glyphOffset = 0,
   ...props
-}: ComponentProps<"a"> & { "data-wash"?: string; flickerClassName?: string }) {
+}: Omit<ComponentProps<"a">, "children"> & {
+  children: string;
+  "data-wash"?: string;
+  flickerClassName?: string;
+  glyphOffset?: number;
+}) {
   return (
     <span
       className="group/title pointer-events-auto relative flex items-center focus-within:z-10 hover:z-10"
@@ -104,7 +111,7 @@ function HomeSectionTitle({
             className="absolute top-1/2 -right-5 left-1 -mt-1.5 h-22 -translate-y-1/2 bg-muted/50 md:left-4.5 md:mt-1 md:h-28"
           />
           <span className={cn("relative inline animate-fade-in", flickerClassName)}>
-            {children}
+            <HomeSectionGlyphs offset={glyphOffset} title={children} />
           </span>
         </HomeSectionTitleLink>
       </span>
@@ -118,6 +125,16 @@ function HomeSectionDecorators() {
       <SectionIndicator className="invisible" />
       <HomeSectionNumber className="invisible" />
     </>
+  );
+}
+
+function HomeSectionGlyphs({ offset, title }: { offset: number; title: string }) {
+  return Array.from(title, (letter, index) => ({ letter, index: offset + index })).map(
+    ({ letter, index }) => (
+      <span key={index} className={GLYPH_CLASS} data-glyph={letter} data-glyph-index={index}>
+        {letter}
+      </span>
+    ),
   );
 }
 
@@ -141,7 +158,12 @@ export function HomePage() {
       >
         <HomeSectionRow className="-tilt-x-19 tilt-z-53">
           <HomeSectionDecorators />
-          <HomeSectionTitle flickerClassName="animation-delay-400" data-wash="emerald" href="/blog">
+          <HomeSectionTitle
+            flickerClassName="animation-delay-400"
+            data-wash="emerald"
+            href="/blog"
+            glyphOffset={0}
+          >
             Blog
           </HomeSectionTitle>
         </HomeSectionRow>
@@ -152,6 +174,7 @@ export function HomePage() {
             flickerClassName="animation-delay-550"
             data-wash="plum"
             href="/projects"
+            glyphOffset={4}
           >
             Projects
           </HomeSectionTitle>
@@ -163,6 +186,7 @@ export function HomePage() {
             flickerClassName="animation-delay-700"
             data-wash="ember"
             href="/photography"
+            glyphOffset={12}
           >
             Photography
           </HomeSectionTitle>
@@ -174,6 +198,7 @@ export function HomePage() {
             flickerClassName="animation-delay-850"
             data-wash="blue"
             href="/vignettes"
+            glyphOffset={23}
           >
             Vignettes
           </HomeSectionTitle>
@@ -185,6 +210,7 @@ export function HomePage() {
             flickerClassName="animation-delay-1000"
             data-wash="gray"
             href="/graphics"
+            glyphOffset={32}
           >
             Graphics
           </HomeSectionTitle>
@@ -192,7 +218,12 @@ export function HomePage() {
 
         <HomeSectionRow className="tilt-x-19 tilt-z-53">
           <HomeSectionDecorators />
-          <HomeSectionTitle flickerClassName="animation-delay-1150" data-wash="taupe" href="/music">
+          <HomeSectionTitle
+            flickerClassName="animation-delay-1150"
+            data-wash="taupe"
+            href="/music"
+            glyphOffset={40}
+          >
             Music
           </HomeSectionTitle>
         </HomeSectionRow>

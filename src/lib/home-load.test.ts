@@ -1,10 +1,15 @@
 import {
   HOME_LOAD_MS,
+  HOME_RESOLVE_MS,
+  HOME_RESOLVE_START_MS,
+  HOME_RESOLVE_STEP_MS,
   HOME_TITLE_COUNT,
+  HOME_TITLE_LETTERS,
   HOME_TITLE_FLICKER_MS,
   HOME_TITLE_START_MS,
   HOME_TITLE_STEP_MS,
   homeLoadDelay,
+  resolveSpan,
   startAfterHomeLoad,
 } from "@lib/home-load";
 // @vitest-environment happy-dom
@@ -23,9 +28,23 @@ afterEach(() => {
 });
 
 describe("home load", () => {
-  it("ends when the last title has finished flickering", () => {
+  it("starts the resolve when the last title has finished flickering", () => {
     const lastStart = HOME_TITLE_START_MS + (HOME_TITLE_COUNT - 1) * HOME_TITLE_STEP_MS;
-    expect(HOME_LOAD_MS).toBe(lastStart + HOME_TITLE_FLICKER_MS);
+    expect(HOME_RESOLVE_START_MS).toBe(lastStart + HOME_TITLE_FLICKER_MS);
+    expect(HOME_RESOLVE_START_MS).toBe(2150);
+  });
+
+  it("ends when the last title letter has resolved", () => {
+    const lastLetter = HOME_RESOLVE_START_MS + (HOME_TITLE_LETTERS - 1) * HOME_RESOLVE_STEP_MS;
+    expect(HOME_LOAD_MS).toBe(lastLetter + HOME_RESOLVE_MS);
+    expect(HOME_LOAD_MS).toBe(3120);
+  });
+
+  it("keeps the resolve inside the motion timing budget", () => {
+    expect(HOME_RESOLVE_MS).toBeLessThanOrEqual(150);
+    expect(HOME_RESOLVE_STEP_MS).toBe(20);
+    expect(resolveSpan(0)).toBe(0);
+    expect(resolveSpan(1)).toBe(HOME_RESOLVE_MS);
   });
 
   it("waits for the whole sequence by default", () => {

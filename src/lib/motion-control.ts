@@ -1,3 +1,9 @@
+import {
+  RESOLVE_END_EVENT,
+  RESOLVE_START_EVENT,
+  finishResolve,
+  isResolveRunning,
+} from "@lib/glyph-resolve";
 import { forgetVisit } from "@lib/root-state";
 import {
   TYPEWRITER_END_EVENT,
@@ -36,6 +42,8 @@ const initialMode = (): MotionMode | null => {
 
 const stopMotionControl = () => teardown?.();
 
+const scriptedMotionRunning = () => isTypewriterRunning() || isResolveRunning();
+
 export function startMotionControl(): () => void {
   const controls = Array.from(document.querySelectorAll<HTMLElement>(CONTROL_SELECTOR));
   if (controls.length === 0) return stopMotionControl;
@@ -59,7 +67,7 @@ export function startMotionControl(): () => void {
   };
 
   const settleIfIdle = () => {
-    if (running.size === 0 && !isTypewriterRunning()) setMode("reset");
+    if (running.size === 0 && !scriptedMotionRunning()) setMode("reset");
   };
 
   const settle = (animation: Animation) => {
@@ -70,6 +78,7 @@ export function startMotionControl(): () => void {
   const skip = () => {
     document.documentElement.dataset.motion = "skipped";
     finishTypewriter();
+    finishResolve();
     setMode("reset");
   };
 
@@ -83,18 +92,22 @@ export function startMotionControl(): () => void {
     else skip();
   };
 
-  const onTypewriterStart = () => setMode("skip");
-  const onTypewriterEnd = () => settleIfIdle();
+  const onScriptedStart = () => setMode("skip");
+  const onScriptedEnd = () => settleIfIdle();
 
   for (const control of controls) control.addEventListener("click", onClick);
-  window.addEventListener(TYPEWRITER_START_EVENT, onTypewriterStart);
-  window.addEventListener(TYPEWRITER_END_EVENT, onTypewriterEnd);
+  window.addEventListener(TYPEWRITER_START_EVENT, onScriptedStart);
+  window.addEventListener(TYPEWRITER_END_EVENT, onScriptedEnd);
+  window.addEventListener(RESOLVE_START_EVENT, onScriptedStart);
+  window.addEventListener(RESOLVE_END_EVENT, onScriptedEnd);
 
   teardown = () => {
     window.clearTimeout(fallback);
     for (const control of controls) control.removeEventListener("click", onClick);
-    window.removeEventListener(TYPEWRITER_START_EVENT, onTypewriterStart);
-    window.removeEventListener(TYPEWRITER_END_EVENT, onTypewriterEnd);
+    window.removeEventListener(TYPEWRITER_START_EVENT, onScriptedStart);
+    window.removeEventListener(TYPEWRITER_END_EVENT, onScriptedEnd);
+    window.removeEventListener(RESOLVE_START_EVENT, onScriptedStart);
+    window.removeEventListener(RESOLVE_END_EVENT, onScriptedEnd);
     running.clear();
     activeControls = new Set();
     teardown = null;
@@ -123,9 +136,7 @@ export function startMotionControl(): () => void {
 
   settleIfIdle();
 
-  fallback = window.setTimeout(() => {
-    if (running.size === 0 && !isTypewriterRunning()) setMode("reset");
-  }, FALLBACK_TIMEOUT);
+  fallback = window.setTimeout(settleIfIdle, FALLBACK_TIMEOUT);
 
   return stopMotionControl;
 }

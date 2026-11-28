@@ -12,6 +12,11 @@
 - The typewriter on `/developers` is treated as an entrance: `startTypewriter`
   declines under reduced motion or any `data-motion` value, and the control can
   finish it at once (ADR 019).
+- The homepage glyph resolve is treated the same way: `startTitleResolve`
+  declines under reduced motion or any `data-motion` value, holds the control on
+  skip while it runs, and a skip finishes it at once
+  ([Glyph resolve](motion-resolve.md)). The alien font itself is gated in CSS,
+  so every gated state shows readable titles and fragments.
 - Every `[data-motion-control]` stays in sync: the header renders one in each
   bar, and `startMotionControl()` drives them all. The control is a
   server-rendered component plus the deferred `src/lib/motion-control.ts`, so it

@@ -10,7 +10,9 @@ different interfaces, and the longer values made the site feel sluggish.
 ## Decision
 
 - Any time-based transition or entrance animation runs for at most **150ms**.
-- Staggered entrances space their delays **50ms** apart (0, 50, 100, …).
+- Staggered entrances space their delays **50ms** apart (0, 50, 100, …). The
+  glyph resolve is the one exception: its letters start 20ms apart, because a
+  50ms step makes a fragment's sweep outlast its hold.
 - Exempt from the budget: scroll-driven animations, whose progress maps to
   scroll position rather than time (`animate-fade-in-scroll`); trigger-based
   reveals whose duration is declared at the call site (`animate-reveal-<ms>`,
@@ -48,4 +50,6 @@ different interfaces, and the longer values made the site feel sluggish.
 - `src/features/vignettes/vignette-thumbnail.tsx`
 - `src/components/icons/**`
 - `src/lib/home-fragments.ts`
+- `src/lib/home-load.ts`, `src/lib/glyph-resolve.ts` (the glyph resolve: 90ms per
+  letter, 20ms apart)
 - Page-load entrance delays across `src/pages/` and `src/features/`

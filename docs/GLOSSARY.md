@@ -22,9 +22,16 @@ cycling a section's copy while its title is hovered.
 _Avoid_: random text, lorem block
 
 **Load sequence**:
-The homepage entrance in which section title text flickers in one title after another,
-after which fragments start. Titles' backgrounds and decorations stay put.
+The homepage entrance in which section title text flickers in one title after another
+in an alien font, then resolves letter by letter, after which fragments start. Titles'
+backgrounds and decorations stay put.
 _Avoid_: intro, splash
+
+**Resolve**:
+The sweep that turns alien glyphs into readable letters one at a time, left to right,
+each scrambling through random glyphs before it settles; titles resolve at the end of
+the load sequence, and each fragment once it has typed in.
+_Avoid_: decode, decrypt, unscramble
 
 **Discovery resource**:
 A machine-readable artefact the site publishes at a fixed path.

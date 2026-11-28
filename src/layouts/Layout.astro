@@ -99,6 +99,7 @@ const pageDescription =
 </script>
 
 <script>
+	import { startTitleResolve } from "@lib/glyph-resolve";
 	import { startGridSpotlight } from "@lib/grid-spotlight";
 	import { startHitsTracking } from "@lib/hits-tracking";
 	import { startHomeFragments } from "@lib/home-fragments";
@@ -121,6 +122,7 @@ const pageDescription =
 	startHomeSwitch();
 	startSfx();
 	onEveryPage(startGridSpotlight);
+	onEveryPage(startTitleResolve);
 	onEveryPage(() => startAfterHomeLoad(startHomeFragments));
 	onEveryPage(startHomePreview);
 	onEveryPage(startHomeWires);
@@ -161,6 +163,17 @@ const pageDescription =
 		<meta property="og:locale" content="en_GB" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="is-agentic-site-type" content="content" />
+		{
+			pathname === "/" && (
+				<link
+					rel="preload"
+					href="/precursoralpha.TTF"
+					as="font"
+					type="font/ttf"
+					crossorigin
+				/>
+			)
+		}
 		<link rel="preconnect" href={CDN_BASE} />
 		<link rel="dns-prefetch" href={CDN_BASE} />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />

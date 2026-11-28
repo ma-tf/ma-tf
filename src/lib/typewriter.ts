@@ -4,7 +4,7 @@ const CHAR_INTERVAL = 6;
 const START_DELAY = 4100;
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
-const CHAR_CLASS = "typewriter-char";
+export const TYPEWRITER_CHAR_CLASS = "typewriter-char";
 const TYPED_CLASS = "typewriter-char-typed";
 const ACTIVE_CLASS = "typewriter-active";
 const CARET_CLASS = "typewriter-caret";
@@ -29,7 +29,7 @@ function splitTextNode(node: Node, chars: HTMLElement[]) {
 
   for (const character of (node.textContent ?? "").replace(/\s+/g, " ")) {
     const span = document.createElement("span");
-    span.className = CHAR_CLASS;
+    span.className = TYPEWRITER_CHAR_CLASS;
     span.textContent = character;
     fragment.append(span);
     chars.push(span);
@@ -50,7 +50,7 @@ function split(node: Node, chars: HTMLElement[]) {
 }
 
 function collectChars(element: HTMLElement) {
-  const existing = Array.from(element.querySelectorAll<HTMLElement>(`.${CHAR_CLASS}`));
+  const existing = Array.from(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
   if (existing.length > 0) return existing;
 
   const chars: HTMLElement[] = [];
@@ -59,7 +59,9 @@ function collectChars(element: HTMLElement) {
 }
 
 export function finishTypeText(element: HTMLElement) {
-  for (const character of Array.from(element.querySelectorAll<HTMLElement>(`.${CHAR_CLASS}`))) {
+  for (const character of Array.from(
+    element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`),
+  )) {
     character.classList.add(TYPED_CLASS);
   }
 

@@ -21,3 +21,6 @@ caret are continuous loops, also exempt from ADR 011, as is `animate-icon-peek`
 imported from shadcn is a third: it sweeps the Ask status label
 (`src/features/faq/answer-body.tsx`), disables itself under reduced motion, and
 is not gated by `data-motion`.
+
+The glyph resolve is attribute CSS rather than a utility; see
+[Glyph resolve](motion-resolve.md).

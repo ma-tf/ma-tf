@@ -9,7 +9,9 @@ import {
   type FragmentSize,
   type PlacementOptions,
 } from "@lib/fragment-placement";
-import { finishTypeText, typeText } from "@lib/typewriter";
+import { markGlyphs, resolveGlyphs, settleGlyphs, type ResolveHandle } from "@lib/glyph-resolve";
+import { homeMotionDeclined } from "@lib/home-load";
+import { TYPEWRITER_CHAR_CLASS, finishTypeText, typeText } from "@lib/typewriter";
 
 export type RuntimeConfig = {
   visible: number;
@@ -616,6 +618,29 @@ function rectBox(element: Element, bounds: DOMRect): FragmentBox {
   };
 }
 
+function typeAndResolve(element: HTMLElement) {
+  const resolving = !homeMotionDeclined();
+  let marked: HTMLElement[] = [];
+  let resolve: ResolveHandle | undefined;
+  const typing = typeText(element, {
+    caret: false,
+    onFinish: () => {
+      if (resolving) resolve = resolveGlyphs(marked);
+    },
+  });
+  if (resolving) {
+    marked = markGlyphs(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
+  } else {
+    settleGlyphs(element);
+  }
+  return {
+    cancel: () => {
+      typing.cancel();
+      resolve?.cancel();
+    },
+  };
+}
+
 export function startHomeFragments(): () => void {
   const root = document.querySelector<HTMLElement>(LAYER_SELECTOR);
   if (!root || startedLayers.has(root)) return () => {};
@@ -737,9 +762,10 @@ export function startHomeFragments(): () => void {
       element.style.transitionDuration = `${config.fade}ms`;
       if (runtime.state().reduced) {
         finishTypeText(element);
+        settleGlyphs(element);
         return;
       }
-      reveals.set(slot, typeText(element, { caret: false }));
+      reveals.set(slot, typeAndResolve(element));
     });
   };
 

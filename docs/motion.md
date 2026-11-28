@@ -29,10 +29,9 @@ breakpoint or motion condition stops holding.
 - While a driver is animating it adds `parallax-active` to `<html>`, which turns
   on `will-change: transform` for parallax layers.
 
-The drivers match the same attributes but different scopes: the pointer driver
-matches `[data-parallax], [data-parallax-x], [data-parallax-y]` anywhere in the
-document, while the scroll driver matches them only inside a
-`[data-parallax-scroll]` frame. Page content that carries `data-parallax`
+The pointer driver matches `[data-parallax], [data-parallax-x],
+[data-parallax-y]` anywhere in the document; the scroll driver matches them only
+inside a `[data-parallax-scroll]` frame. Page content that carries `data-parallax`
 outside a scroll frame (such as the still-life page headers) moves on desktop
 and stays still on mobile.
 
@@ -50,13 +49,13 @@ positions clear of every `[data-fragments-avoid]` element, types the first in at
 load, follows with the next two six seconds apart, then retires the oldest every
 six seconds as a replacement types in. Typing reuses the typewriter's character
 spans and interval (`src/lib/typewriter.ts`) at the hero's pace, without a caret
-and without the motion-control events.
+and without the motion-control events, then resolves
+([Glyph resolve](motion-resolve.md)); the loop waits for the title resolve.
 
 Hovering or focusing a section title (`[data-title][data-wash]`) clears the
 layer and grows the fragments tagged with that title's wash
 (`data-fragment-topic`) one every two seconds until three are visible, then
-retires the oldest and brings in the next unseen fragment every two seconds,
-so the rotation keeps turning up new copy. A title with no spare fragment
+retires the oldest and brings in the next unseen fragment every two seconds. A title with no spare fragment
 re-types its three in place; leaving restarts the seeded loop.
 
 The loop is continuous decorative motion: exempt from the 150ms budget of
@@ -74,6 +73,7 @@ Theme changes sweep through the View Transitions API. See
 ## Also in this topic
 
 - [Motion attributes](motion-attributes.md) — every `data-parallax*` attribute, its driver and default.
+- [Glyph resolve](motion-resolve.md) — alien-font titles and fragments.
 - [Still life background](motion-background.md) — the six-layer still life and the footer overlap contract.
 - [Reduced motion and the motion control](motion-control.md) — the `prefers-reduced-motion` and `data-motion` gates.
 - [Animated icons](motion-icons.md) — the hand-animated Phosphor icons.

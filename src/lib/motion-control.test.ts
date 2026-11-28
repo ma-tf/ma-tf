@@ -1,4 +1,10 @@
 // @vitest-environment happy-dom
+import {
+  RESOLVE_END_EVENT,
+  RESOLVE_START_EVENT,
+  isResolveRunning,
+  startTitleResolve,
+} from "@lib/glyph-resolve";
 import { startMotionControl } from "@lib/motion-control";
 import { TYPEWRITER_END_EVENT, TYPEWRITER_START_EVENT } from "@lib/typewriter";
 import { navigate } from "astro:transitions/client";
@@ -180,5 +186,41 @@ describe("startMotionControl", () => {
     window.dispatchEvent(new Event(TYPEWRITER_END_EVENT));
 
     expect(control.dataset.mode).toBe("reset");
+  });
+
+  it("title resolve start forces skip mode until it ends", () => {
+    addEntrance().getAnimations = () => [finishedAnimation()];
+    const control = renderControl();
+
+    startMotionControl();
+    expect(control.dataset.mode).toBe("reset");
+
+    window.dispatchEvent(new Event(RESOLVE_START_EVENT));
+    expect(control.dataset.mode).toBe("skip");
+
+    window.dispatchEvent(new Event(RESOLVE_END_EVENT));
+    expect(control.dataset.mode).toBe("reset");
+  });
+
+  it("stays on skip while the title resolve runs, and skip finishes it", () => {
+    addEntrance().getAnimations = () => [finishedAnimation()];
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<span data-title><a href="/blog"><span data-glyph="B" data-glyph-index="0">B</span></a></span>',
+    );
+    const stop = startTitleResolve();
+    const control = renderControl();
+
+    startMotionControl();
+    expect(isResolveRunning()).toBe(true);
+    expect(control.dataset.mode).toBe("skip");
+
+    control.click();
+
+    expect(isResolveRunning()).toBe(false);
+    expect(document.querySelector("[data-glyph]")?.hasAttribute("data-resolved")).toBe(true);
+    expect(document.documentElement.dataset.motion).toBe("skipped");
+    expect(control.dataset.mode).toBe("reset");
+    stop();
   });
 });

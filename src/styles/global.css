@@ -3,10 +3,18 @@
 @import "shadcn/tailwind.css";
 @import "./brand.css";
 @custom-variant dark (&:is(.dark *));
+@custom-variant alien {
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    html:not([data-motion]) &:not([data-resolved]) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --font-sans: "Inter Variable", sans-serif;
   --font-heading: var(--font-sans);
+  --font-precursor: "Precursor Alpha", var(--font-heading);
   --text-2xs: 0.625rem;
   --text-10xl: 156px;
   --text-11xl: 240px;
@@ -717,6 +725,17 @@ html[data-astro-transition]::view-transition-new(root) {
   .animate-ellipsis::after {
     animation: none;
   }
+}
+
+@font-face {
+  font-family: "Precursor Alpha";
+  src: url("/precursoralpha.TTF") format("truetype");
+  font-display: block;
+}
+
+@utility content-glyph {
+  --tw-content: attr(data-glyph) / "";
+  content: var(--tw-content);
 }
 
 .typewriter-active .typewriter-char {

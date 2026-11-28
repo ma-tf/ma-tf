@@ -8,6 +8,7 @@ import {
   reduceFragments,
   startHomeFragments,
 } from "@lib/home-fragments";
+import { HOME_RESOLVE_MS, HOME_RESOLVE_STEP_MS, resolveSpan } from "@lib/home-load";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const SIZE = { width: 1440, height: 900 };
@@ -385,6 +386,72 @@ describe("startHomeFragments", () => {
 
     vi.advanceTimersByTime(1000);
     expect(first.querySelectorAll(".typewriter-char-typed")).toHaveLength(chars.length);
+  });
+
+  it("resolves a fragment's glyphs left to right once typing completes", () => {
+    vi.useFakeTimers();
+    const root = renderPage();
+    mockReduced();
+    mockFrames();
+    mockObserver();
+
+    startHomeFragments();
+
+    const first = Array.from(root.querySelectorAll<HTMLElement>("[data-home-fragment]")).find(
+      (fragment) => !fragment.hidden,
+    );
+    if (!first) throw new Error("missing fragment");
+    const glyphs = Array.from(first.querySelectorAll<HTMLElement>("[data-glyph]"));
+    const resolved = () => glyphs.filter((glyph) => glyph.dataset.resolved !== undefined);
+    expect(glyphs).toHaveLength(9);
+    expect(first.querySelector(".typewriter-char:not([data-glyph])")?.textContent).toBe(" ");
+
+    vi.advanceTimersByTime(60);
+    expect(first.querySelectorAll(".typewriter-char-typed")).toHaveLength(10);
+    expect(resolved()).toHaveLength(0);
+
+    vi.advanceTimersByTime(HOME_RESOLVE_MS + HOME_RESOLVE_STEP_MS * 2);
+    const partial = resolved();
+    expect(partial.length).toBeGreaterThan(0);
+    expect(partial.length).toBeLessThan(9);
+    expect(partial).toEqual(glyphs.slice(0, partial.length));
+
+    vi.advanceTimersByTime(resolveSpan(9));
+    expect(resolved()).toHaveLength(9);
+  });
+
+  it("cancels a fragment's resolve cleanly on teardown", () => {
+    vi.useFakeTimers();
+    const root = renderPage();
+    mockReduced();
+    mockFrames();
+    mockObserver();
+
+    const stop = startHomeFragments();
+    vi.advanceTimersByTime(60 + HOME_RESOLVE_MS + HOME_RESOLVE_STEP_MS);
+    const count = root.querySelectorAll("[data-resolved]").length;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(9);
+
+    stop();
+    vi.advanceTimersByTime(5000);
+    expect(root.querySelectorAll("[data-resolved]")).toHaveLength(count);
+  });
+
+  it("types fragments in readable on a revisit", () => {
+    vi.useFakeTimers();
+    const root = renderPage();
+    mockReduced();
+    mockFrames();
+    mockObserver();
+    document.documentElement.dataset.motion = "revisit";
+
+    startHomeFragments();
+    vi.advanceTimersByTime(100);
+
+    expect(root.querySelectorAll(".typewriter-char").length).toBeGreaterThan(0);
+    expect(root.querySelector("[data-glyph]")).toBeNull();
+    delete document.documentElement.dataset.motion;
   });
 
   it("shows every placed fragment under reduced motion", () => {

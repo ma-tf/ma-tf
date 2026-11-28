@@ -1,7 +1,43 @@
+// @vitest-environment happy-dom
 import { HomePage } from "@features/home/home";
 import { DEFAULT_PLACEMENT } from "@lib/fragment-placement";
+import { HOME_TITLE_COUNT, HOME_TITLE_LETTERS } from "@lib/home-load";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
+
+function visibleText(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+  if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return "";
+  return Array.from(node.childNodes).map(visibleText).join("");
+}
+
+describe("HomePage title glyphs", () => {
+  const titles = ["Blog", "Projects", "Photography", "Vignettes", "Graphics", "Music"];
+
+  it("splits every title into globally indexed letters", () => {
+    document.body.innerHTML = renderToStaticMarkup(<HomePage />);
+    const glyphs = Array.from(document.querySelectorAll<HTMLElement>("[data-title] [data-glyph]"));
+
+    expect(document.querySelectorAll("[data-title]")).toHaveLength(HOME_TITLE_COUNT);
+    expect(glyphs).toHaveLength(HOME_TITLE_LETTERS);
+    expect(glyphs.map((glyph) => Number(glyph.dataset.glyphIndex))).toEqual(
+      glyphs.map((_, index) => index),
+    );
+    expect(glyphs.map((glyph) => glyph.dataset.glyph).join("")).toBe(titles.join(""));
+    expect(glyphs.every((glyph) => glyph.textContent === glyph.dataset.glyph)).toBe(true);
+
+    const projects = document.querySelector('a[href="/projects"]');
+    const first = projects?.querySelector<HTMLElement>("[data-glyph]");
+    expect(first?.dataset.glyphIndex).toBe("4");
+  });
+
+  it("keeps each title link's accessible name the plain word", () => {
+    document.body.innerHTML = renderToStaticMarkup(<HomePage />);
+    const links = Array.from(document.querySelectorAll("[data-title] a"));
+
+    expect(links.map((link) => visibleText(link).trim())).toEqual(titles);
+  });
+});
 
 describe("HomePage decorators", () => {
   it("leaves the base sphere paths to the client driver", () => {
@@ -26,7 +62,7 @@ describe("HomePage decorators", () => {
     expect(html).toContain("section-number");
     expect(html).toContain("bg-foreground/30");
     expect(html).toContain("invisible");
-    expect(html).toContain("Blog");
+    expect(html).toContain('href="/blog"');
     expect(html.match(/data-wire-landing/g)).toHaveLength(18);
     expect(html.match(/data-prev-led/g)).toHaveLength(2);
     expect(html).toContain("data-home-wires-front");
