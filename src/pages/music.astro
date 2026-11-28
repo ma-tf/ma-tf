@@ -8,6 +8,7 @@ import {
 	MusicTitle,
 	MusicDescription,
 	MusicNavigation,
+	MusicWalkman,
 } from "@features/music/music";
 import { CDN_BASE } from "@lib/cdn";
 
@@ -115,7 +116,15 @@ const asagayaImg = `${CDN_BASE}/music/asagaya%20poster_thumb.webp`;
 						</MusicDescription>
 					</div>
 				</MusicContent>
+				<MusicWalkman className="animate-fade-up animation-delay-900" />
 			</Music>
 		</div>
 	</div>
 </Layout>
+
+<script>
+	import { startShakeButtons } from "@lib/shake-buttons";
+	import { onEveryPage } from "@lib/page-lifecycle";
+
+	onEveryPage(() => startShakeButtons());
+</script>

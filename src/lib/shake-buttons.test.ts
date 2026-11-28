@@ -1,5 +1,4 @@
-import { startCameras } from "@lib/cameras";
-import { CDN_BASE } from "@lib/cdn";
+import { startShakeButtons } from "@lib/shake-buttons";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 function fakeImage() {
@@ -18,10 +17,12 @@ function fakeImage() {
   };
 }
 
-function fakeButton(image: { offsetWidth: number } | null) {
+const SOUND = "/shutter.ogg";
+
+function fakeButton(image: { offsetWidth: number } | null, dataset: Record<string, string> = {}) {
   let handler: (() => void) | undefined;
   return {
-    dataset: {} as Record<string, string>,
+    dataset,
     querySelector: () => image,
     addEventListener: (_type: string, next: () => void) => {
       handler = next;
@@ -69,12 +70,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("startCameras", () => {
+describe("startShakeButtons", () => {
   it("replays the shake on every click", () => {
     const image = fakeImage();
     const button = fakeButton(image);
     const root = { querySelectorAll: () => [button] };
-    startCameras(root as unknown as ParentNode);
+    startShakeButtons(root as unknown as ParentNode);
 
     button.click();
     expect(image.classList.contains("animate-bird-shake")).toBe(true);
@@ -84,23 +85,23 @@ describe("startCameras", () => {
     expect(image.classList.contains("animate-bird-shake")).toBe(true);
   });
 
-  it("plays the shutter from the first click", () => {
-    const button = fakeButton(fakeImage());
+  it("plays the sound from the first click", () => {
+    const button = fakeButton(fakeImage(), { shakeSound: SOUND });
     const root = { querySelectorAll: () => [button] };
-    startCameras(root as unknown as ParentNode);
+    startShakeButtons(root as unknown as ParentNode);
 
     button.click();
 
     const audio = onlyInstance();
-    expect(audio.src).toBe(`${CDN_BASE}/photography/camera.ogg`);
+    expect(audio.src).toBe(SOUND);
     expect(audio.preload).toBe("auto");
     expect(audio.play).toHaveBeenCalledOnce();
   });
 
-  it("restarts the shutter when clicked again", () => {
-    const button = fakeButton(fakeImage());
+  it("restarts the sound when clicked again", () => {
+    const button = fakeButton(fakeImage(), { shakeSound: SOUND });
     const root = { querySelectorAll: () => [button] };
-    startCameras(root as unknown as ParentNode);
+    startShakeButtons(root as unknown as ParentNode);
 
     button.click();
     onlyInstance().currentTime = 0.9;
@@ -110,12 +111,11 @@ describe("startCameras", () => {
     expect(onlyInstance().play).toHaveBeenCalledTimes(2);
   });
 
-  it("plays each camera at its own rate and pitch", () => {
-    const tuned = fakeButton(fakeImage());
-    tuned.dataset.playbackRate = "0.98";
-    const untuned = fakeButton(fakeImage());
+  it("plays each button at its own rate and pitch", () => {
+    const tuned = fakeButton(fakeImage(), { shakeSound: SOUND, playbackRate: "0.98" });
+    const untuned = fakeButton(fakeImage(), { shakeSound: SOUND });
     const root = { querySelectorAll: () => [tuned, untuned] };
-    startCameras(root as unknown as ParentNode);
+    startShakeButtons(root as unknown as ParentNode);
 
     tuned.click();
     expect(onlyInstance().playbackRate).toBe(0.98);
@@ -125,23 +125,51 @@ describe("startCameras", () => {
     expect(onlyInstance().playbackRate).toBe(1);
   });
 
-  it("shares one audio element across the cameras", () => {
-    const root = { querySelectorAll: () => [fakeButton(fakeImage()), fakeButton(fakeImage())] };
-    startCameras(root as unknown as ParentNode);
+  it("shares one audio element per sound", () => {
+    const root = {
+      querySelectorAll: () => [
+        fakeButton(fakeImage(), { shakeSound: SOUND }),
+        fakeButton(fakeImage(), { shakeSound: SOUND }),
+      ],
+    };
+    startShakeButtons(root as unknown as ParentNode);
 
     expect(instances).toHaveLength(1);
   });
 
-  it("does nothing when the page has no cameras", () => {
-    startCameras({ querySelectorAll: () => [] } as unknown as ParentNode);
+  it("shakes silently when the button has no sound", () => {
+    const image = fakeImage();
+    const button = fakeButton(image);
+    const root = { querySelectorAll: () => [button] };
+    startShakeButtons(root as unknown as ParentNode);
+
+    button.click();
+
+    expect(instances).toHaveLength(0);
+    expect(image.classList.contains("animate-bird-shake")).toBe(true);
+  });
+
+  it("binds each button once when started again", () => {
+    const button = fakeButton(fakeImage(), { shakeSound: SOUND });
+    const root = { querySelectorAll: () => [button] };
+    startShakeButtons(root as unknown as ParentNode);
+    startShakeButtons(root as unknown as ParentNode);
+
+    button.click();
+
+    expect(onlyInstance().play).toHaveBeenCalledOnce();
+  });
+
+  it("does nothing when the page has no shake buttons", () => {
+    startShakeButtons({ querySelectorAll: () => [] } as unknown as ParentNode);
 
     expect(instances).toHaveLength(0);
   });
 
-  it("ignores clicks when the button has no image", () => {
+  it("ignores clicks when the button has no child", () => {
     const button = fakeButton(null);
     const root = { querySelectorAll: () => [button] };
-    startCameras(root as unknown as ParentNode);
+    startShakeButtons(root as unknown as ParentNode);
 
     expect(() => button.click()).not.toThrow();
   });

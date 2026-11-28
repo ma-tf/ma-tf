@@ -11,8 +11,8 @@ import { PhotographyPage } from "@features/photography/photography-page";
 	</Layout>
 
 	<script>
-		import { startCameras } from "@lib/cameras";
+		import { startShakeButtons } from "@lib/shake-buttons";
 		import { onEveryPage } from "@lib/page-lifecycle";
 
-		onEveryPage(() => startCameras());
+		onEveryPage(() => startShakeButtons());
 	</script>

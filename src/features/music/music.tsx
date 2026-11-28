@@ -1,7 +1,10 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 
 import { NavButton } from "@components/nav-button";
+import { ShakeButton } from "@components/shake-button";
 import { cn } from "cn";
+
+const WALKMAN_SRC = "/walkman.png";
 
 const MUSIC_NAVIGATION_LINKS = [
   { href: "/", label: "Home" },
@@ -26,7 +29,11 @@ export function Music({ children, className, ...props }: ComponentProps<"div">) 
 
 export function MusicContent({ children, className, ...props }: ComponentProps<"div">) {
   return (
-    <div className={cn("grid grid-cols-1 gap-6 md:grid-cols-3", className)} {...props}>
+    <div
+      data-parallax={20}
+      className={cn("grid grid-cols-1 gap-6 md:grid-cols-3", className)}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -45,7 +52,7 @@ export function MusicTitle({ children, className, ...props }: ComponentProps<"h2
 
 export function MusicHeader({ children, className, ...props }: ComponentProps<"div">) {
   return (
-    <div className={cn("flex flex-col py-8", className)} {...props}>
+    <div data-parallax={30} className={cn("flex flex-col py-8", className)} {...props}>
       {children}
     </div>
   );
@@ -71,5 +78,36 @@ export function MusicDescription({ children, className, ...props }: ComponentPro
     <p className={cn("indent-8 text-xl md:text-xl lg:text-2xl", className)} {...props}>
       {children}
     </p>
+  );
+}
+
+export function MusicWalkman({ className, ...props }: ComponentProps<"button">) {
+  return (
+    <div data-parallax={50} className="mx-auto mt-16 w-32">
+      <ShakeButton
+        aria-label="Shake the Sony WM-D6C"
+        className={cn("block w-full", className)}
+        {...props}
+      >
+        <div
+          className="relative isolate mask-(--walkman-mask) mask-contain mask-center mask-no-repeat"
+          style={{ "--walkman-mask": `url(${WALKMAN_SRC})` } as CSSProperties}
+        >
+          <img
+            src={WALKMAN_SRC}
+            alt="Sony WM-D6C Walkman Professional cassette recorder"
+            width={231}
+            height={126}
+            loading="lazy"
+            decoding="async"
+            className="block h-auto w-full grayscale"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-taupe-400 mix-blend-color dark:bg-taupe-800"
+          />
+        </div>
+      </ShakeButton>
+    </div>
   );
 }

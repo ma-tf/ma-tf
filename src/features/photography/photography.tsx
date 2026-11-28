@@ -1,7 +1,10 @@
 import type { ComponentProps } from "react";
 
+import { ShakeButton } from "@components/shake-button";
 import { CDN_BASE } from "@lib/cdn";
 import { cn } from "cn";
+
+const CAMERA_SOUND = `${CDN_BASE}/photography/camera.ogg`;
 
 export function Photography({ children, className, ...props }: ComponentProps<"div">) {
   return (
@@ -70,13 +73,7 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
       )}
       {...props}
     >
-      <button
-        type="button"
-        data-camera
-        data-playback-rate="0.96"
-        aria-label="Shake the Canon EOS-1V"
-        className="cursor-pointer"
-      >
+      <ShakeButton sound={CAMERA_SOUND} playbackRate={0.96} aria-label="Shake the Canon EOS-1V">
         <img
           src={`${CDN_BASE}/photography/canoneos1v.png`}
           width={554}
@@ -86,13 +83,8 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
           decoding="async"
           className="h-auto w-32 animate-reveal drop-shadow-chrome"
         />
-      </button>
-      <button
-        type="button"
-        data-camera
-        aria-label="Shake the Olympus mju mini Digital"
-        className="cursor-pointer"
-      >
+      </ShakeButton>
+      <ShakeButton sound={CAMERA_SOUND} aria-label="Shake the Olympus mju mini Digital">
         <img
           src={`${CDN_BASE}/photography/olympusmjumini.png`}
           width={554}
@@ -102,14 +94,8 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
           decoding="async"
           className="h-auto w-32 animate-reveal drop-shadow-chrome"
         />
-      </button>
-      <button
-        type="button"
-        data-camera
-        data-playback-rate="1.04"
-        aria-label="Shake the Ricoh Mirai"
-        className="cursor-pointer"
-      >
+      </ShakeButton>
+      <ShakeButton sound={CAMERA_SOUND} playbackRate={1.04} aria-label="Shake the Ricoh Mirai">
         <img
           src={`${CDN_BASE}/photography/ricohmirai.png`}
           width={554}
@@ -119,7 +105,7 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
           decoding="async"
           className="h-auto w-32 animate-reveal drop-shadow-chrome"
         />
-      </button>
+      </ShakeButton>
     </div>
   );
 }
