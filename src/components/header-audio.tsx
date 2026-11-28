@@ -4,6 +4,10 @@ import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-ic
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const AUDIO_SRC = "/bg_2.ogg";
+const ONE_SHOT_SRCS = ["/bg3.ogg", "/bg4.ogg"] as const;
+const ONE_SHOT_INTERVAL_S = 15;
+const SCHEDULE_AHEAD_S = 1;
+const SCHEDULER_TICK_MS = 250;
 const SAMPLE_RATE = 48_000;
 const FADE_SAMPLES = 48;
 const RAMP_S = 0.01;
@@ -113,10 +117,14 @@ function createContext(): AudioContext | null {
   }
 }
 
+async function loadBuffer(context: AudioContext, src: string): Promise<AudioBuffer> {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`${src} ${response.status}`);
+  return context.decodeAudioData(await response.arrayBuffer());
+}
+
 async function loadLoop(context: AudioContext): Promise<AudioBuffer> {
-  const response = await fetch(AUDIO_SRC);
-  if (!response.ok) throw new Error(`${AUDIO_SRC} ${response.status}`);
-  const buffer = await context.decodeAudioData(await response.arrayBuffer());
+  const buffer = await loadBuffer(context, AUDIO_SRC);
   applyLoopFade(buffer);
   return buffer;
 }
@@ -128,7 +136,49 @@ type Loop = {
   source: AudioBufferSourceNode | null;
   wanted: boolean;
   suspendTimer: number | undefined;
+  shots: AudioBuffer[] | null;
+  shotSources: Set<AudioBufferSourceNode>;
+  nextShotAt: number;
+  shotIndex: number;
+  schedulerTimer: number | undefined;
 };
+
+function playShot(loop: Loop, buffer: AudioBuffer, at: number): void {
+  const source = loop.context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(loop.gain);
+  source.onended = () => loop.shotSources.delete(source);
+  loop.shotSources.add(source);
+  source.start(at);
+}
+
+function scheduleShots(loop: Loop): void {
+  const shots = loop.shots;
+  if (!shots || shots.length === 0 || !loop.wanted || loop.context.state !== "running") return;
+  const now = loop.context.currentTime;
+  while (loop.nextShotAt < now) {
+    loop.nextShotAt += ONE_SHOT_INTERVAL_S;
+    loop.shotIndex += 1;
+  }
+  while (loop.nextShotAt <= now + SCHEDULE_AHEAD_S) {
+    const buffer = shots[loop.shotIndex % shots.length];
+    if (buffer) playShot(loop, buffer, loop.nextShotAt);
+    loop.nextShotAt += ONE_SHOT_INTERVAL_S;
+    loop.shotIndex += 1;
+  }
+}
+
+function startShots(loop: Loop): void {
+  loop.nextShotAt = loop.context.currentTime + ONE_SHOT_INTERVAL_S;
+  loop.shotIndex = 0;
+  void Promise.all(ONE_SHOT_SRCS.map((src) => loadBuffer(loop.context, src)))
+    .then((buffers) => {
+      loop.shots = buffers;
+      scheduleShots(loop);
+    })
+    .catch(() => {});
+  loop.schedulerTimer = window.setInterval(() => scheduleShots(loop), SCHEDULER_TICK_MS);
+}
 
 function holdGain(loop: Loop): number {
   const at = loop.context.currentTime;
@@ -145,6 +195,7 @@ function rampGain(loop: Loop, target: number): void {
 
 function releaseLoop(loop: Loop): void {
   window.clearTimeout(loop.suspendTimer);
+  window.clearInterval(loop.schedulerTimer);
   loop.context.onstatechange = null;
   loop.wanted = false;
   try {
@@ -152,6 +203,14 @@ function releaseLoop(loop: Loop): void {
   } catch {
     loop.source = null;
   }
+  for (const shot of loop.shotSources) {
+    try {
+      shot.stop();
+    } catch {
+      continue;
+    }
+  }
+  loop.shotSources.clear();
   void loop.context.close().catch(() => {});
 }
 
@@ -184,6 +243,11 @@ function useLoopingAudio() {
       source: null,
       wanted: false,
       suspendTimer: undefined,
+      shots: null,
+      shotSources: new Set(),
+      nextShotAt: 0,
+      shotIndex: 0,
+      schedulerTimer: undefined,
     };
     context.onstatechange = sync;
     loopRef.current = loop;
@@ -205,6 +269,7 @@ function useLoopingAudio() {
       source.connect(loop.gain);
       source.start();
       loop.source = source;
+      startShots(loop);
     }
     rampGain(loop, volumeRef.current);
     sync();
@@ -262,10 +327,9 @@ function useLoopingAudio() {
       const loop = loopRef.current;
       loopRef.current = null;
       if (!loop) return;
-      loop.context.removeEventListener("statechange", sync);
       releaseLoop(loop);
     };
-  }, [play, sync]);
+  }, [play]);
 
   const toggle = useCallback(() => {
     const loop = loopRef.current;

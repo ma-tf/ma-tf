@@ -1,10 +1,9 @@
 # Audio
 
-Sound effects are short, mono, 16 kHz Vorbis. Music is a separate, much larger
-asset with its own budget, so it does not follow this pipeline.
-The header loop, `public/bg_2.ogg`, is stereo 48 kHz Vorbis q4, encoded without a
-fade. `header-audio` applies a 48-sample raised-cosine fade to the decoded buffer
-and loops it sample-accurately through Web Audio.
+Sound effects are short, mono, 16 kHz Vorbis. Music is stereo 48 kHz Vorbis q4.
+`header-audio` loops `bg_2.ogg` through Web Audio after a 48-sample raised-cosine
+fade on the decoded buffer, and starts `bg3.ogg` and `bg4.ogg` in turn every 15s
+on the audio clock, through the same gain. The one-shots are trimmed below −60 dB.
 
 ## Encoding a sound effect
 

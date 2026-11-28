@@ -80,9 +80,11 @@ type FakeSource = {
   buffer: unknown;
   loop: boolean;
   started: number;
+  startedAt: number | null;
   stopped: number;
+  onended: (() => void) | null;
   connect: () => void;
-  start: () => void;
+  start: (at?: number) => void;
   stop: () => void;
 };
 
@@ -126,8 +128,8 @@ class FakeAudioContext extends EventTarget {
     return Promise.resolve();
   }
 
-  decodeAudioData() {
-    return Promise.resolve(fakeBuffer(2, 4800));
+  decodeAudioData(data: ArrayBuffer) {
+    return Promise.resolve({ ...fakeBuffer(2, 4800), id: data.byteLength });
   }
 
   createGain() {
@@ -141,10 +143,13 @@ class FakeAudioContext extends EventTarget {
       buffer: null,
       loop: false,
       started: 0,
+      startedAt: null,
       stopped: 0,
+      onended: null,
       connect: () => {},
-      start: () => {
+      start: (at = 0) => {
         source.started += 1;
+        source.startedAt = at;
       },
       stop: () => {
         source.stopped += 1;
@@ -153,6 +158,18 @@ class FakeAudioContext extends EventTarget {
     this.sources.push(source);
     return source;
   }
+}
+
+const SOURCE_IDS: Record<string, number> = { "/bg_2.ogg": 8, "/bg3.ogg": 3, "/bg4.ogg": 4 };
+
+function shots() {
+  return context()
+    .sources.filter((source) => !source.loop)
+    .map((source) => ({ id: (source.buffer as { id: number }).id, at: source.startedAt }));
+}
+
+async function tick() {
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
 }
 
 let root: Root | null = null;
@@ -198,7 +215,7 @@ beforeEach(() => {
   window.AudioContext = FakeAudioContext as unknown as typeof AudioContext;
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => Promise.resolve(new Response(new ArrayBuffer(8)))),
+    vi.fn((url: string) => Promise.resolve(new Response(new ArrayBuffer(SOURCE_IDS[url] ?? 8)))),
   );
 });
 
@@ -289,6 +306,44 @@ describe("Header audio", () => {
     await flush();
     expect(context().state).toBe("running");
     expect(transport().getAttribute("aria-label")).toBe("Pause music");
+  });
+
+  it("alternates bg3 and bg4 every fifteen seconds on the audio clock", async () => {
+    await mount();
+    expect(shots()).toEqual([]);
+
+    context().currentTime = 14.5;
+    await tick();
+    expect(shots()).toEqual([{ id: 3, at: 15 }]);
+
+    context().currentTime = 29.5;
+    await tick();
+    context().currentTime = 44.5;
+    await tick();
+    expect(shots()).toEqual([
+      { id: 3, at: 15 },
+      { id: 4, at: 30 },
+      { id: 3, at: 45 },
+    ]);
+  });
+
+  it("schedules no one-shots while paused and skips the ones it missed", async () => {
+    await mount();
+    await act(async () => transport().click());
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 40)));
+
+    context().currentTime = 14.5;
+    await tick();
+    expect(shots()).toEqual([]);
+
+    await act(async () => transport().click());
+    await flush();
+    context().currentTime = 32;
+    await tick();
+    expect(shots()).toEqual([]);
+    context().currentTime = 44.5;
+    await tick();
+    expect(shots()).toEqual([{ id: 3, at: 45 }]);
   });
 
   it("stops the source and closes the context on unmount", async () => {
