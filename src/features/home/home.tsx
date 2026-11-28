@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { SectionIndicator } from "@components/section-indicator";
+import { HomeCutLines } from "@features/home/home-cut-lines";
 import { HomeFragments } from "@features/home/home-fragments";
 import { HomeGrid } from "@features/home/home-grid";
 import { HomeLight } from "@features/home/home-light";
@@ -150,6 +151,7 @@ export function HomePage() {
     >
       <HomeTitle />
       <HomeGrid />
+      <HomeCutLines />
       <HomeWires />
       <HomeFragments />
       <nav

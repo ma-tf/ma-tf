@@ -140,7 +140,8 @@ describe("HomePage decorators", () => {
     const count = (factor: string) =>
       html.match(new RegExp(`data-parallax="${factor}"`, "g")) ?? [];
 
-    expect(html.match(/data-parallax=/g)).toHaveLength(14);
+    expect(html.match(/data-parallax=/g)).toHaveLength(15);
+    expect(count("6")).toHaveLength(1);
     expect(count("10")).toHaveLength(6);
     expect(count("22")).toHaveLength(1);
     expect(count("24")).toHaveLength(1);
@@ -159,5 +160,43 @@ describe("HomePage decorators", () => {
     expect(html).toContain("transition-opacity ease-in-out");
     expect(DEFAULT_PLACEMENT.width).toBe(224);
     expect(DEFAULT_PLACEMENT.height).toBe(120);
+  });
+});
+
+describe("HomeCutLines", () => {
+  it("hides the cut-line layer from assistive technology", () => {
+    document.body.innerHTML = renderToStaticMarkup(<HomePage />);
+    const layer = document.querySelector("[data-cut-lines]");
+
+    expect(layer?.getAttribute("aria-hidden")).toBe("true");
+    expect(layer?.className).toContain("pointer-events-none");
+  });
+
+  it("writes each band's text twice for a seamless loop", () => {
+    document.body.innerHTML = renderToStaticMarkup(<HomePage />);
+    const bands = Array.from(document.querySelectorAll("[data-cut-lines] [data-cut-line]"));
+
+    expect(bands.length).toBeGreaterThanOrEqual(4);
+    for (const band of bands) {
+      const copies = Array.from(band.children, (copy) => copy.textContent);
+      expect(copies).toHaveLength(2);
+      expect(copies[0]).toBeTruthy();
+      expect(copies[1]).toBe(copies[0]);
+    }
+  });
+
+  it("alternates the top and bottom edges between bands", () => {
+    document.body.innerHTML = renderToStaticMarkup(<HomePage />);
+    const bands = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-cut-lines] [data-cut-line]"),
+    );
+
+    bands.forEach((band, index) => {
+      const top = index % 2 === 0;
+      expect(band.dataset.cutLine).toBe(top ? "top" : "bottom");
+      expect(band.className).toContain(top ? "cut-line-top" : "cut-line-bottom");
+      expect(band.className).toContain("animate-cut-line-drift-");
+      expect(band.className.includes("direction-reverse")).toBe(!top);
+    });
   });
 });

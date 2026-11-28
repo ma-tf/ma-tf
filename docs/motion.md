@@ -72,11 +72,12 @@ Theme changes sweep through the View Transitions API. See
 
 ## Also in this topic
 
-- [Motion attributes](motion-attributes.md) — every `data-parallax*` attribute, its driver and default.
+- [Motion attributes](motion-attributes.md) — each `data-parallax*` attribute and its default.
 - [Glyph resolve](motion-resolve.md) — alien-font titles and fragments.
-- [Still life background](motion-background.md) — the six-layer still life and the footer overlap contract.
-- [Reduced motion and the motion control](motion-control.md) — the `prefers-reduced-motion` and `data-motion` gates.
+- [Cut lines](motion-cut-lines.md) — cropped text behind the homepage titles.
+- [Still life background](motion-background.md) — the still life and footer overlap.
+- [Reduced motion and the motion control](motion-control.md) — the reduced-motion and `data-motion` gates.
 - [Animated icons](motion-icons.md) — the hand-animated Phosphor icons.
-- [Reveal trigger](motion-reveal.md) — how `animate-reveal-*` observes and reveals.
+- [Reveal trigger](motion-reveal.md) — how `animate-reveal-*` fires.
 - [CSS animation utilities](motion-utilities.md) — entrances, reveals and the delay tokens.
 - [CSS layout and driver state utilities](motion-layout-utilities.md) — layout utilities and `parallax-active`.

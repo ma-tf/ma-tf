@@ -1,4 +1,4 @@
-const homeFragmentCopy = [
+export const homeFragmentCopy = [
   {
     topic: "emerald",
     text: "Notes, essays and changelogs — every topic covered by writing on the m4t.tf blog.",

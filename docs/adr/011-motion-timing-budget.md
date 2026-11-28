@@ -17,7 +17,9 @@ different interfaces, and the longer values made the site feel sluggish.
   scroll position rather than time (`animate-fade-in-scroll`); trigger-based
   reveals whose duration is declared at the call site (`animate-reveal-<ms>`,
   default 500ms); and continuous decorative loops (`animate-icon-crossfade`,
-  `animate-spin`, `caret-blink`, and the homepage fragment crossfade).
+  `animate-spin`, `caret-blink`, the homepage fragment crossfade, and the
+  cut-line drift `animate-cut-line-drift-<s>`, whose loop length in seconds is
+  declared at the call site).
 - Also exempt: interaction-triggered icon choreography. The animated Phosphor
   icons in `src/components/icons/**`, and the CSS keyframes for the CV and reset
   icons in `src/styles/global.css`, run for up to about a second, because there
@@ -50,6 +52,7 @@ different interfaces, and the longer values made the site feel sluggish.
 - `src/features/vignettes/vignette-thumbnail.tsx`
 - `src/components/icons/**`
 - `src/lib/home-fragments.ts`
+- `src/features/home/home-cut-lines.tsx` (the cut-line drift)
 - `src/lib/home-load.ts`, `src/lib/glyph-resolve.ts` (the glyph resolve: 90ms per
   letter, 20ms apart)
 - Page-load entrance delays across `src/pages/` and `src/features/`

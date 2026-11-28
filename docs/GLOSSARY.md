@@ -33,6 +33,11 @@ each scrambling through random glyphs before it settles; titles resolve at the e
 the load sequence, and each fragment once it has typed in.
 _Avoid_: decode, decrypt, unscramble
 
+**Cut line**:
+A line of text cropped so only its top or bottom quarter shows, drifting across the
+homepage background.
+_Avoid_: glyph, marquee, ticker
+
 **Discovery resource**:
 A machine-readable artefact the site publishes at a fixed path.
 _Avoid_: endpoint, file, document

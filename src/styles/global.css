@@ -373,6 +373,9 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
   &:has([data-wash="taupe"]:is(:hover, :focus-within)) [data-prev-reveal] {
     grid-template-rows: 1fr;
   }
+  &:has([data-wash]:is(:hover, :focus-within)) [data-cut-lines] {
+    opacity: 0.3;
+  }
   &:has([data-wash]:is(:hover, :focus-within)) [data-prev-led="red"] {
     opacity: 0;
   }
@@ -556,6 +559,36 @@ html[data-switching] {
 
 @utility animate-icon-peek {
   animation: icon-peek 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cut-line-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@utility animate-cut-line-drift-* {
+  animation-name: cut-line-drift;
+  animation-duration: calc(--value(integer, --default(120)) * 1s);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility cut-line-top {
+  text-box: trim-both cap alphabetic;
+  clip-path: inset(0 0 75% 0);
+}
+
+@utility cut-line-bottom {
+  text-box: trim-both cap alphabetic;
+  clip-path: inset(75% 0 0 0);
 }
 
 @keyframes scanline {
