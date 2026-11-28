@@ -45,6 +45,7 @@ export function NavButton({
     <a
       className={cn(navButtonVariants({ variant, full, arrow, className }))}
       data-sfx={arrow && !full ? "hover" : undefined}
+      data-sfx-enter={arrow && !full ? "hover" : undefined}
       {...props}
     >
       {arrow ? (
