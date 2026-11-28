@@ -8,7 +8,7 @@ export default function homeMarkdown(request: Request): URL | undefined {
 
 export const config = {
   path: "/",
-  method: ["GET", "HEAD"],
+  method: ["GET"],
   header: { accept: "text/markdown" },
   onError: "bypass",
 };
