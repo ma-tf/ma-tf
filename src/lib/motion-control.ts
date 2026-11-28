@@ -1,9 +1,11 @@
+import { forgetVisit } from "@lib/root-state";
 import {
   TYPEWRITER_END_EVENT,
   TYPEWRITER_START_EVENT,
   finishTypewriter,
   isTypewriterRunning,
 } from "@lib/typewriter";
+import { navigate } from "astro:transitions/client";
 
 const CONTROL_SELECTOR = "[data-motion-control]";
 const ENTRANCE_SELECTOR =
@@ -12,7 +14,6 @@ const TYPEWRITER_SELECTOR = "[data-typewriter]";
 const ENTRANCE_OR_TYPEWRITER = `${ENTRANCE_SELECTOR}, ${TYPEWRITER_SELECTOR}`;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const FALLBACK_TIMEOUT = 5000;
-const VISITED_KEY = "visited-pages";
 
 type MotionMode = "skip" | "reset" | "hidden";
 
@@ -33,10 +34,12 @@ const initialMode = (): MotionMode | null => {
   return null;
 };
 
-export function startMotionControl() {
+const stopMotionControl = () => teardown?.();
+
+export function startMotionControl(): () => void {
   const controls = Array.from(document.querySelectorAll<HTMLElement>(CONTROL_SELECTOR));
-  if (controls.length === 0) return;
-  if (controls.every((control) => activeControls.has(control))) return;
+  if (controls.length === 0) return stopMotionControl;
+  if (controls.every((control) => activeControls.has(control))) return stopMotionControl;
 
   teardown?.();
 
@@ -71,14 +74,8 @@ export function startMotionControl() {
   };
 
   const reset = () => {
-    try {
-      const stored = JSON.parse(sessionStorage.getItem(VISITED_KEY) || "[]") as string[];
-      const path = location.pathname.replace(/\/+$/, "") || "/";
-      sessionStorage.setItem(VISITED_KEY, JSON.stringify(stored.filter((entry) => entry !== path)));
-    } catch {
-      void 0;
-    }
-    location.reload();
+    forgetVisit(location.pathname);
+    void navigate(window.location.href, { history: "replace" });
   };
 
   const onClick = () => {
@@ -106,7 +103,7 @@ export function startMotionControl() {
   const mode = initialMode();
   if (mode) {
     setMode(mode);
-    return;
+    return stopMotionControl;
   }
 
   setMode("skip");
@@ -129,4 +126,6 @@ export function startMotionControl() {
   fallback = window.setTimeout(() => {
     if (running.size === 0 && !isTypewriterRunning()) setMode("reset");
   }, FALLBACK_TIMEOUT);
+
+  return stopMotionControl;
 }

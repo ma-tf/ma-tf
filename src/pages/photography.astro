@@ -12,6 +12,7 @@ import { PhotographyPage } from "@features/photography/photography-page";
 
 	<script>
 		import { startCameras } from "@lib/cameras";
+		import { onEveryPage } from "@lib/page-lifecycle";
 
-		startCameras();
+		onEveryPage(() => startCameras());
 	</script>

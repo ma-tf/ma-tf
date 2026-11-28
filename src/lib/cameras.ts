@@ -5,9 +5,9 @@ const CAMERA_SELECTOR = "[data-camera]";
 const SHAKE_CLASS = "animate-bird-shake";
 const AUDIO_SRC = `${CDN_BASE}/photography/camera.ogg`;
 
-export function startCameras(root: ParentNode = document) {
+export function startCameras(root: ParentNode = document): () => void {
   const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>(CAMERA_SELECTOR));
-  if (buttons.length === 0) return;
+  if (buttons.length === 0) return () => {};
 
   const audio = new Audio(AUDIO_SRC);
   audio.preload = "auto";
@@ -26,4 +26,6 @@ export function startCameras(root: ParentNode = document) {
       image.classList.add(SHAKE_CLASS);
     });
   }
+
+  return () => audio.pause();
 }

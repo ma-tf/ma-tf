@@ -73,6 +73,18 @@ describe("startHomeSwitch", () => {
     expect(html().dataset.switching).toBeUndefined();
   });
 
+  it("forgets an open title when a navigation swaps the page out", () => {
+    run(el("inner"));
+    document.dispatchEvent(new Event("astro:before-swap"));
+
+    expect(html().dataset.switching).toBeUndefined();
+
+    run(el("b"), "translate", false);
+    vi.advanceTimersByTime(150);
+
+    expect(html().dataset.switching).toBeUndefined();
+  });
+
   it("ignores closing transitions, other properties and moves within a title", () => {
     run(el("inner"), "translate", false);
     run(el("inner"), "opacity");

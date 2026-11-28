@@ -23,6 +23,7 @@ import {
   RssIcon,
 } from "@phosphor-icons/react";
 import { toggleTheme } from "@stores/theme";
+import { navigate } from "astro:transitions/client";
 import { useEffect, useRef, useState } from "react";
 
 type CommandMenuLink = { label: string; href: string };
@@ -93,7 +94,7 @@ export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps
       return;
     }
 
-    window.location.assign(href);
+    void navigate(href);
   };
 
   const emailToastTitle = (label: string) => (

@@ -39,6 +39,21 @@ describe("home load", () => {
     expect(start).toHaveBeenCalledOnce();
   });
 
+  it("cancels a pending start and forwards the started cleanup", () => {
+    mockReduced(false);
+    vi.useFakeTimers();
+    const start = vi.fn();
+    startAfterHomeLoad(start)();
+    vi.advanceTimersByTime(HOME_LOAD_MS);
+    expect(start).not.toHaveBeenCalled();
+
+    const stop = vi.fn();
+    const cleanup = startAfterHomeLoad(() => stop);
+    vi.advanceTimersByTime(HOME_LOAD_MS);
+    cleanup();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
   it("starts immediately under reduced motion", () => {
     mockReduced(true);
     const start = vi.fn();

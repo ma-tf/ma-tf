@@ -58,6 +58,7 @@ export function startHomePreview() {
   };
 
   reveal.addEventListener("transitionend", settle);
+  const stop = () => window.clearTimeout(loadingTimer);
 
   for (const title of document.querySelectorAll<HTMLElement>(TITLE_SELECTOR)) {
     title.addEventListener("pointerenter", enter);
@@ -65,4 +66,6 @@ export function startHomePreview() {
     title.addEventListener("focusin", enter);
     title.addEventListener("focusout", leave);
   }
+
+  return stop;
 }

@@ -4,6 +4,7 @@ import { Orbit } from "@features/tags/orbit";
 import { OrbitProvider } from "@features/tags/orbit-context";
 import { readStoredRotation, writeStoredRotation } from "@features/tags/orbit-storage";
 import { TagLink } from "@features/tags/tags";
+import { navigate } from "astro:transitions/client";
 import { useCallback, useMemo, useRef } from "react";
 
 type TagOrbitProps = {
@@ -15,11 +16,11 @@ export function TagOrbit({ tags, selected }: TagOrbitProps) {
   const rotationRef = useRef(0);
   const initialRotation = useMemo(() => readStoredRotation(), []);
 
-  const navigate = useCallback(
+  const openTag = useCallback(
     (tag: Tag | null) => {
       if (!tag) return;
       writeStoredRotation(rotationRef.current);
-      window.location.href = selected?.tag === tag.tag ? "/blog" : `/blog/${tag.tag}`;
+      void navigate(selected?.tag === tag.tag ? "/blog" : `/blog/${tag.tag}`);
     },
     [selected],
   );
@@ -35,7 +36,7 @@ export function TagOrbit({ tags, selected }: TagOrbitProps) {
     >
       <Orbit
         data-parallax={60}
-        onSelect={navigate}
+        onSelect={openTag}
         onRotate={(rotation) => {
           rotationRef.current = rotation;
         }}
@@ -44,7 +45,7 @@ export function TagOrbit({ tags, selected }: TagOrbitProps) {
             href={selected?.tag === tag.tag ? "/blog" : `/blog/${tag.tag}`}
             onClick={(e) => {
               e.preventDefault();
-              navigate(tag);
+              openTag(tag);
             }}
           >
             {tag.tag} ({tag.count})

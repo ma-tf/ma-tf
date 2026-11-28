@@ -143,11 +143,13 @@ export function wirePaths(
   ];
 }
 
-export function startHomeWires(): void {
+export function startHomeWires(): () => void {
   const svg = document.querySelector<SVGSVGElement>(SVG_SELECTOR);
-  if (!svg) return;
+  if (!svg) return () => {};
   const markers = Array.from(document.querySelectorAll<HTMLSpanElement>(MARKER_SELECTOR));
-  if (markers.length === 0) return;
+  if (markers.length === 0) return () => {};
+  const listeners = new AbortController();
+  const { signal } = listeners;
   const paths = Array.from(svg.querySelectorAll<SVGPathElement>(PATH_SELECTOR));
   const frontSvg = document.querySelector<SVGSVGElement>(FRONT_SVG_SELECTOR);
   const frontPaths = Array.from(document.querySelectorAll<SVGPathElement>(FRONT_PATH_SELECTOR));
@@ -261,21 +263,22 @@ export function startHomeWires(): void {
   if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
     const repaint = () => paintRest();
     repaint();
-    window.addEventListener("resize", repaint, { passive: true });
-    if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(repaint);
-      for (const element of document.querySelectorAll(`${SHELL_SELECTOR}, ${NAV_SELECTOR}`)) {
-        observer.observe(element);
-      }
+    window.addEventListener("resize", repaint, { passive: true, signal });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(repaint);
+    for (const element of document.querySelectorAll(`${SHELL_SELECTOR}, ${NAV_SELECTOR}`)) {
+      observer?.observe(element);
     }
     const onCrossing = (event: Event) => {
       if (event.target instanceof Element && event.target.closest(TITLE_SELECTOR)) {
         repaint();
       }
     };
-    document.addEventListener("pointerover", onCrossing);
-    document.addEventListener("pointerout", onCrossing);
-    return;
+    document.addEventListener("pointerover", onCrossing, { signal });
+    document.addEventListener("pointerout", onCrossing, { signal });
+    return () => {
+      listeners.abort();
+      observer?.disconnect();
+    };
   }
 
   const motions: PairMotion[] = Array.from({ length: pairCount }, () => ({
@@ -294,6 +297,7 @@ export function startHomeWires(): void {
   }));
   let last = performance.now();
   let primed = false;
+  let raf = 0;
   const frame = (now: number) => {
     const dt = Math.min((now - last) / 1000, FRAME_CLAMP_S);
     last = now;
@@ -333,8 +337,12 @@ export function startHomeWires(): void {
       );
     }
     primed = true;
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   };
   paintRest();
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
+  return () => {
+    listeners.abort();
+    cancelAnimationFrame(raf);
+  };
 }

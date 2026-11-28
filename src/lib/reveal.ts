@@ -24,4 +24,5 @@ export function startReveal() {
   );
 
   for (const element of elements) observer.observe(element);
+  return () => observer.disconnect();
 }

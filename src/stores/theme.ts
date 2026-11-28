@@ -26,5 +26,8 @@ export function toggleTheme() {
     return;
   }
 
-  document.startViewTransition(() => applyTheme(next));
+  const root = document.documentElement;
+  root.dataset.themeSweep = "";
+  const sweep = document.startViewTransition(() => applyTheme(next));
+  void sweep.finished.finally(() => delete root.dataset.themeSweep);
 }

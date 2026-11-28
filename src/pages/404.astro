@@ -104,8 +104,11 @@ const [firstSuggestion, secondSuggestion] = suggestions;
 
 <script>
   import { openCommandMenu } from "@lib/command-menu";
+  import { onEveryPage } from "@lib/page-lifecycle";
 
-  document
-    .querySelector("[data-command-menu-open]")
-    ?.addEventListener("click", openCommandMenu);
+  onEveryPage(() => {
+    document
+      .querySelector("[data-command-menu-open]")
+      ?.addEventListener("click", openCommandMenu);
+  });
 </script>

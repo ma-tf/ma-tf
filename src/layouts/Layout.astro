@@ -2,6 +2,7 @@
 import Footer from "@components/Footer.astro";
 import Header from "@components/Header.astro";
 import { getCollection } from "astro:content";
+import { ClientRouter } from "astro:transitions";
 import { CDN_BASE } from "@lib/cdn";
 import { mcpPath, resourceByRel } from "@features/discovery/catalog";
 import { askEnabled } from "@lib/feature-flags";
@@ -105,26 +106,29 @@ const pageDescription =
 	import { startHomePreview } from "@lib/home-preview";
 	import { startHomeSwitch } from "@lib/home-switch";
 	import { startHomeWires } from "@lib/home-wires";
+	import { onEveryPage } from "@lib/page-lifecycle";
 	import { startParallax } from "@lib/parallax";
 	import { startReveal } from "@lib/reveal";
+	import { startRootState } from "@lib/root-state";
 	import { startSfx } from "@lib/sfx";
 	import { startSphereGrid } from "@lib/sphere-grid";
 	// Droplet temporarily disabled — uncomment with the canvas in still-life-background.tsx.
 	// import { startStillLifeDripShader } from "@lib/still-life-drip-shader";
 	import { startTypewriter } from "@lib/typewriter";
 
-	startGridSpotlight();
+	startRootState();
 	startHitsTracking();
-	startAfterHomeLoad(startHomeFragments);
-	startHomePreview();
 	startHomeSwitch();
-	startHomeWires();
-	startParallax();
-	startReveal();
 	startSfx();
-	startSphereGrid();
-	// startStillLifeDripShader();
-	startTypewriter();
+	onEveryPage(startGridSpotlight);
+	onEveryPage(() => startAfterHomeLoad(startHomeFragments));
+	onEveryPage(startHomePreview);
+	onEveryPage(startHomeWires);
+	onEveryPage(startParallax);
+	onEveryPage(startReveal);
+	onEveryPage(startSphereGrid);
+	// onEveryPage(startStillLifeDripShader);
+	onEveryPage(startTypewriter);
 </script>
 
 <html lang="en">
@@ -132,6 +136,7 @@ const pageDescription =
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="color-scheme" content="light dark" />
+		<ClientRouter />
 		<title>{pageTitle}</title>
 		<meta name="description" content={pageDescription} />
 		{noindex && <meta name="robots" content="noindex" />}

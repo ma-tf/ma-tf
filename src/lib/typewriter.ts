@@ -132,11 +132,11 @@ function shouldSkipMotion() {
   );
 }
 
-export function startTypewriter() {
-  if (shouldSkipMotion()) return;
+export function startTypewriter(): () => void {
+  if (shouldSkipMotion()) return () => {};
 
   const target = document.querySelector<HTMLElement>(SELECTOR);
-  if (!target || target.classList.contains(ACTIVE_CLASS)) return;
+  if (!target || target.classList.contains(ACTIVE_CLASS)) return () => {};
 
   const handle = typeText(target, {
     startDelay: START_DELAY,
@@ -148,4 +148,9 @@ export function startTypewriter() {
 
   finishCurrent = handle.finish;
   window.dispatchEvent(new Event(TYPEWRITER_START_EVENT));
+
+  return () => {
+    handle.cancel();
+    if (finishCurrent === handle.finish) finishCurrent = null;
+  };
 }

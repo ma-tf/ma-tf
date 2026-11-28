@@ -137,6 +137,7 @@ export default defineConfig({
   test: {
     alias: {
       "astro:middleware": "astro/virtual-modules/middleware.js",
+      "astro:transitions/client": "astro/virtual-modules/transitions-router.js",
       "@/": fileURLToPath(new URL("./", import.meta.url)),
       "@components": fileURLToPath(new URL("./src/components", import.meta.url)),
       "@content": fileURLToPath(new URL("./src/content", import.meta.url)),

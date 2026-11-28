@@ -1,6 +1,8 @@
 import { Header } from "@components/header";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("astro:transitions/client", () => ({ navigate: vi.fn() }));
 
 const props = {
   pages: [{ label: "About", href: "/about" }],

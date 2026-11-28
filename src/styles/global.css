@@ -662,23 +662,35 @@ html[data-switching] {
  * snapshot sweeps over the old one. Disabling the default crossfade and
  * animating only the incoming snapshot's clip-path turns it into a wipe.
  */
-::view-transition-old(root),
-::view-transition-new(root) {
+html[data-theme-sweep]::view-transition-old(root),
+html[data-theme-sweep]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html[data-theme-sweep]::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html[data-theme-sweep]::view-transition-new(root) {
   z-index: 2;
   animation: theme-sweep 150ms var(--ease-in-out-quart) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) {
+  html[data-theme-sweep]::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+html[data-astro-transition]::view-transition-old(root),
+html[data-astro-transition]::view-transition-new(root) {
+  animation-duration: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-astro-transition]::view-transition-old(root),
+  html[data-astro-transition]::view-transition-new(root) {
     animation: none;
   }
 }

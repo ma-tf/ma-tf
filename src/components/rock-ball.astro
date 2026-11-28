@@ -15,11 +15,13 @@ const audioUrl = `${CDN_BASE}/misc/rock.ogg`;
 ></button>
 
 <script>
+  import { onEveryPage } from "@lib/page-lifecycle";
   import { isSfxMuted } from "@lib/sfx";
 
-  const ball = document.querySelector<HTMLElement>("[data-rock-ball]");
+  onEveryPage(() => {
+    const ball = document.querySelector<HTMLElement>("[data-rock-ball]");
+    if (!ball) return;
 
-  if (ball) {
     const audio = new Audio(ball.dataset.audioSrc);
     audio.preload = "auto";
 
@@ -43,5 +45,7 @@ const audioUrl = `${CDN_BASE}/misc/rock.ogg`;
     ball.addEventListener("animationend", () => {
       ball.classList.remove("animate-rock-roll");
     });
-  }
+
+    return () => audio.pause();
+  });
 </script>

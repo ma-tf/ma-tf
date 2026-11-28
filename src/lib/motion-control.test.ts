@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 import { startMotionControl } from "@lib/motion-control";
 import { TYPEWRITER_END_EVENT, TYPEWRITER_START_EVENT } from "@lib/typewriter";
+import { navigate } from "astro:transitions/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("astro:transitions/client", () => ({ navigate: vi.fn() }));
 
 const originalMatchMedia = window.matchMedia.bind(window);
 
@@ -38,16 +41,6 @@ function runningAnimation() {
   } as unknown as Animation;
 }
 
-function mockReload() {
-  const reload = vi.fn();
-  Object.defineProperty(window.location, "reload", {
-    configurable: true,
-    value: reload,
-    writable: true,
-  });
-  return reload;
-}
-
 beforeEach(() => {
   document.body.innerHTML = "";
   document.documentElement.removeAttribute("data-motion");
@@ -57,8 +50,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.mocked(navigate).mockClear();
   window.matchMedia = originalMatchMedia;
-  delete (window.location as unknown as Record<string, unknown>).reload;
 });
 
 describe("startMotionControl", () => {
@@ -128,13 +121,12 @@ describe("startMotionControl", () => {
     expect(control.dataset.mode).toBe("reset");
   });
 
-  it("reset click forgets the current page and reloads", () => {
+  it("reset click forgets the current page and replays it in place", () => {
     const path = location.pathname.replace(/\/+$/, "") || "/";
     sessionStorage.setItem("visited-pages", JSON.stringify([path, "/elsewhere"]));
     document.documentElement.dataset.motion = "skipped";
     addEntrance();
     const control = renderControl();
-    const reload = mockReload();
 
     startMotionControl();
 
@@ -143,7 +135,7 @@ describe("startMotionControl", () => {
     control.click();
 
     expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "[]")).toEqual(["/elsewhere"]);
-    expect(reload).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(window.location.href, { history: "replace" });
   });
 
   it("flips to reset once entrance animations finish", () => {

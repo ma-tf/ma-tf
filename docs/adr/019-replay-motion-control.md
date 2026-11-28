@@ -50,7 +50,8 @@ Scope is limited to entrances and reveals: the theme sweep
 the tag orbit keep their own reduced-motion handling.
 
 Reset reloads rather than replaying in place because the entrance decision is
-made before paint by `Layout.astro`'s inline script.
+made before paint by `Layout.astro`'s inline script. ADR 027 replaces the reload
+with a client-side replay.
 
 The two Phosphor icons come from `@phosphor-icons/react/ssr`, so the component
 renders static SVG with no React client runtime, and the crossfade is CSS in

@@ -7,6 +7,7 @@ import { NavButton } from "@components/nav-button";
 import { SfxToggle } from "@components/sfx-toggle";
 import { CDN_BASE } from "@lib/cdn";
 import { startMotionControl } from "@lib/motion-control";
+import { AFTER_SWAP_EVENT, onEveryPage } from "@lib/page-lifecycle";
 import {
   ArrowCounterClockwiseIcon,
   FastForwardIcon,
@@ -97,7 +98,7 @@ function HeaderControl({ className, children }: { className?: string; children: 
 }
 
 function MotionControlButton() {
-  useEffect(() => startMotionControl(), []);
+  useEffect(() => onEveryPage(startMotionControl), []);
 
   return (
     <button
@@ -142,6 +143,12 @@ function MobileHeaderMenuSummary({ className, children, ...props }: ComponentPro
 
 function MobileHeaderMenu() {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const close = () => setOpen(false);
+    document.addEventListener(AFTER_SWAP_EVENT, close);
+    return () => document.removeEventListener(AFTER_SWAP_EVENT, close);
+  }, []);
 
   return (
     <div className="md:hidden">

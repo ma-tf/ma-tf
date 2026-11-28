@@ -67,4 +67,8 @@ export function startSphereGrid() {
 
   sync();
   reducedMotion.addEventListener("change", sync);
+  return () => {
+    stop();
+    reducedMotion.removeEventListener("change", sync);
+  };
 }

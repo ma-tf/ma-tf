@@ -16,9 +16,9 @@ export function startScrollToTop() {
 
   syncVisibility();
   window.addEventListener("resize", syncVisibility);
-  if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(syncVisibility).observe(document.body);
-  }
+  const observer =
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncVisibility);
+  observer?.observe(document.body);
 
   button.addEventListener("click", () => {
     const behavior: ScrollBehavior = window.matchMedia(REDUCED_MOTION_QUERY).matches
@@ -26,4 +26,9 @@ export function startScrollToTop() {
       : "smooth";
     window.scrollTo({ top: 0, behavior });
   });
+
+  return () => {
+    window.removeEventListener("resize", syncVisibility);
+    observer?.disconnect();
+  };
 }

@@ -1,0 +1,66 @@
+import { BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
+
+const VISITED_KEY = "visited-pages";
+const THEME_KEY = "theme";
+
+type BeforeSwap = Event & { newDocument: Document; to: URL };
+
+export function visitPath(pathname: string): string {
+  return pathname.replace(/\/+$/, "") || "/";
+}
+
+function readVisited(): string[] {
+  try {
+    const stored: unknown = JSON.parse(sessionStorage.getItem(VISITED_KEY) || "[]");
+    return Array.isArray(stored) ? stored.filter((entry) => typeof entry === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeVisited(paths: string[]): void {
+  try {
+    sessionStorage.setItem(VISITED_KEY, JSON.stringify(paths));
+  } catch {
+    return;
+  }
+}
+
+export function recordVisit(pathname: string): boolean {
+  const path = visitPath(pathname);
+  const visited = readVisited();
+  if (visited.includes(path)) return true;
+  writeVisited([...visited, path]);
+  return false;
+}
+
+export function forgetVisit(pathname: string): void {
+  const path = visitPath(pathname);
+  writeVisited(readVisited().filter((entry) => entry !== path));
+}
+
+function storedDark(): boolean {
+  try {
+    return localStorage.getItem(THEME_KEY) === "dark";
+  } catch {
+    return false;
+  }
+}
+
+export function carryRootState(next: Document, to: URL): void {
+  const root = next.documentElement;
+  root.classList.toggle("dark", storedDark());
+  if (recordVisit(to.pathname)) root.dataset.motion = "revisit";
+  else delete root.dataset.motion;
+}
+
+let started = false;
+
+export function startRootState(): void {
+  if (started) return;
+  started = true;
+  document.addEventListener(BEFORE_SWAP_EVENT, (event) => {
+    const { newDocument, to } = event as BeforeSwap;
+    carryRootState(newDocument, to);
+  });
+}

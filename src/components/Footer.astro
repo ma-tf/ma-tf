@@ -95,7 +95,8 @@ const chromeBottom = `${CDN_BASE}/misc/bottomleftchrome.png`;
 </footer>
 
 <script>
+  import { onEveryPage } from "@lib/page-lifecycle";
   import { startScrollToTop } from "@lib/scroll-to-top";
 
-  startScrollToTop();
+  onEveryPage(startScrollToTop);
 </script>

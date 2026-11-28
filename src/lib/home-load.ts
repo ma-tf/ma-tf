@@ -18,11 +18,18 @@ export function homeLoadDelay() {
   return HOME_LOAD_MS;
 }
 
-export function startAfterHomeLoad(start: () => void) {
+export function startAfterHomeLoad(start: () => (() => void) | void): () => void {
+  let cleanup: (() => void) | void;
   const delay = homeLoadDelay();
   if (delay === 0) {
-    start();
-    return;
+    cleanup = start();
+    return () => cleanup?.();
   }
-  window.setTimeout(start, delay);
+  const timer = window.setTimeout(() => {
+    cleanup = start();
+  }, delay);
+  return () => {
+    window.clearTimeout(timer);
+    cleanup?.();
+  };
 }

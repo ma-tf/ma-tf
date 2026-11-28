@@ -37,4 +37,9 @@ export function startGridSpotlight() {
 
   container.addEventListener("mousemove", onMove, { passive: true });
   container.addEventListener("mouseleave", onLeave, { passive: true });
+  return () => {
+    if (raf) cancelAnimationFrame(raf);
+    container.removeEventListener("mousemove", onMove);
+    container.removeEventListener("mouseleave", onLeave);
+  };
 }

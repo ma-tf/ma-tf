@@ -99,13 +99,26 @@ function createAnimator(layers: Layer[], scale = 1, easing = EASING) {
   };
 }
 
-function startPointerParallax() {
-  const layers = collect(document.querySelectorAll<HTMLElement>(LAYER_SELECTOR));
-  if (layers.length === 0) return;
-
-  const animator = createAnimator(layers);
+function whileMotionAllowed(onMobile: boolean, start: () => void, stop: () => void): () => void {
   const mobile = window.matchMedia(MOBILE_QUERY);
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
+  const sync = () => (mobile.matches === onMobile && !reducedMotion.matches ? start() : stop());
+
+  sync();
+  mobile.addEventListener("change", sync);
+  reducedMotion.addEventListener("change", sync);
+  return () => {
+    mobile.removeEventListener("change", sync);
+    reducedMotion.removeEventListener("change", sync);
+    stop();
+  };
+}
+
+function startPointerParallax(): () => void {
+  const layers = collect(document.querySelectorAll<HTMLElement>(LAYER_SELECTOR));
+  if (layers.length === 0) return () => {};
+
+  const animator = createAnimator(layers);
 
   const onMouseMove = (event: MouseEvent) => {
     animator.to(
@@ -114,18 +127,14 @@ function startPointerParallax() {
     );
   };
 
-  const sync = () => {
-    if (mobile.matches || reducedMotion.matches) {
+  return whileMotionAllowed(
+    false,
+    () => window.addEventListener("mousemove", onMouseMove, { passive: true }),
+    () => {
       window.removeEventListener("mousemove", onMouseMove);
       animator.reset();
-      return;
-    }
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
-  };
-
-  sync();
-  mobile.addEventListener("change", sync);
-  reducedMotion.addEventListener("change", sync);
+    },
+  );
 }
 
 const readScrollConfig = (frame: HTMLElement | null) => ({
@@ -144,15 +153,12 @@ const createRunner = (frame: HTMLElement) => {
   };
 };
 
-function startScrollParallax() {
+function startScrollParallax(): () => void {
   const frames = Array.from(document.querySelectorAll<HTMLElement>(SCROLL_FRAME_SELECTOR));
   const pushLayers: Layer[] = Array.from(document.querySelectorAll<HTMLElement>(PUSH_SELECTOR)).map(
     (element) => ({ element, xFactor: 0, yFactor: 1, effect: null }),
   );
-  if (frames.length + pushLayers.length === 0) return;
-
-  const mobile = window.matchMedia(MOBILE_QUERY);
-  const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
+  if (frames.length + pushLayers.length === 0) return () => {};
 
   const runners = frames.map(createRunner);
   const pushAnimator = pushLayers.length > 0 ? createAnimator(pushLayers, 1, 1) : null;
@@ -170,23 +176,19 @@ function startScrollParallax() {
     }
   };
 
-  const sync = () => {
-    if (!mobile.matches || reducedMotion.matches) {
+  return whileMotionAllowed(
+    true,
+    () => {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    },
+    () => {
       window.removeEventListener("scroll", onScroll);
       for (const { animator } of runners) animator?.reset();
       pushAnimator?.reset();
-      return;
-    }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-  };
-
-  sync();
-  mobile.addEventListener("change", sync);
-  reducedMotion.addEventListener("change", sync);
+    },
+  );
 }
-
-let started = false;
 
 /**
  * Pointer-driven parallax on hover-capable layouts, and scroll-driven parallax
@@ -196,9 +198,11 @@ let started = false;
  * `data-parallax-x` and `data-parallax-y` override a single axis, and an axis
  * with no value stays still. Disabled under `prefers-reduced-motion`.
  */
-export function startParallax() {
-  if (started) return;
-  started = true;
-  startPointerParallax();
-  startScrollParallax();
+export function startParallax(): () => void {
+  const stopPointer = startPointerParallax();
+  const stopScroll = startScrollParallax();
+  return () => {
+    stopPointer();
+    stopScroll();
+  };
 }

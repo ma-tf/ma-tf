@@ -616,13 +616,16 @@ function rectBox(element: Element, bounds: DOMRect): FragmentBox {
   };
 }
 
-export function startHomeFragments() {
+export function startHomeFragments(): () => void {
   const root = document.querySelector<HTMLElement>(LAYER_SELECTOR);
-  if (!root || startedLayers.has(root)) return;
+  if (!root || startedLayers.has(root)) return () => {};
 
   const elements = Array.from(root.querySelectorAll<HTMLElement>(FRAGMENT_SELECTOR));
-  if (elements.length === 0) return;
+  if (elements.length === 0) return () => {};
   startedLayers.add(root);
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const observers: ResizeObserver[] = [];
 
   const topicSlots = new Map<string, number[]>();
   elements.forEach((element, index) => {
@@ -796,24 +799,34 @@ export function startHomeFragments() {
   if (typeof ResizeObserver !== "undefined") {
     const layerObserver = new ResizeObserver(scheduleResize);
     layerObserver.observe(root);
+    observers.push(layerObserver);
     if (obstacles.length > 0) {
       const obstacleObserver = new ResizeObserver(() => {
         dispatch({ type: "obstacles", reserved: measureReserved() });
       });
       for (const element of obstacles) obstacleObserver.observe(element);
+      observers.push(obstacleObserver);
     }
   }
 
-  window.addEventListener("resize", scheduleResize, { passive: true });
-  reduced.addEventListener("change", () => {
-    dispatch({ type: "reduced", value: reduced.matches });
-  });
-  document.addEventListener("visibilitychange", () => {
-    dispatch({
-      type: "visibility",
-      value: document.hidden ? "hidden" : "visible",
-    });
-  });
+  window.addEventListener("resize", scheduleResize, { passive: true, signal });
+  reduced.addEventListener(
+    "change",
+    () => {
+      dispatch({ type: "reduced", value: reduced.matches });
+    },
+    { signal },
+  );
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      dispatch({
+        type: "visibility",
+        value: document.hidden ? "hidden" : "visible",
+      });
+    },
+    { signal },
+  );
 
   const enterTitle = (event: Event) => {
     const title = event.currentTarget as HTMLElement;
@@ -852,4 +865,13 @@ export function startHomeFragments() {
     size: measureSize(),
     reserved: measureReserved(),
   });
+
+  return () => {
+    listeners.abort();
+    for (const observer of observers) observer.disconnect();
+    clearHold();
+    window.clearTimeout(resizeTimer);
+    for (const slot of fadeTimers.keys()) clearFade(slot);
+    for (const slot of reveals.keys()) clearReveal(slot);
+  };
 }

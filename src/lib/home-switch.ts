@@ -1,3 +1,5 @@
+import { BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
+
 const TITLE_SELECTOR = "[data-title]";
 const SWITCH_MS = 150;
 const started = new WeakSet<Document>();
@@ -39,7 +41,15 @@ export function startHomeSwitch(root: Document = document) {
     sync();
   };
 
+  const reset = () => {
+    open.clear();
+    window.clearTimeout(timer);
+    timer = undefined;
+    sync();
+  };
+
   root.addEventListener("transitionrun", opened, true);
+  root.addEventListener(BEFORE_SWAP_EVENT, reset);
   root.addEventListener("pointerout", closed, true);
   root.addEventListener("focusout", closed, true);
 }
