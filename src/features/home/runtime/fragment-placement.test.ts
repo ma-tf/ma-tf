@@ -6,7 +6,7 @@ import {
   planFragments,
   seedFromHash,
   slotOrder,
-} from "@lib/fragment-placement";
+} from "@features/home/runtime/fragment-placement";
 import { describe, expect, it } from "vite-plus/test";
 
 const DESKTOP = { width: 1440, height: 900 };

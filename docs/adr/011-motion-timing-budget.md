@@ -51,7 +51,7 @@ different interfaces, and the longer values made the site feel sluggish.
 - `src/components/ui/accordion.tsx`
 - `src/features/vignettes/vignette-thumbnail.tsx`
 - `src/components/icons/**`
-- `src/lib/home-fragments.ts`
+- `src/features/home/runtime/fragments.ts`
 - `src/features/home/home-cut-lines.tsx` (the cut-line drift)
 - `src/lib/home-load.ts`, `src/lib/glyph-resolve.ts` (the glyph resolve: 90ms per
   letter, 20ms apart)

@@ -20,7 +20,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   document.body.innerHTML =
     '<span id="a" data-title><i id="inner"></i></span><span id="b" data-title></span><p id="other"></p>';
-  const { startHomeSwitch } = await import("@lib/home-switch");
+  const { startHomeSwitch } = await import("@features/home/runtime/switch");
   startHomeSwitch();
 });
 

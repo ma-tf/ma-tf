@@ -8,7 +8,7 @@ import {
   stepSpring,
   trackSpeed,
   wirePaths,
-} from "@lib/home-wires";
+} from "@features/home/runtime/wires";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const originalMatchMedia = window.matchMedia.bind(window);

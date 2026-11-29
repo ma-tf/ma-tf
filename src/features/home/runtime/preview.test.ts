@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { startHomePreview } from "@lib/home-preview";
+import { startHomePreview } from "@features/home/runtime/preview";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 function renderPage() {

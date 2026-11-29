@@ -1,4 +1,9 @@
-import { CAM_Y, SPHERE_START_ANGLE, sphereStrokes, swayCamera } from "@lib/sphere-geometry";
+import {
+  CAM_Y,
+  SPHERE_START_ANGLE,
+  sphereStrokes,
+  swayCamera,
+} from "@features/home/runtime/sphere-geometry";
 
 const SELECTOR = "svg[data-sphere-grid]";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";

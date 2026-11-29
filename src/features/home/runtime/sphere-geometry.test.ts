@@ -4,7 +4,7 @@ import {
   projectPoint,
   sphereStrokes,
   swayCamera,
-} from "@lib/sphere-geometry";
+} from "@features/home/runtime/sphere-geometry";
 import { describe, expect, it } from "vite-plus/test";
 
 describe("sphere geometry", () => {

@@ -66,7 +66,7 @@ triggers: `up` (`menu3up.ogg`), `down` (`menu3down.ogg`) or `hover` (`hover.ogg`
 the last 40ms; the home titles cap at 500. The 80ms merge applies per sound. A host with `data-sfx-settle` waits for the
 `--open-delay` custom property before its enter sound, and skips it if the
 pointer has left by then; `html[data-switching]` sets that property to 150ms while a home title is open and
-for 150ms after it closes (`src/lib/home-switch.ts`).
+for 150ms after it closes (`src/features/home/runtime/switch.ts`).
 
 A `hover` repeated on the same element at the same pointer position is ignored:
 browsers re-fire it after a view transition without the pointer moving.

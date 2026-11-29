@@ -43,13 +43,13 @@ not scaled).
 
 ## Fragment loop
 
-`startHomeFragments()` (`src/lib/home-fragments.ts`) runs only where the homepage
-layer exists. It places up to three `[data-home-fragment]` blocks at seeded
-positions clear of every `[data-fragments-avoid]` element, types the first in at
-load, follows with the next two six seconds apart, then retires the oldest every
-six seconds as a replacement types in. Typing reuses the typewriter's character
-spans and interval (`src/lib/typewriter.ts`) at the hero's pace, without a caret
-and without the motion-control events, then resolves
+`startHomeFragments()` (`src/features/home/runtime/fragments.ts`) runs only
+where the homepage layer exists. It places up to three `[data-home-fragment]`
+blocks at seeded positions clear of every `[data-fragments-avoid]` element,
+types the first in at load, the next two six seconds apart, then retires the
+oldest every six seconds as another types in. Typing reuses the typewriter's
+character spans and interval (`src/lib/typewriter.ts`) at the hero's pace,
+without a caret or the motion-control events, then resolves
 ([Glyph resolve](motion-resolve.md)); the loop waits for the title resolve.
 
 Hovering or focusing a section title (`[data-title][data-wash]`) clears the

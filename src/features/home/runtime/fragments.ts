@@ -8,7 +8,7 @@ import {
   type FragmentBox,
   type FragmentSize,
   type PlacementOptions,
-} from "@lib/fragment-placement";
+} from "@features/home/runtime/fragment-placement";
 import { markGlyphs, resolveGlyphs, settleGlyphs, type ResolveHandle } from "@lib/glyph-resolve";
 import { homeMotionDeclined } from "@lib/home-load";
 import { TYPEWRITER_CHAR_CLASS, finishTypeText, typeText } from "@lib/typewriter";

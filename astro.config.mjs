@@ -7,7 +7,7 @@ import { defineConfig, envField } from "astro/config";
 
 import { htmlToMarkdown } from "./src/features/discovery/html-markdown.ts";
 import { staticHomepage } from "./src/features/discovery/static-homepage.ts";
-import { remarkPostBirdBreak } from "./src/lib/remark-post-bird-break.ts";
+import { remarkPostBirdBreak } from "./src/features/posts/remark-post-bird-break.ts";
 import { remarkReadingTime } from "./src/remark-reading-time.mjs";
 
 export default defineConfig({

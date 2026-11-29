@@ -1,4 +1,8 @@
-import { type Node, postBirdBreakIndex, remarkPostBirdBreak } from "@lib/remark-post-bird-break";
+import {
+  type Node,
+  postBirdBreakIndex,
+  remarkPostBirdBreak,
+} from "@features/posts/remark-post-bird-break";
 import { describe, expect, it } from "vite-plus/test";
 
 function paragraph(words: number): Node {

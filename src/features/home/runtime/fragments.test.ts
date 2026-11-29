@@ -1,4 +1,4 @@
-import type { FragmentBox } from "@lib/fragment-placement";
+import type { FragmentBox } from "@features/home/runtime/fragment-placement";
 
 // @vitest-environment happy-dom
 import {
@@ -7,7 +7,7 @@ import {
   initialFragmentsState,
   reduceFragments,
   startHomeFragments,
-} from "@lib/home-fragments";
+} from "@features/home/runtime/fragments";
 import { HOME_RESOLVE_MS, HOME_RESOLVE_STEP_MS, resolveSpan } from "@lib/home-load";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 

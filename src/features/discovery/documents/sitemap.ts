@@ -1,6 +1,6 @@
 import type { PageEntry } from "@features/discovery/page-inventory";
 
-import { escapeXml } from "@lib/xml";
+import { escapeXml } from "@features/discovery/xml";
 
 export function buildSitemap(inventory: readonly PageEntry[], site: URL): string {
   return [

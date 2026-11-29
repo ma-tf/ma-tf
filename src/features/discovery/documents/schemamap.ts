@@ -1,5 +1,5 @@
 import { resources, siteUrl } from "@features/discovery/catalog";
-import { escapeXml } from "@lib/xml";
+import { escapeXml } from "@features/discovery/xml";
 
 export function buildSchemaMap(): string {
   const rssPath =

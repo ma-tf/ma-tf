@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { SPHERE_START_ANGLE, sphereStrokes } from "@lib/sphere-geometry";
+import { SPHERE_START_ANGLE, sphereStrokes } from "@features/home/runtime/sphere-geometry";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const SPHERE_STROKE_ID_PREFIX = "sphere-stroke";

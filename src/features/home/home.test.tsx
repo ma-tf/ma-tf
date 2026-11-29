@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { HomePage } from "@features/home/home";
-import { DEFAULT_PLACEMENT } from "@lib/fragment-placement";
+import { DEFAULT_PLACEMENT } from "@features/home/runtime/fragment-placement";
 import { HOME_TITLE_COUNT, HOME_TITLE_LETTERS } from "@lib/home-load";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";

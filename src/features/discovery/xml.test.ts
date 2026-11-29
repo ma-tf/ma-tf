@@ -1,4 +1,4 @@
-import { escapeXml } from "@lib/xml";
+import { escapeXml } from "@features/discovery/xml";
 import { describe, expect, it } from "vite-plus/test";
 
 describe("escapeXml", () => {

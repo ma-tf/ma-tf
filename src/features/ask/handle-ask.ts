@@ -1,4 +1,5 @@
 import { ask, streamAsk, type AskAnswer } from "@features/ask/ask";
+import { readJson } from "@features/ask/json";
 import { failureStream, runStream } from "@features/ask/nlweb-stream";
 import {
   isSupportedResponseFormat,
@@ -7,8 +8,7 @@ import {
   wantsStream,
 } from "@features/ask/request";
 import { answerResponse, failureResponses } from "@features/ask/response";
-import { readJson } from "@lib/json";
-import { sseResponse } from "@lib/sse";
+import { sseResponse } from "@features/ask/sse";
 import { captureError, deferEmission, enrich } from "@lib/wide-event";
 
 export async function handleAsk(request: Request): Promise<Response> {
