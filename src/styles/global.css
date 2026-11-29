@@ -736,6 +736,134 @@ html[data-astro-transition]::view-transition-new(root) {
   }
 }
 
+@keyframes rolodex-leave-front {
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: rotateY(var(--rolodex-angle));
+    opacity: 0;
+  }
+}
+
+@keyframes rolodex-leave-back {
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: rotateY(calc(var(--rolodex-angle) * -1));
+    opacity: 0;
+  }
+}
+
+@keyframes rolodex-enter-back {
+  from {
+    transform: rotateY(calc(var(--rolodex-angle) * -1));
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes rolodex-enter-front {
+  from {
+    transform: rotateY(var(--rolodex-angle));
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-rolodex] {
+    --rolodex-angle: 75deg;
+  }
+
+  html[data-rolodex] main {
+    view-transition-name: rolodex-card;
+  }
+
+  html[data-rolodex] [data-astro-transition-persist="site-header"] > header {
+    view-transition-name: site-header;
+  }
+
+  html[data-rolodex] body > footer {
+    view-transition-name: site-footer;
+  }
+
+  html[data-rolodex]::view-transition-group(*) {
+    animation: none;
+  }
+
+  html[data-rolodex]::view-transition-group(site-header),
+  html[data-rolodex]::view-transition-group(site-footer) {
+    z-index: 2;
+  }
+
+  html[data-rolodex]::view-transition-group(rolodex-card) {
+    z-index: 1;
+  }
+
+  html[data-rolodex]::view-transition-old(root),
+  html[data-rolodex]::view-transition-new(root),
+  html[data-rolodex]::view-transition-old(site-header),
+  html[data-rolodex]::view-transition-new(site-header),
+  html[data-rolodex]::view-transition-old(site-footer),
+  html[data-rolodex]::view-transition-new(site-footer) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  html[data-rolodex]::view-transition-old(root),
+  html[data-rolodex]::view-transition-old(site-header),
+  html[data-rolodex]::view-transition-old(site-footer) {
+    opacity: 0;
+  }
+
+  html[data-rolodex]::view-transition-image-pair(rolodex-card) {
+    perspective: 250vw;
+    perspective-origin: 50% calc(50vh - var(--rolodex-new-top, 0px));
+  }
+
+  html[data-rolodex]::view-transition-old(rolodex-card),
+  html[data-rolodex]::view-transition-new(rolodex-card) {
+    mix-blend-mode: normal;
+    background-color: var(--background);
+    backface-visibility: hidden;
+    animation-duration: 450ms;
+    animation-timing-function: var(--ease-in-out-cubic);
+    animation-fill-mode: both;
+  }
+
+  html[data-rolodex]::view-transition-old(rolodex-card) {
+    top: calc(var(--rolodex-old-top, 0px) - var(--rolodex-new-top, 0px));
+    transform-origin: 100% calc(50vh - var(--rolodex-old-top, 0px));
+  }
+
+  html[data-rolodex]::view-transition-new(rolodex-card) {
+    transform-origin: 100% calc(50vh - var(--rolodex-new-top, 0px));
+  }
+
+  html[data-rolodex="forward"]::view-transition-old(rolodex-card) {
+    animation-name: rolodex-leave-back;
+  }
+
+  html[data-rolodex="forward"]::view-transition-new(rolodex-card) {
+    animation-name: rolodex-enter-front;
+  }
+
+  html[data-rolodex="back"]::view-transition-old(rolodex-card) {
+    z-index: 1;
+    animation-name: rolodex-leave-front;
+  }
+
+  html[data-rolodex="back"]::view-transition-new(rolodex-card) {
+    animation-name: rolodex-enter-back;
+  }
+}
+
 @keyframes ellipsis {
   from {
     clip-path: inset(0 100% 0 0);

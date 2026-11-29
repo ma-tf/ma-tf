@@ -38,6 +38,12 @@ A line of text cropped so only its top or bottom quarter shows, drifting across 
 homepage background.
 _Avoid_: glyph, marquee, ticker
 
+**Rolodex turn**:
+The page transition in which the current card swings about a vertical axle on
+the right edge of the screen while the next card swings in about the same axle, used only when
+a homepage title opens its page or a navigation returns to the homepage.
+_Avoid_: flip, slide, page curl
+
 **Discovery resource**:
 A machine-readable artefact the site publishes at a fixed path.
 _Avoid_: endpoint, file, document

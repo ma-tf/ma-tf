@@ -65,13 +65,9 @@ the loop, and a hovered title's fragments all at once. A `ResizeObserver`
 refreshes the reserved boxes when an obstacle grows; window resizes keep the
 visible count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 
-## Theme transitions
-
-Theme changes sweep through the View Transitions API. See
-[ADR 010](adr/010-theme-transitions-via-view-transitions.md).
-
 ## Also in this topic
 
+- [Page transitions](motion-transitions.md) — theme sweep, crossfade and rolodex turn.
 - [Motion attributes](motion-attributes.md) — each `data-parallax*` attribute and its default.
 - [Glyph resolve](motion-resolve.md) — alien-font titles and fragments.
 - [Cut lines](motion-cut-lines.md) — cropped text behind the homepage titles.

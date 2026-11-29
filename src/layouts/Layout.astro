@@ -110,6 +110,7 @@ const pageDescription =
 	import { onEveryPage } from "@lib/page-lifecycle";
 	import { startParallax } from "@lib/parallax";
 	import { startReveal } from "@lib/reveal";
+	import { startRolodex } from "@lib/rolodex";
 	import { startRootState } from "@lib/root-state";
 	import { startSfx } from "@lib/sfx";
 	import { startSphereGrid } from "@features/home/runtime/sphere-grid";
@@ -118,6 +119,7 @@ const pageDescription =
 	import { startTypewriter } from "@lib/typewriter";
 
 	startRootState();
+	startRolodex();
 	startHitsTracking();
 	startHomeSwitch();
 	startSfx();
