@@ -1,7 +1,7 @@
 # Logging emission and redaction
 
-`src/lib/server/wide-event-middleware.ts`, the outermost handler chained by `sequence`
-in `src/middleware.ts`, decides whether a finished request is logged:
+`src/lib/server/wide-event-middleware.ts`, the outermost handler chained by
+`requestPipeline` in `src/lib/server/request-pipeline.ts`, decides whether a finished request is logged:
 
 - **API paths always emit.** `/ask` and `/mcp` (`isApiPath` in
   `src/lib/server/api-paths.ts`) are the cost-bearing surfaces, so every request is

@@ -14,17 +14,18 @@
   object while `Vary: Accept` keeps the representations apart. See
   [ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md) and
   [ADR 025](adr/025-query-parameters-do-not-key-the-discovery-cache.md).
-- `wideEventMiddleware` is the outermost handler; the discovery work happens in
-  the inner `discoveryMiddleware`. `sequence` guarantees the event wraps the
-  whole request whichever inner branch returns.
+- `wideEventMiddleware` is the outermost handler; API paths are metered and
+  every other path goes to the inner `discoveryMiddleware`. `requestPipeline`
+  chains them with `sequence`, so the event wraps the whole request whichever
+  inner branch returns.
 - One wide event is opened for every request, emitted for API paths always and
   for non-API paths at or above 400. A streaming `/ask` response defers emission
   to the stream generator. See [logging.md](logging.md) and
   [ADR 016](adr/016-wide-event-logging.md).
-- Preflight returns at `middleware.ts:60` and the prerendered bypass at
-  `middleware.ts:56`, both before the `status >= 400` wrap, so a 405 or 406 is
+- Preflight returns at `middleware.ts:57` and the prerendered bypass at
+  `middleware.ts:53`, both before the `status >= 400` wrap, so a 405 or 406 is
   never re-wrapped as a problem. The agent skill bypass sits at
-  `middleware.ts:63`, after preflight but before negotiation, so it is
+  `middleware.ts:60`, after preflight but before negotiation, so it is
   problem-wrapped.
 - The rate limiter returns `{ limited, headers }`: `limited` holds the `429`
   response when a client is over quota and is `null` otherwise; `headers`

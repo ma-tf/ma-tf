@@ -8,10 +8,7 @@ import { appendVaryValue, selectRepresentation } from "@features/discovery/negot
 import { preflightResponse, problemResponse } from "@features/discovery/problems";
 import { resourceJson } from "@features/discovery/resource-json";
 import { resourceMarkdownResponse } from "@features/discovery/resource-markdown";
-import { apiRateLimitForRequest, isApiPath } from "@lib/server/api-paths";
-import { enforceRateLimit } from "@lib/server/rate-limit-middleware";
-import { wideEventMiddleware } from "@lib/server/wide-event-middleware";
-import { sequence } from "astro:middleware";
+import { requestPipeline } from "@lib/server/request-pipeline";
 
 type Representation = ReturnType<typeof selectRepresentation>;
 
@@ -67,28 +64,7 @@ async function respond(context: APIContext, next: MiddlewareNext): Promise<Respo
   return response.status >= 400 ? problemResponse(response, accept, pathname) : response;
 }
 
-async function handleApiRequest(
-  pathname: string,
-  request: Request,
-  next: MiddlewareNext,
-): Promise<Response> {
-  const limit = await apiRateLimitForRequest(pathname, request);
-  if (!limit) return next();
-
-  const { limited, headers } = await enforceRateLimit(request, limit);
-  if (limited) return limited;
-
-  const response = await next();
-  headers.forEach((value, name) => response.headers.set(name, value));
-
-  return response;
-}
-
 const discoveryMiddleware: MiddlewareHandler = async (context, next) => {
-  if (isApiPath(context.url.pathname)) {
-    return handleApiRequest(context.url.pathname, context.request, next);
-  }
-
   const response = await respond(context, next);
   response.headers.set("Link", linkHeader);
 
@@ -97,4 +73,4 @@ const discoveryMiddleware: MiddlewareHandler = async (context, next) => {
 
 type ResponseMiddleware = (context: APIContext, next: MiddlewareNext) => Promise<Response>;
 
-export const onRequest = sequence(wideEventMiddleware, discoveryMiddleware) as ResponseMiddleware;
+export const onRequest = requestPipeline(discoveryMiddleware) as ResponseMiddleware;

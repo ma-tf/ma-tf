@@ -1,14 +1,14 @@
-# Middleware
-
-`src/middleware.ts` is a thin shim that chains two handlers with `sequence`.
-The outermost, `wideEventMiddleware` in `src/lib/server/wide-event-middleware.ts`,
-opens one wide event per request and closes it after the response (see
-[logging.md](logging.md) and [ADR 016](adr/016-wide-event-logging.md)). The
-inner `discoveryMiddleware` is a shim over `src/features/discovery/` (see
-[ADR 008](adr/008-single-discovery-module.md)): it advertises the discovery
-surface with response headers, negotiates the representation of a page or
-discovery resource, converts errors into RFC 9457 problems, meters API
-paths, and applies the cache policy from `cache.ts` (see
+`src/middleware.ts` is a thin shim that hands `discoveryMiddleware` to
+`requestPipeline` in `src/lib/server/request-pipeline.ts`, which chains two
+handlers with `sequence`. The outermost, `wideEventMiddleware` in
+`src/lib/server/wide-event-middleware.ts`, opens one wide event per request and
+closes it after the response (see [logging.md](logging.md) and
+[ADR 016](adr/016-wide-event-logging.md)). The inner handler meters API paths
+and passes every other path to `discoveryMiddleware`, a shim over
+`src/features/discovery/` (see [ADR 008](adr/008-single-discovery-module.md)):
+it advertises the discovery surface with response headers, negotiates the
+representation of a page or discovery resource, converts errors into RFC 9457
+problems, and applies the cache policy from `cache.ts` (see
 [ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md)). The vocabulary
 below matches [GLOSSARY.md](GLOSSARY.md).
 
@@ -16,7 +16,7 @@ below matches [GLOSSARY.md](GLOSSARY.md).
 
 ```mermaid
 flowchart TD
-    A([onRequest]) --> SEQ["sequence(wideEventMiddleware, discoveryMiddleware)"]
+    A([onRequest]) --> SEQ["requestPipeline(discoveryMiddleware)"]
     SEQ --> EV["wideEventMiddleware:<br/>beginRequest + isApiPath"]
     EV --> RW["runWith(event)"]
     RW --> API{api path?}
