@@ -13,7 +13,7 @@ export type CorpusPage = {
   content: string;
 };
 
-export type CorpusResource = McpResource & { text: string };
+type CorpusResource = McpResource & { text: string };
 
 export type CorpusArtefact = {
   sourceHash: string;
@@ -44,7 +44,7 @@ export type StoredCorpus = {
   hasResources: boolean;
 };
 
-export type CorpusStaleReason =
+type CorpusStaleReason =
   | "corpus-missing"
   | "corpus-hash"
   | "resources-missing"

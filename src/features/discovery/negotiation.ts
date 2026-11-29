@@ -3,7 +3,7 @@ import type { DiscoveryResource } from "@features/discovery/catalog";
 import { isJsonMediaType, resourceByPath } from "@features/discovery/catalog";
 import { acceptsMediaType, getAcceptedQuality, prefersMarkdown } from "@lib/accept";
 
-export type Representation =
+type Representation =
   | { kind: "html" }
   | { kind: "json-document" }
   | { kind: "json-descriptor"; resource: DiscoveryResource }

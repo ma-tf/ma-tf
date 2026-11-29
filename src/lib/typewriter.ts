@@ -12,14 +12,14 @@ const CARET_CLASS = "typewriter-caret";
 export const TYPEWRITER_START_EVENT = "typewriter:start";
 export const TYPEWRITER_END_EVENT = "typewriter:end";
 
-export type TypewriterOptions = {
+type TypewriterOptions = {
   interval?: number;
   startDelay?: number;
   caret?: boolean;
   onFinish?: () => void;
 };
 
-export type TypewriterHandle = {
+type TypewriterHandle = {
   finish: () => void;
   cancel: () => void;
 };

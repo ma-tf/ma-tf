@@ -1,6 +1,6 @@
 import profile from "@content/profile.json";
 
-export type PageKind = "page" | "post" | "tag" | "vignette";
+type PageKind = "page" | "post" | "tag" | "vignette";
 
 export type PageEntry = {
   path: string;
@@ -66,7 +66,7 @@ export const staticPages: readonly PageEntry[] = [
 
 export const routableKinds = ["page", "post", "vignette"] as const satisfies readonly PageKind[];
 
-export type PageInventoryInput = {
+type PageInventoryInput = {
   posts: { slug: string; title: string; description: string; publicationDate: Date }[];
   tags: { tag: string }[];
   vignettes: { slug: string; title: string; description: string }[];

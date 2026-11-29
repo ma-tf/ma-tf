@@ -2,7 +2,7 @@ export const BEFORE_SWAP_EVENT = "astro:before-swap";
 export const AFTER_SWAP_EVENT = "astro:after-swap";
 const PAGE_LOAD_EVENT = "astro:page-load";
 
-export type Cleanup = () => void;
+type Cleanup = () => void;
 
 export function onEveryPage(start: () => Cleanup | void, root: Document = document): Cleanup {
   let cleanup: Cleanup | undefined = start() ?? undefined;

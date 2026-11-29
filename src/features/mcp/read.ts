@@ -3,7 +3,7 @@ import type { McpResource } from "@features/mcp/catalogue";
 
 import generated from "@features/mcp/resources.generated.json";
 
-export type McpResourceText = {
+type McpResourceText = {
   uri: string;
   mimeType: "text/markdown";
   text: string;

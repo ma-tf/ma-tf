@@ -34,7 +34,7 @@ export const NLWebAskRequestSchema = v.looseObject({
   ),
 });
 
-export type NLWebAskRequest = v.InferOutput<typeof NLWebAskRequestSchema>;
+type NLWebAskRequest = v.InferOutput<typeof NLWebAskRequestSchema>;
 
 const summaryModes = ["list", "summarize"];
 

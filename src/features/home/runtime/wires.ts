@@ -1,4 +1,4 @@
-export type WirePoint = {
+type WirePoint = {
   x: number;
   y: number;
 };

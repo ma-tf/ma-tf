@@ -1,9 +1,9 @@
 import { AFTER_SWAP_EVENT, BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
 import { visitPath } from "@lib/root-state";
 
-export type RolodexTurn = "forward" | "back";
+type RolodexTurn = "forward" | "back";
 
-export type TurnRequest = {
+type TurnRequest = {
   from: URL;
   to: URL;
   sourceElement?: Element | null | undefined;

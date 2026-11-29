@@ -23,7 +23,7 @@ export function scrollForThumb(
   return progress * maxScroll;
 }
 
-export type ScrollbarBinding = { refresh: () => void; release: () => void };
+type ScrollbarBinding = { refresh: () => void; release: () => void };
 
 export function bindScrollbar(rail: HTMLElement, scroller: HTMLElement): ScrollbarBinding | null {
   const thumb = rail.querySelector<HTMLElement>(THUMB_SELECTOR);

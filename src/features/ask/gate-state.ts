@@ -1,8 +1,8 @@
 import type { PublishedPage } from "@features/ask/published-page";
 
-export type GatePage = { url: string; title: string; excerpt: string };
+type GatePage = { url: string; title: string; excerpt: string };
 
-export type GateState = { visitor_question: string; published_pages: GatePage[] };
+type GateState = { visitor_question: string; published_pages: GatePage[] };
 
 const stateBudget = 48000;
 

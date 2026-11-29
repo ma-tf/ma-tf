@@ -7,7 +7,7 @@ const host = "127.0.0.1";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const astro = fileURLToPath(new URL("../node_modules/astro/bin/astro.mjs", import.meta.url));
 
-export type DevServer = {
+type DevServer = {
   origin: string;
   sitemap: () => Promise<string>;
   stop: () => Promise<void>;

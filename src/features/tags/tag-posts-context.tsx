@@ -5,12 +5,12 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 
 const TAG_POSTS_PAGE_SIZE = 10;
 
-export type TagPostsMonthGroup = {
+type TagPostsMonthGroup = {
   key: string;
   posts: PlainPost[];
 };
 
-export type TagPostsValue = {
+type TagPostsValue = {
   tagName: string;
   groups: TagPostsMonthGroup[];
   currentPage: number;

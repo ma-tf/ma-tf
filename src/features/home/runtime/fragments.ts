@@ -13,7 +13,7 @@ import { markGlyphs, resolveGlyphs, settleGlyphs, type ResolveHandle } from "@li
 import { homeMotionDeclined } from "@lib/home-load";
 import { TYPEWRITER_CHAR_CLASS, finishTypeText, typeText } from "@lib/typewriter";
 
-export type RuntimeConfig = {
+type RuntimeConfig = {
   visible: number;
   hold: number;
   topicHold: number;
@@ -37,7 +37,7 @@ type VisibleFragment = {
   box: FragmentBox;
 };
 
-export type FragmentState = {
+type FragmentState = {
   seed: number;
   config: RuntimeConfig;
   placement: PlacementOptions;
@@ -55,7 +55,7 @@ export type FragmentState = {
   paused: boolean;
 };
 
-export type FragmentEvent =
+type FragmentEvent =
   | { type: "start"; size: FragmentSize; reserved: FragmentBox[] }
   | { type: "tick" }
   | { type: "resize"; size: FragmentSize; reserved: FragmentBox[] }
@@ -65,7 +65,7 @@ export type FragmentEvent =
   | { type: "visibility"; value: "hidden" | "visible" }
   | { type: "retired"; slot: number };
 
-export type FragmentEffect =
+type FragmentEffect =
   | { type: "place"; slot: number; box: FragmentBox }
   | { type: "reveal"; slot: number }
   | { type: "retire"; slot: number }
@@ -73,7 +73,7 @@ export type FragmentEffect =
   | { type: "schedule"; delay: number }
   | { type: "stop" };
 
-export type FragmentTransition = {
+type FragmentTransition = {
   state: FragmentState;
   effects: FragmentEffect[];
 };

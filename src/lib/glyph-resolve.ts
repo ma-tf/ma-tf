@@ -18,7 +18,7 @@ export const GLYPH_CLASS =
 export const RESOLVE_START_EVENT = "resolve:start";
 export const RESOLVE_END_EVENT = "resolve:end";
 
-export type ResolveOptions = {
+type ResolveOptions = {
   startDelay?: number;
   step?: number;
   duration?: number;

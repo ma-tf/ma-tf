@@ -36,9 +36,9 @@ export type DripGeometry = {
   srcR: number;
 };
 
-export type DripSpeck = { x: number; y: number; r: number; alpha: number };
+type DripSpeck = { x: number; y: number; r: number; alpha: number };
 
-export type DripFieldState = {
+type DripFieldState = {
   active: boolean;
   dropY: number;
   dropR: number;

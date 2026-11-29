@@ -1,6 +1,6 @@
 import type { AskAnswer, AskResult } from "@features/ask/ask";
 
-export type NLWebAskResult =
+type NLWebAskResult =
   | { "@type": "SearchSummary"; text: string }
   | { "@type": "WebPage"; name: string; url: string };
 
@@ -10,7 +10,7 @@ export type NLWebAskFailureCode =
   | "UNSUPPORTED_MODE"
   | "INTERNAL_ERROR";
 
-export type NLWebAskAnswerResponse = {
+type NLWebAskAnswerResponse = {
   _meta: {
     response_type: string;
     response_format: "conversational_search";
@@ -19,7 +19,7 @@ export type NLWebAskAnswerResponse = {
   results: NLWebAskResult[];
 };
 
-export type NLWebAskFailureResponse = {
+type NLWebAskFailureResponse = {
   _meta: { response_type: string; version: "0.55" };
   error: {
     code: NLWebAskFailureCode;
