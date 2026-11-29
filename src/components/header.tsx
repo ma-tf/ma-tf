@@ -141,7 +141,7 @@ function MobileHeaderMenuSummary({ className, children, ...props }: ComponentPro
   );
 }
 
-function MobileHeaderMenu() {
+function MobileHeaderMenu({ github, showCv }: { github: string; showCv: boolean }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -174,6 +174,20 @@ function MobileHeaderMenu() {
       >
         <div className="overflow-hidden">
           <div className={cn("flex flex-col bg-background", open && "translate-y-1")}>
+            {showCv && (
+              <NavButton href="/cv" variant="outline" full className="border-none">
+                CV
+              </NavButton>
+            )}
+            <NavButton
+              href={github}
+              rel="noreferrer"
+              variant="outline"
+              full
+              className="border-none"
+            >
+              GitHub
+            </NavButton>
             <NavButton href="/about" variant="outline" full className="border-none">
               About
             </NavButton>
@@ -231,7 +245,7 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
               </HeaderChip>
             </HeaderControl>
             {showCv && (
-              <HeaderControl>
+              <HeaderControl className="hidden md:flex">
                 <HeaderChip
                   href="/cv"
                   aria-label="CV"
@@ -248,7 +262,7 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
                 </HeaderChip>
               </HeaderControl>
             )}
-            <HeaderControl>
+            <HeaderControl className="hidden md:flex">
               <HeaderChip
                 href={github}
                 aria-label="GitHub"
@@ -266,7 +280,7 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
               </HeaderChip>
             </HeaderControl>
             {audioEnabled && (
-              <HeaderControl className="w-auto">
+              <HeaderControl className="w-auto min-[360px]:w-auto">
                 <HeaderAudio />
               </HeaderControl>
             )}
@@ -286,7 +300,7 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
             </HeaderControl>
           </HeaderGroup>
         </HeaderBar>
-        <MobileHeaderMenu />
+        <MobileHeaderMenu github={github} showCv={showCv} />
       </div>
     </HeaderShell>
   );

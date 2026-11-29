@@ -2,10 +2,11 @@ import type { CSSProperties } from "react";
 
 import { CDN_BASE } from "@lib/cdn";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
+import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const AUDIO_SRC = `${CDN_BASE}/misc/bg_2.ogg`;
-const ONE_SHOT_SRCS = [`${CDN_BASE}/misc/bg3.ogg`, `${CDN_BASE}/misc/bg4.ogg`] as const;
+const AUDIO_SRC = `${CDN_BASE}/music/bg_2.ogg`;
+const ONE_SHOT_SRCS = [`${CDN_BASE}/music/bg3.ogg`, `${CDN_BASE}/music/bg4.ogg`] as const;
 const ONE_SHOT_INTERVAL_S = 15;
 const SCHEDULE_AHEAD_S = 1;
 const SCHEDULER_TICK_MS = 250;
@@ -351,7 +352,15 @@ function useLoopingAudio() {
   return { playing, volume, toggle, setVolume };
 }
 
-function VolumeSlider({ volume, onChange }: { volume: number; onChange: (value: number) => void }) {
+function VolumeSlider({
+  volume,
+  onChange,
+  className,
+}: {
+  volume: number;
+  onChange: (value: number) => void;
+  className?: string;
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
@@ -413,16 +422,16 @@ function VolumeSlider({ volume, onChange }: { volume: number; onChange: (value: 
         event.preventDefault();
         nudge(step);
       }}
-      className="relative flex h-4 w-10 cursor-pointer touch-none items-center md:w-16"
+      className={cn("relative flex h-4 w-16 cursor-pointer touch-none items-center", className)}
       style={{ "--volume": `${volume * 100}%` } as CSSProperties}
     >
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 top-2 h-px bg-foreground/20 dark:bg-background/20"
+        className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-foreground/20 md:h-px dark:bg-background/20"
       />
       <span
         aria-hidden="true"
-        className="absolute top-2 left-0 h-px w-(--volume) bg-foreground dark:bg-background"
+        className="absolute top-1/2 left-0 h-1 w-(--volume) -translate-y-1/2 bg-foreground md:h-px dark:bg-background"
       />
     </div>
   );
@@ -436,7 +445,7 @@ export function HeaderAudio() {
     <div
       data-header-audio
       data-volume={hidden ? "hidden" : "shown"}
-      className="flex h-full items-center justify-center pr-1 md:justify-start md:pr-2"
+      className="flex h-full items-center justify-center pr-2 md:justify-start"
     >
       <button
         type="button"
@@ -450,7 +459,7 @@ export function HeaderAudio() {
           <PlayIcon size={12} weight="fill" aria-hidden="true" />
         )}
       </button>
-      {!hidden && <VolumeSlider volume={volume} onChange={setVolume} />}
+      <VolumeSlider volume={volume} onChange={setVolume} className={cn(hidden && "md:hidden")} />
       <button
         type="button"
         onClick={toggleHidden}
@@ -458,7 +467,7 @@ export function HeaderAudio() {
         aria-label={hidden ? "Show volume" : "Hide volume"}
         aria-expanded={!hidden}
         title={hidden ? "Show volume" : "Hide volume"}
-        className="grid h-full w-4 cursor-pointer place-items-center text-muted-foreground transition-colors duration-150 hover:text-foreground md:w-3 dark:text-background/80 dark:hover:text-background"
+        className="hidden h-full w-4 cursor-pointer place-items-center text-muted-foreground transition-colors duration-150 hover:text-foreground md:grid md:w-3 dark:text-background/80 dark:hover:text-background"
       >
         {hidden ? (
           <CaretRightIcon size={10} weight="bold" aria-hidden="true" />

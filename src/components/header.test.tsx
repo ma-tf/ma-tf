@@ -60,3 +60,26 @@ describe("Header chrome", () => {
     expect(html).not.toContain('aria-label="Play music"');
   });
 });
+
+describe("Header mobile menu", () => {
+  const menuOf = (html: string) => html.slice(html.indexOf('id="mobile-menu"'));
+
+  it("leads the menu with CV and GitHub", () => {
+    const menu = menuOf(renderToStaticMarkup(<Header currentPath="/" {...props} />));
+
+    expect(menu.indexOf('href="/cv"')).toBeGreaterThan(-1);
+    expect(menu.indexOf('href="/cv"')).toBeLessThan(
+      menu.indexOf('href="https://github.com/example"'),
+    );
+    expect(menu.indexOf('href="https://github.com/example"')).toBeLessThan(
+      menu.indexOf('href="/about"'),
+    );
+  });
+
+  it("omits CV from the menu on the CV page", () => {
+    const menu = menuOf(renderToStaticMarkup(<Header currentPath="/cv" {...props} />));
+
+    expect(menu).not.toContain('href="/cv"');
+    expect(menu).toContain('href="https://github.com/example"');
+  });
+});

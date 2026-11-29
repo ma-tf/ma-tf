@@ -13,7 +13,7 @@ export function VignettesMenuTitle() {
     <VignettesHeader data-parallax-y={20}>
       <VignettesTitle className="border-x border-t border-vignettes-ink bg-vignettes-ink px-2">
         vignettes
-        <TitleStop className="text-vignettes-400 dark:text-vignettes-800" />
+        <TitleStop className="relative -top-3.25 align-top text-8xl leading-0 text-vignettes-400 dark:text-vignettes-800" />
       </VignettesTitle>
     </VignettesHeader>
   );

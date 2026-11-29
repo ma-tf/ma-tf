@@ -11,7 +11,7 @@ export function VideoPlayer({
       playbackId={playbackId}
       maxResolution="720p"
       nohotkeys
-      autoPlay={true}
+      autoPlay="any"
       loop={true}
       {...props}
       className={cn("block aspect-4/3 max-h-full w-full bg-black video-player", className)}

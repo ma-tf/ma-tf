@@ -6,7 +6,7 @@ import { TitleStop } from "@components/title-stop";
 import { CDN_BASE } from "@lib/cdn";
 import { cn } from "cn";
 
-const WALKMAN_SRC = "/walkman.png";
+const WALKMAN_SRC = `${CDN_BASE}/music/walkman.png`;
 const TAPE_SOUND = `${CDN_BASE}/music/tape.ogg`;
 
 const MUSIC_NAVIGATION_LINKS = [
@@ -45,7 +45,10 @@ export function MusicContent({ children, className, ...props }: ComponentProps<"
 export function MusicTitle({ children, className, ...props }: ComponentProps<"h2">) {
   return (
     <h2
-      className={cn("animate-fade-up text-right text-9xl md:text-10xl lg:text-11xl", className)}
+      className={cn(
+        "animate-fade-up text-right text-7xl min-[360px]:text-8xl sm:text-9xl md:text-10xl lg:text-11xl",
+        className,
+      )}
       {...props}
     >
       {children}

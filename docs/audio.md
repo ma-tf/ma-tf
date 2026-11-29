@@ -1,7 +1,7 @@
 # Audio
 
 Sound effects are short, mono, 16 kHz Vorbis. Music is stereo 48 kHz Vorbis q4.
-`header-audio` loops `misc/bg_2.ogg` through Web Audio after a 48-sample raised-cosine
+`header-audio` loops `music/bg_2.ogg` through Web Audio after a 48-sample raised-cosine
 fade on the decoded buffer, and starts `bg3.ogg` and `bg4.ogg` in turn every 15s
 on the audio clock, through the same gain. The one-shots are trimmed below −60 dB.
 

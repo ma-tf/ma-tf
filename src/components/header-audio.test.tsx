@@ -161,9 +161,9 @@ class FakeAudioContext extends EventTarget {
 }
 
 const SOURCE_IDS: Record<string, number> = {
-  "https://cdn.m4t.tf/misc/bg_2.ogg": 8,
-  "https://cdn.m4t.tf/misc/bg3.ogg": 3,
-  "https://cdn.m4t.tf/misc/bg4.ogg": 4,
+  "https://cdn.m4t.tf/music/bg_2.ogg": 8,
+  "https://cdn.m4t.tf/music/bg3.ogg": 3,
+  "https://cdn.m4t.tf/music/bg4.ogg": 4,
 };
 
 function shots() {
@@ -246,7 +246,7 @@ describe("Header audio", () => {
     window.localStorage.setItem("audio-volume", "0.6");
     await mount();
 
-    expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/misc/bg_2.ogg");
+    expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/music/bg_2.ogg");
     const [source] = context().sources;
     expect(source?.loop).toBe(true);
     expect(source?.started).toBe(1);
@@ -365,5 +365,16 @@ describe("Header audio", () => {
 
     await act(async () => transport().click());
     expect(transport().getAttribute("aria-label")).toBe("Play music");
+  });
+
+  it("hides the volume bar only from md up and keeps the toggle off mobile", async () => {
+    window.localStorage.setItem("audio-volume-hidden", "true");
+    await mount();
+
+    const slider = host.querySelector('[aria-label="Music volume"]');
+    const toggle = host.querySelector('button[aria-label="Show volume"]');
+    expect(slider?.classList.contains("md:hidden")).toBe(true);
+    expect(toggle?.classList.contains("hidden")).toBe(true);
+    expect(toggle?.classList.contains("md:grid")).toBe(true);
   });
 });
