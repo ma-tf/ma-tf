@@ -51,6 +51,8 @@ the accessible one, and without JavaScript desktop shows no bar. Touch keeps the
 native bar. Each section page passes its wash to `Layout` as `accent`, and `Layout`
 sets `--page-accent` (400 step), `--page-accent-deep` (800) and a 45% mix on
 `<body>`, which tints the thumb and hairline. With no accent it stays steel.
+`text-page-accent` (the 800 step in light, 400 in dark) carries the accent into
+content: the title's `TitleStop`, content link hovers and emphasised words.
 
 The vignettes description reuses the rail with `tone="video"`. The `<p>` takes
 `page-scrollbar-scroller` and a shared ancestor takes `page-scrollbar-scope`,

@@ -90,7 +90,7 @@ function VignetteThumbnailTitle({ children, className, ...props }: ComponentProp
   return (
     <span
       className={cn(
-        "text-base font-medium text-muted-foreground lowercase transition-colors duration-150 group-hover:text-foreground md:text-xs",
+        "text-base font-medium text-muted-foreground lowercase transition-colors duration-150 group-hover:text-page-accent md:text-xs",
         isActive && "text-background md:text-foreground",
         className,
       )}
@@ -106,7 +106,7 @@ function VignetteThumbnailIcon({ children, className, ...props }: ComponentProps
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-4 shrink-0 place-items-center border border-foreground bg-background text-foreground transition-colors duration-150 group-hover:bg-foreground group-hover:text-background md:size-3",
+        "grid size-4 shrink-0 place-items-center border border-foreground bg-background text-foreground transition-colors duration-150 group-hover:border-page-accent group-hover:bg-page-accent group-hover:text-background md:size-3",
         className,
       )}
       {...props}

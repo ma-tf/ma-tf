@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 
 import { Link } from "@components/link";
 import { NavButton } from "@components/nav-button";
+import { TitleStop } from "@components/title-stop";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -42,6 +43,7 @@ export function ProjectsTitle({ children, className, ...props }: ComponentProps<
   return (
     <h2 className={cn("animate-fade-up text-4xl md:text-7xl lg:text-8xl", className)} {...props}>
       {children}
+      <TitleStop />
     </h2>
   );
 }
@@ -89,7 +91,7 @@ export function ProjectRow({ children, className, ...props }: ComponentProps<"ar
 
 export function ProjectRowNumber({ children, className, ...props }: ComponentProps<"span">) {
   return (
-    <span className={cn("shrink-0 text-sm text-muted-foreground", className)} {...props}>
+    <span className={cn("shrink-0 text-sm text-page-accent", className)} {...props}>
       {children}
     </span>
   );
@@ -105,7 +107,7 @@ export function ProjectRowTitle({
     <h3 className={cn("font-heading text-8xl font-medium md:flex-1", className)} {...props}>
       <Link
         href={href}
-        className="inline-flex items-center gap-1 font-bold text-foreground hover:text-steel-400 dark:text-foreground dark:hover:text-steel-200"
+        className="inline-flex items-center gap-1 font-bold text-foreground hover:text-page-accent dark:text-foreground dark:hover:text-page-accent"
       >
         {children}
         <ArrowSquareOutIcon className="size-4 shrink-0" aria-hidden="true" />

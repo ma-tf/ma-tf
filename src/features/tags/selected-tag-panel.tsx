@@ -2,6 +2,7 @@ import type { PlainPost } from "@features/blog/post-data";
 import type { Tag } from "@features/tags/tag-data";
 
 import { NavButton } from "@components/nav-button";
+import { TitleStop } from "@components/title-stop";
 import { TagPostsProvider, useTagPosts } from "@features/tags/tag-posts-context";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
@@ -44,8 +45,11 @@ function TagPosts() {
   }, [currentPage]);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-4">
-      <h1 className="text-3xl font-bold">{tagName}</h1>
+    <div className="flex min-h-0 min-w-0 flex-col gap-4 md:pl-4">
+      <h1 className="text-3xl font-bold">
+        {tagName}
+        <TitleStop />
+      </h1>
       <div ref={listRef} className="flex min-h-0 min-w-0 flex-col gap-4 md:overflow-y-auto">
         {groups.map(({ key, posts }) => (
           <section key={key} className="flex min-w-0 flex-col gap-2">
@@ -57,7 +61,7 @@ function TagPosts() {
                     href={`/posts/${post.slug}`}
                     className="flex min-h-11 items-center text-sm font-semibold md:block md:min-h-0 md:truncate md:text-xs"
                   >
-                    <span className="inline-block transition-transform duration-150 group-hover:translate-x-4">
+                    <span className="inline-block transition-[color,transform] duration-150 group-hover:translate-x-4 group-hover:text-page-accent">
                       {post.title}
                     </span>
                   </a>

@@ -12,6 +12,7 @@
 }
 
 @theme inline {
+  --color-page-accent: var(--page-accent-ink);
   --font-sans: "Inter Variable", sans-serif;
   --font-heading: var(--font-sans);
   --font-precursor: "Precursor Alpha", var(--font-heading);
@@ -904,6 +905,14 @@ html[data-astro-transition]::view-transition-new(root) {
   --page-scrollbar-gutter: 0px;
   --page-scrollbar-half-gutter: calc(var(--page-scrollbar-gutter) / 2);
   --page-accent-mix: 0%;
+}
+
+body {
+  --page-accent-ink: var(--page-accent-deep, var(--foreground));
+}
+
+.dark body {
+  --page-accent-ink: var(--page-accent, var(--foreground));
 }
 
 @media (min-width: 48rem) and (pointer: fine) {

@@ -2,6 +2,7 @@ import type { ComponentProps, CSSProperties } from "react";
 
 import { NavButton } from "@components/nav-button";
 import { ShakeButton } from "@components/shake-button";
+import { TitleStop } from "@components/title-stop";
 import { cn } from "cn";
 
 const WALKMAN_SRC = "/walkman.png";
@@ -46,6 +47,7 @@ export function MusicTitle({ children, className, ...props }: ComponentProps<"h2
       {...props}
     >
       {children}
+      <TitleStop />
     </h2>
   );
 }
@@ -70,6 +72,14 @@ export function MusicNavigation() {
         </NavButton>
       ))}
     </nav>
+  );
+}
+
+export function MusicEmphasis({ children, className, ...props }: ComponentProps<"em">) {
+  return (
+    <em className={cn("text-page-accent", className)} {...props}>
+      {children}
+    </em>
   );
 }
 

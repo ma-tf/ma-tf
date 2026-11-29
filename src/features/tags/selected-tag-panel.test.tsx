@@ -31,14 +31,14 @@ describe("SelectedTagPanel", () => {
     const html = render(null);
 
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain(">blog</h1>");
+    expect(html).toMatch(/>blog<span[^>]*>\.<\/span><\/h1>/);
   });
 
   it("renders a selected tag as the page heading", () => {
     const html = render({ tag: "astro", count: 1 });
 
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain(">astro</h1>");
+    expect(html).toMatch(/>astro<span[^>]*>\.<\/span><\/h1>/);
   });
 
   it("hides the panel nav on mobile and keeps the list in the page flow", () => {
