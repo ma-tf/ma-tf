@@ -75,7 +75,6 @@ function TagPosts() {
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/blog", label: "Blog" },
   { href: "/photography", label: "Photography" },
   { href: "/vignettes", label: "Vignettes" },
   { href: "/music", label: "Music" },

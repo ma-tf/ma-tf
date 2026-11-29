@@ -87,7 +87,11 @@ function VignetteDescription({
 
 function VignettesNavigation() {
   return (
-    <nav className="hidden flex-col items-stretch gap-1 md:flex" aria-label="Section navigation">
+    <nav
+      data-parallax={50}
+      className="hidden flex-col items-stretch gap-1 md:flex"
+      aria-label="Section navigation"
+    >
       {VIGNETTE_NAVIGATION_LINKS.map(({ href, label }) => (
         <NavButton key={href} href={href} variant="solid">
           {label}
@@ -106,7 +110,10 @@ export function VignettesInteractive({
 }) {
   return (
     <>
-      <div className="relative left-1/2 ml-(--page-scrollbar-half-gutter) w-screen -translate-x-1/2 border-y border-vignettes-video-ink">
+      <div
+        data-parallax-y={20}
+        className="relative left-1/2 ml-(--page-scrollbar-half-gutter) w-screen -translate-x-1/2 border-y border-vignettes-video-ink"
+      >
         <VignetteBackground playbackId={activeVignette.playbackId} />
         <div className="relative z-10 mx-auto w-full max-w-6xl px-8">
           <div className="flex w-full flex-col md:aspect-2/1 md:flex-row">
@@ -116,7 +123,10 @@ export function VignettesInteractive({
         </div>
       </div>
       <div className="flex flex-col md:flex-row md:flex-wrap md:items-start md:justify-between md:gap-4 md:px-8">
-        <div className="flex flex-col md:grid md:grid-cols-3 md:gap-x-8 md:gap-y-2">
+        <div
+          data-parallax={30}
+          className="flex flex-col md:grid md:grid-cols-3 md:gap-x-8 md:gap-y-2"
+        >
           {vignettes.map((vignette, index) => (
             <VignetteThumbnailProvider
               key={vignette.id}

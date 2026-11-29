@@ -21,7 +21,7 @@ const sphereVariants = cva("block h-full w-full fill-none sphere-vector", {
   },
 });
 
-export function Sphere({
+function Sphere({
   variant,
   ...props
 }: ComponentProps<"svg"> & VariantProps<typeof sphereVariants>) {

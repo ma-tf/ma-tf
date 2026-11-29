@@ -34,6 +34,8 @@ export function bindScrollbar(rail: HTMLElement, scroller: HTMLElement): Scrollb
   const timelineSupported =
     typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
   const maxScroll = () => scroller.scrollHeight - scroller.clientHeight;
+  const overflowHidden = () =>
+    getComputedStyle(isRoot ? document.body : scroller).overflowY === "hidden";
 
   const syncProgress = () => {
     const max = maxScroll();
@@ -42,7 +44,7 @@ export function bindScrollbar(rail: HTMLElement, scroller: HTMLElement): Scrollb
   };
 
   const measure = () => {
-    rail.toggleAttribute("data-scrollable", maxScroll() > 1);
+    rail.toggleAttribute("data-scrollable", maxScroll() > 1 && !overflowHidden());
     const ratio = thumbRatio(scroller.clientHeight, scroller.scrollHeight, rail.clientHeight);
     rail.style.setProperty("--page-thumb-ratio", String(ratio));
     if (!timelineSupported) syncProgress();
