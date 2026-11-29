@@ -15,11 +15,11 @@ import { CDN_BASE } from "@lib/cdn";
 const asagayaImg = `${CDN_BASE}/music/asagaya%20poster_thumb.webp`;
 ---
 
-<Layout>
-	<div class="relative min-h-dvh bg-background">
+<Layout accent="taupe">
+	<div class="relative min-h-dvh">
 		<div
 			aria-hidden="true"
-			class="absolute inset-y-0 right-0 w-0 bg-taupe-400 lg:w-[max(25%,calc(50%-480px))] dark:bg-taupe-800"
+			class="absolute inset-y-0 -right-(--page-scrollbar-gutter) box-content w-0 bg-taupe-400/70 pr-(--page-scrollbar-gutter) lg:w-[max(25%,calc(50%-480px))] dark:bg-taupe-800/70"
 		/>
 		<div class="relative mx-auto flex w-full max-w-[1920px]">
 			<Music>

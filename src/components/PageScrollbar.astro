@@ -1,0 +1,16 @@
+---
+import { ScrollbarRail } from "@components/scrollbar-rail";
+---
+
+<div transition:persist="site-scrollbar">
+  <ScrollbarRail
+    root
+    className="fixed top-8 right-0 bottom-10 z-40 hidden w-(--page-scrollbar-width) md:pointer-fine:data-scrollable:block"
+  />
+</div>
+
+<script>
+  import { startPageScrollbar } from "@lib/page-scrollbar";
+
+  startPageScrollbar();
+</script>

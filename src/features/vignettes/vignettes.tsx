@@ -6,7 +6,7 @@ export function Vignettes({ children, className, ...props }: ComponentProps<"div
   return (
     <div
       className={cn(
-        "flex min-h-dvh w-full flex-col overflow-x-clip bg-vignettes-surface py-16",
+        "box-content flex min-h-dvh w-full flex-col overflow-x-clip bg-vignettes-surface/40 py-16 pr-(--page-scrollbar-gutter)",
         className,
       )}
       {...props}

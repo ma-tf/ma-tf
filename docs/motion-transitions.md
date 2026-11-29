@@ -31,7 +31,8 @@ While the turn runs, `<main>` is the `rolodex-card` snapshot; the persisted
 header (`site-header`) and the footer (`site-footer`) are named too, shown at
 once and drawn above the card, so the chrome stays still. The persisted sphere
 backdrop (`site-sphere`) is named as well and drawn live below the card, so it
-keeps spinning in place while the cards turn. Both cards rotate 75°
+keeps spinning in place while the cards turn. The page scrollbar
+(`site-scrollbar`) is drawn above the card with the chrome, so it does not swing. Both cards rotate 75°
 about an upright axle on the viewport's right edge, in the plane of the screen
 (`transform-origin` x at 100%), so the left edge sweeps while the right stays
 put. The card leaving towards the viewer is drawn above the other. `--rolodex-old-top` and

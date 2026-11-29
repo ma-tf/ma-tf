@@ -44,6 +44,16 @@ the right edge of the screen while the next card swings in about the same axle, 
 a homepage title opens its page or a navigation returns to the homepage.
 _Avoid_: flip, slide, page curl
 
+**Page scrollbar**:
+The overlay rail and steel plate thumb drawn at the right edge on desktop in
+place of the native scrollbar, so that it takes no page width.
+_Avoid_: custom scrollbar, scroll indicator
+
+**Page accent**:
+The colour of a page's section, taken from that section's homepage wash
+(emerald, plum, ember, blue or taupe); pages outside those sections have none.
+_Avoid_: theme colour, brand colour, `--accent`
+
 **Discovery resource**:
 A machine-readable artefact the site publishes at a fixed path.
 _Avoid_: endpoint, file, document

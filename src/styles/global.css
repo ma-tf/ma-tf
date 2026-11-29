@@ -817,12 +817,17 @@ html[data-astro-transition]::view-transition-new(root) {
     view-transition-name: site-sphere;
   }
 
+  html[data-rolodex] [data-astro-transition-persist="site-scrollbar"] > [data-page-scrollbar] {
+    view-transition-name: site-scrollbar;
+  }
+
   html[data-rolodex]::view-transition-group(*) {
     animation: none;
   }
 
   html[data-rolodex]::view-transition-group(site-header),
-  html[data-rolodex]::view-transition-group(site-footer) {
+  html[data-rolodex]::view-transition-group(site-footer),
+  html[data-rolodex]::view-transition-group(site-scrollbar) {
     z-index: 2;
   }
 
@@ -837,7 +842,9 @@ html[data-astro-transition]::view-transition-new(root) {
   html[data-rolodex]::view-transition-old(site-header),
   html[data-rolodex]::view-transition-new(site-header),
   html[data-rolodex]::view-transition-old(site-footer),
-  html[data-rolodex]::view-transition-new(site-footer) {
+  html[data-rolodex]::view-transition-new(site-footer),
+  html[data-rolodex]::view-transition-old(site-scrollbar),
+  html[data-rolodex]::view-transition-new(site-scrollbar) {
     animation: none;
     mix-blend-mode: normal;
   }
@@ -845,7 +852,8 @@ html[data-astro-transition]::view-transition-new(root) {
   html[data-rolodex]::view-transition-old(root),
   html[data-rolodex]::view-transition-old(site-sphere),
   html[data-rolodex]::view-transition-old(site-header),
-  html[data-rolodex]::view-transition-old(site-footer) {
+  html[data-rolodex]::view-transition-old(site-footer),
+  html[data-rolodex]::view-transition-old(site-scrollbar) {
     opacity: 0;
   }
 
@@ -888,6 +896,83 @@ html[data-astro-transition]::view-transition-new(root) {
   html[data-rolodex="back"]::view-transition-new(rolodex-card) {
     animation-name: rolodex-enter-back;
   }
+}
+
+/* Page scrollbar */
+:root {
+  --page-scrollbar-width: 1rem;
+  --page-scrollbar-gutter: 0px;
+  --page-scrollbar-half-gutter: calc(var(--page-scrollbar-gutter) / 2);
+  --page-accent-mix: 0%;
+}
+
+@media (min-width: 48rem) and (pointer: fine) {
+  :root:has([data-page-scrollbar="root"][data-scrollable]) {
+    --page-scrollbar-gutter: var(--page-scrollbar-width);
+  }
+}
+
+@keyframes page-scrollbar-travel {
+  to {
+    translate: 0 calc((1 - var(--page-thumb-ratio, 1)) * 100%);
+  }
+}
+
+@utility page-scrollbar-travel {
+  animation: page-scrollbar-travel linear both;
+  animation-timeline: var(--page-scrollbar-timeline, scroll(root));
+
+  @supports not (animation-timeline: scroll()) {
+    animation: none;
+    translate: 0 calc(var(--page-scroll-progress, 0) * (1 - var(--page-thumb-ratio, 1)) * 100%);
+  }
+}
+
+@utility page-scrollbar-scope {
+  timeline-scope: --page-scrollbar-scroller;
+  --page-scrollbar-timeline: --page-scrollbar-scroller;
+}
+
+@utility page-scrollbar-scroller {
+  scroll-timeline: --page-scrollbar-scroller y;
+}
+
+[data-page-scrollbar-thumb] {
+  height: calc(var(--page-thumb-ratio, 1) * 100%);
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  --plate-light: var(--color-steel-200);
+  --plate-mid: var(--color-steel-400);
+  --plate-dark: var(--color-steel-700);
+  background-image: linear-gradient(
+    90deg,
+    color-mix(
+      in oklab,
+      var(--plate-light),
+      var(--page-accent, var(--plate-light)) var(--page-accent-mix)
+    ),
+    color-mix(
+        in oklab,
+        var(--plate-mid),
+        var(--page-accent, var(--plate-mid)) var(--page-accent-mix)
+      )
+      45%,
+    color-mix(
+      in oklab,
+      var(--plate-dark),
+      var(--page-accent, var(--plate-dark)) var(--page-accent-mix)
+    )
+  );
+}
+
+[data-page-scrollbar-thumb]::after {
+  background-image: linear-gradient(to bottom, var(--color-steel-900) 0 1px, transparent 1px 3px);
+  background-size: 100% 3px;
+}
+
+[data-page-scrollbar]:is(:hover, [data-dragging]) [data-page-scrollbar-thumb] {
+  --plate-light: var(--color-steel-100);
+  --plate-mid: var(--color-steel-300);
+  --plate-dark: var(--color-steel-600);
 }
 
 @keyframes ellipsis {
@@ -983,10 +1068,6 @@ html[data-astro-transition]::view-transition-new(root) {
 
 @utility page-bg-cap-* {
   background-size: min(calc(--value(integer) * 1px), 100vw) auto;
-}
-
-@utility scroll-progress-dot {
-  top: calc(var(--scroll-progress) * 100%);
 }
 
 /* Clip */
@@ -1132,9 +1213,10 @@ html[data-astro-transition]::view-transition-new(root) {
 @utility scrollbar-hidden {
   scrollbar-width: none;
   -ms-overflow-style: none;
-}
-.scrollbar-hidden::-webkit-scrollbar {
-  display: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 :root {

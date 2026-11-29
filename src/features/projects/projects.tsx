@@ -1,8 +1,16 @@
 import type { ComponentProps } from "react";
 
 import { Link } from "@components/link";
+import { NavButton } from "@components/nav-button";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
+
+const PROJECTS_NAVIGATION_LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/blog", label: "Blog" },
+  { href: "/photography", label: "Photography" },
+  { href: "/music", label: "Music" },
+] as const;
 
 export function Projects({ children, className, ...props }: ComponentProps<"div">) {
   return (
@@ -17,7 +25,14 @@ export function Projects({ children, className, ...props }: ComponentProps<"div"
 
 export function ProjectsHeader({ children, className, ...props }: ComponentProps<"div">) {
   return (
-    <div className={cn("flex flex-col gap-2", className)} {...props}>
+    <div
+      data-parallax={30}
+      className={cn(
+        "flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between",
+        className,
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -25,26 +40,34 @@ export function ProjectsHeader({ children, className, ...props }: ComponentProps
 
 export function ProjectsTitle({ children, className, ...props }: ComponentProps<"h2">) {
   return (
-    <h2 className={cn("animate-fade-up text-lg", className)} {...props}>
+    <h2 className={cn("animate-fade-up text-4xl md:text-7xl lg:text-8xl", className)} {...props}>
       {children}
     </h2>
   );
 }
 
-export function ProjectsDescription({ children, className, ...props }: ComponentProps<"p">) {
+export function ProjectsNavigation() {
   return (
-    <p
-      className={cn("animate-fade-up text-muted-foreground animation-delay-50", className)}
-      {...props}
+    <nav
+      className="flex w-fit animate-fade-up flex-col items-stretch gap-1 animation-delay-50"
+      aria-label="Section navigation"
     >
-      {children}
-    </p>
+      {PROJECTS_NAVIGATION_LINKS.map(({ href, label }) => (
+        <NavButton key={href} href={href}>
+          {label}
+        </NavButton>
+      ))}
+    </nav>
   );
 }
 
 export function ProjectsContent({ children, className, ...props }: ComponentProps<"div">) {
   return (
-    <div className={cn("flex flex-col border-t border-border", className)} {...props}>
+    <div
+      data-parallax={20}
+      className={cn("flex flex-col border-t border-border", className)}
+      {...props}
+    >
       {children}
     </div>
   );

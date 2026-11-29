@@ -1,6 +1,7 @@
 ---
 import Footer from "@components/Footer.astro";
 import Header from "@components/Header.astro";
+import PageScrollbar from "@components/PageScrollbar.astro";
 import { getCollection } from "astro:content";
 import { ClientRouter } from "astro:transitions";
 import { CDN_BASE } from "@lib/cdn";
@@ -23,7 +24,20 @@ const {
 	showHeader = true,
 	showFooter = "both",
 	noindex = false,
+	accent,
 } = Astro.props;
+
+const pageAccents = {
+	emerald:
+		"[--page-accent:var(--color-emerald-400)] [--page-accent-deep:var(--color-emerald-800)] [--page-accent-mix:45%]",
+	plum: "[--page-accent:var(--color-plum-400)] [--page-accent-deep:var(--color-plum-800)] [--page-accent-mix:45%]",
+	ember:
+		"[--page-accent:var(--color-ember-400)] [--page-accent-deep:var(--color-ember-800)] [--page-accent-mix:45%]",
+	blue: "[--page-accent:var(--color-vignettes-400)] [--page-accent-deep:var(--color-vignettes-800)] [--page-accent-mix:45%]",
+	taupe:
+		"[--page-accent:var(--color-taupe-400)] [--page-accent-deep:var(--color-taupe-800)] [--page-accent-mix:45%]",
+};
+const accentClass = accent ? pageAccents[accent as keyof typeof pageAccents] : undefined;
 
 const siteUrl = Astro.site ?? new URL("https://m4t.tf");
 
@@ -136,7 +150,7 @@ const pageDescription =
 	onEveryPage(startTypewriter);
 </script>
 
-<html lang="en">
+<html lang="en" class="md:pointer-fine:scrollbar-hidden">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -198,14 +212,16 @@ const pageDescription =
 	<body
 		class:list={[
 			"flex min-h-dvh flex-col text-foreground",
+			accentClass,
 			{ "md:overflow-hidden": hideOverflow },
 		]}
 	>
 		<div transition:persist="site-sphere">
 			<SphereBackdrop />
 		</div>
+		<PageScrollbar />
 		{showHeader && <Header currentPath={pathname} />}
-		<main class="flex flex-1 flex-col">
+		<main class="flex flex-1 flex-col pr-(--page-scrollbar-gutter)">
 			<slot />
 		</main>
 		{

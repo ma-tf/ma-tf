@@ -31,6 +31,31 @@ chip's width further off the left edge because the CV chip is omitted, so each
 plate follows the chip group's width. Below `md`, the footer carries a top
 border instead of the fixed desktop bar.
 
+### Page scrollbar
+
+At `md` and up with a fine pointer, `<html>` takes `scrollbar-hidden` and
+`PageScrollbar` draws an overlay rail at the right edge: a 1px hairline with a
+steel plate thumb. The native bar takes layout width, so a scrolling page was
+narrower than one that does not scroll and the rolodex turn swung mismatched
+cards; the rail takes none. The rail is
+`ScrollbarRail` (`src/components/scrollbar-rail.tsx`) and its runtime is
+`bindScrollbar` (`src/lib/page-scrollbar.ts`). The root rail is persisted,
+`aria-hidden`, clear of the header and footer, and shows only when the page
+scrolls. While it shows, `--page-scrollbar-gutter` takes the rail's width and
+`<main>` pads its right side by it, so content stops before the rail. An
+in-flow band that bleeds under the rail adds `ml-(--page-scrollbar-half-gutter)`
+to `left-1/2 w-screen -translate-x-1/2`. The thumb follows `scroll(root)`, with
+a JS fallback where scroll-driven animations are missing; dragging it or
+pressing the track scrolls. The rail is decorative: the native scroller stays
+the accessible one, and without JavaScript desktop shows no bar. Touch keeps the
+native bar. Each section page passes its wash to `Layout` as `accent`, and `Layout`
+sets `--page-accent` (400 step), `--page-accent-deep` (800) and a 45% mix on
+`<body>`, which tints the thumb and hairline. With no accent it stays steel.
+
+The vignettes description reuses the rail with `tone="video"`. The `<p>` takes
+`page-scrollbar-scroller` and a shared ancestor takes `page-scrollbar-scope`,
+which points the thumb at that scroller's timeline.
+
 ## Blog post content
 
 `src/pages/posts/[...slug].astro` passes the post's data and the MDX body to

@@ -11,8 +11,8 @@ import {
   ProjectRowTopics,
   Projects,
   ProjectsContent,
-  ProjectsDescription,
   ProjectsHeader,
+  ProjectsNavigation,
   ProjectsTitle,
 } from "@features/projects/projects";
 
@@ -25,13 +25,11 @@ const projects = entries.map((entry) => ({
 }));
 ---
 
-<Layout title="Projects" description="Projects by Matt Fehrenbach.">
+<Layout title="Projects" description="Projects by Matt Fehrenbach." accent="plum">
   <Projects>
     <ProjectsHeader>
       <ProjectsTitle>projects</ProjectsTitle>
-      <ProjectsDescription>
-        Software and side projects I build and ship.
-      </ProjectsDescription>
+      <ProjectsNavigation />
     </ProjectsHeader>
     <ProjectsContent>
       {

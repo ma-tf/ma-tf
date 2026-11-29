@@ -1,14 +1,15 @@
 import type { CollectionEntry } from "astro:content";
-import type { CSSProperties } from "react";
 
 import { NavButton } from "@components/nav-button";
+import { ScrollbarRail } from "@components/scrollbar-rail";
 import { Spinner } from "@components/ui/spinner";
 import { VideoPlayer } from "@features/vignettes/mux-player";
 import { thumbnailUrl, VignetteThumbnail } from "@features/vignettes/vignette-thumbnail";
 import { VignetteThumbnailProvider } from "@features/vignettes/vignette-thumbnail-context";
 import { VIGNETTE_NAVIGATION_LINKS } from "@features/vignettes/vignettes-menu";
+import { bindScrollbar } from "@lib/page-scrollbar";
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function VignetteBackground({ playbackId }: { playbackId: string }) {
   return (
@@ -51,35 +52,33 @@ function VignetteDescription({
   className?: string;
 }) {
   const descriptionRef = useRef<HTMLParagraphElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const railRef = useRef<HTMLDivElement>(null);
 
-  function updateScrollProgress() {
-    const element = descriptionRef.current;
-    if (!element) return;
-
-    const scrollableHeight = element.scrollHeight - element.clientHeight;
-    setScrollProgress(scrollableHeight ? element.scrollTop / scrollableHeight : 0);
-  }
+  useEffect(() => {
+    const scroller = descriptionRef.current;
+    const rail = railRef.current;
+    if (!scroller || !rail) return;
+    return bindScrollbar(rail, scroller)?.release;
+  }, [description]);
 
   return (
     <div
       className={cn(
-        "relative flex min-h-0 w-full overflow-hidden py-4 pl-4 md:h-full md:w-1/3",
+        "relative flex min-h-0 w-full overflow-hidden py-4 pl-4 page-scrollbar-scope md:h-full md:w-1/3 md:overflow-visible",
         className,
       )}
     >
       <p
         ref={descriptionRef}
-        onScroll={updateScrollProgress}
-        className="min-h-0 min-w-0 flex-1 scrollbar-hidden overflow-y-auto text-2xl/9 whitespace-pre-line text-vignettes-video-ink text-shadow-sm md:text-3xl/11"
+        className="scrollbar-hidden min-h-0 min-w-0 flex-1 overflow-y-auto text-2xl/9 whitespace-pre-line text-vignettes-video-ink page-scrollbar-scroller text-shadow-sm md:text-3xl/11"
       >
         {description}
       </p>
-      <div className="pointer-events-none relative hidden w-1 shrink-0 md:block" aria-hidden="true">
-        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-vignettes-video-ink/40" />
-        <div
-          className="absolute scroll-progress-dot left-1/2 size-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-vignettes-video-ink"
-          style={{ "--scroll-progress": scrollProgress } as CSSProperties}
+      <div className="relative hidden w-1 shrink-0 md:block">
+        <ScrollbarRail
+          ref={railRef}
+          tone="video"
+          className="absolute inset-y-0 left-1/2 hidden w-(--page-scrollbar-width) -translate-x-1/2 data-scrollable:block"
         />
       </div>
     </div>
@@ -107,7 +106,7 @@ export function VignettesInteractive({
 }) {
   return (
     <>
-      <div className="relative left-1/2 w-screen -translate-x-1/2 border-y border-vignettes-video-ink">
+      <div className="relative left-1/2 ml-(--page-scrollbar-half-gutter) w-screen -translate-x-1/2 border-y border-vignettes-video-ink">
         <VignetteBackground playbackId={activeVignette.playbackId} />
         <div className="relative z-10 mx-auto w-full max-w-6xl px-8">
           <div className="flex w-full flex-col md:aspect-2/1 md:flex-row">

@@ -17,7 +17,7 @@ export function Music({ children, className, ...props }: ComponentProps<"div">) 
   return (
     <div
       className={cn(
-        "flex w-full max-w-360 flex-col justify-center self-center bg-background px-8 py-24 lg:w-3/4 lg:border-r lg:border-foreground",
+        "flex w-full max-w-360 flex-col justify-center self-center px-8 py-24 lg:w-3/4 lg:border-r lg:border-foreground",
         className,
       )}
       {...props}
