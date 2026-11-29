@@ -40,3 +40,20 @@ export function Sphere({
     </svg>
   );
 }
+
+export function SphereBackdrop() {
+  return (
+    <div
+      aria-hidden="true"
+      data-grid
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden mask-depth-fog transition-opacity duration-150 ease-out motion-reduce:transition-none print:hidden"
+    >
+      <div className="absolute inset-0 opacity-55">
+        <Sphere variant="base" />
+      </div>
+      <div className="absolute inset-0 grid-spotlight-240 transition-opacity duration-150 ease-out">
+        <Sphere variant="spotlight" />
+      </div>
+    </div>
+  );
+}

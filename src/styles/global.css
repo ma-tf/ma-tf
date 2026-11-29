@@ -737,22 +737,32 @@ html[data-astro-transition]::view-transition-new(root) {
 }
 
 @keyframes rolodex-leave-front {
+  from {
+    background-color: transparent;
+  }
   50% {
     opacity: 1;
+    background-color: var(--background);
   }
   to {
     transform: rotateY(var(--rolodex-angle));
     opacity: 0;
+    background-color: var(--background);
   }
 }
 
 @keyframes rolodex-leave-back {
+  from {
+    background-color: transparent;
+  }
   50% {
     opacity: 1;
+    background-color: var(--background);
   }
   to {
     transform: rotateY(calc(var(--rolodex-angle) * -1));
     opacity: 0;
+    background-color: var(--background);
   }
 }
 
@@ -760,9 +770,14 @@ html[data-astro-transition]::view-transition-new(root) {
   from {
     transform: rotateY(calc(var(--rolodex-angle) * -1));
     opacity: 0;
+    background-color: var(--background);
   }
   50% {
     opacity: 1;
+    background-color: var(--background);
+  }
+  to {
+    background-color: transparent;
   }
 }
 
@@ -770,9 +785,14 @@ html[data-astro-transition]::view-transition-new(root) {
   from {
     transform: rotateY(var(--rolodex-angle));
     opacity: 0;
+    background-color: var(--background);
   }
   50% {
     opacity: 1;
+    background-color: var(--background);
+  }
+  to {
+    background-color: transparent;
   }
 }
 
@@ -793,6 +813,10 @@ html[data-astro-transition]::view-transition-new(root) {
     view-transition-name: site-footer;
   }
 
+  html[data-rolodex] [data-astro-transition-persist="site-sphere"] > [data-grid] {
+    view-transition-name: site-sphere;
+  }
+
   html[data-rolodex]::view-transition-group(*) {
     animation: none;
   }
@@ -808,6 +832,8 @@ html[data-astro-transition]::view-transition-new(root) {
 
   html[data-rolodex]::view-transition-old(root),
   html[data-rolodex]::view-transition-new(root),
+  html[data-rolodex]::view-transition-old(site-sphere),
+  html[data-rolodex]::view-transition-new(site-sphere),
   html[data-rolodex]::view-transition-old(site-header),
   html[data-rolodex]::view-transition-new(site-header),
   html[data-rolodex]::view-transition-old(site-footer),
@@ -817,6 +843,7 @@ html[data-astro-transition]::view-transition-new(root) {
   }
 
   html[data-rolodex]::view-transition-old(root),
+  html[data-rolodex]::view-transition-old(site-sphere),
   html[data-rolodex]::view-transition-old(site-header),
   html[data-rolodex]::view-transition-old(site-footer) {
     opacity: 0;
@@ -830,7 +857,6 @@ html[data-astro-transition]::view-transition-new(root) {
   html[data-rolodex]::view-transition-old(rolodex-card),
   html[data-rolodex]::view-transition-new(rolodex-card) {
     mix-blend-mode: normal;
-    background-color: var(--background);
     backface-visibility: hidden;
     animation-duration: 450ms;
     animation-timing-function: var(--ease-in-out-cubic);
@@ -1210,11 +1236,11 @@ html[data-astro-transition]::view-transition-new(root) {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
     counter-reset: section;
   }
   html {
-    @apply font-sans;
+    @apply bg-background font-sans;
   }
   .section {
     counter-increment: section;

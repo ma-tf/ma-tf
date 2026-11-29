@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { HomePage } from "@features/home/home";
 import { DEFAULT_PLACEMENT } from "@features/home/runtime/fragment-placement";
+import { SphereBackdrop } from "@features/home/sphere";
 import { HOME_TITLE_COUNT, HOME_TITLE_LETTERS } from "@lib/home-load";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -40,8 +41,15 @@ describe("HomePage title glyphs", () => {
 });
 
 describe("HomePage decorators", () => {
-  it("leaves the base sphere paths to the client driver", () => {
+  it("leaves the sphere to the shared backdrop", () => {
     const html = renderToStaticMarkup(<HomePage />);
+
+    expect(html).not.toContain("data-sphere-grid");
+    expect(html).not.toContain('data-grid=""');
+  });
+
+  it("leaves the base sphere paths to the client driver", () => {
+    const html = renderToStaticMarkup(<SphereBackdrop />);
     const base =
       html.match(/<svg[^>]*data-sphere-grid[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg>/)?.[0] ?? "";
 

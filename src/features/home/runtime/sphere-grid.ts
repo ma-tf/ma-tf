@@ -12,6 +12,12 @@ const FRAME_MS = 1000 / 15;
 const MAX_DELTA_MS = 250;
 const TAU = Math.PI * 2;
 
+let elapsed = 0;
+
+export function resetSphereClock(): void {
+  elapsed = 0;
+}
+
 function updatePaths(paths: SVGPathElement[], strokes: string[]): void {
   const count = Math.min(paths.length, strokes.length);
   for (let i = 0; i < count; i++) {
@@ -29,7 +35,6 @@ export function startSphereGrid() {
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
 
   let raf = 0;
-  let elapsed = 0;
   let previous = 0;
   let pending = 0;
 

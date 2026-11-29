@@ -29,13 +29,17 @@ axle upright. `rolodexTurn` in
 
 While the turn runs, `<main>` is the `rolodex-card` snapshot; the persisted
 header (`site-header`) and the footer (`site-footer`) are named too, shown at
-once and drawn above the card, so the chrome stays still. Both cards rotate 75°
+once and drawn above the card, so the chrome stays still. The persisted sphere
+backdrop (`site-sphere`) is named as well and drawn live below the card, so it
+keeps spinning in place while the cards turn. Both cards rotate 75°
 about an upright axle on the viewport's right edge, in the plane of the screen
 (`transform-origin` x at 100%), so the left edge sweeps while the right stays
 put. The card leaving towards the viewer is drawn above the other. `--rolodex-old-top` and
 `--rolodex-new-top` keep each card's vertical placement and the perspective
-centred on the viewport whatever the scroll position. Each card is filled with `--background` and holds full
-opacity until halfway, so the two read as solid cards. The duration is an
+centred on the viewport whatever the scroll position. Each card's `--background`
+fill ramps in from transparent to opaque at halfway and back out, so a card
+matches its settled page at either end, the two read as solid cards mid-turn,
+and the sphere shows in the gap they leave. Each holds full opacity until halfway. The duration is an
 [ADR 011](adr/011-motion-timing-budget.md) exemption.
 
 ## Gates
