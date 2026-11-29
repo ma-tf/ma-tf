@@ -1,7 +1,7 @@
 # Glyph resolve
 
 The homepage section titles and fragments first appear in the illegible
-Precursor Alpha font (`public/precursoralpha.TTF`), then resolve into their
+Precursor Alpha font (`public/precursoralpha.woff2`), then resolve into their
 normal font one letter at a time. `src/lib/glyph-resolve.ts` runs both sweeps;
 `src/lib/home-load.ts` holds every timing constant.
 

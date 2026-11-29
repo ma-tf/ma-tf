@@ -1010,7 +1010,7 @@ body {
 
 @font-face {
   font-family: "Precursor Alpha";
-  src: url("/precursoralpha.TTF") format("truetype");
+  src: url("/precursoralpha.woff2") format("woff2");
   font-display: block;
 }
 
