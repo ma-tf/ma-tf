@@ -9,7 +9,7 @@ import {
 } from "@features/ask/request";
 import { answerResponse, failureResponses } from "@features/ask/response";
 import { sseResponse } from "@features/ask/sse";
-import { captureError, deferEmission, enrich } from "@lib/wide-event";
+import { captureError, deferEmission, enrich } from "@lib/server/wide-event";
 
 export async function handleAsk(request: Request): Promise<Response> {
   const parsed = await readJson(NLWebAskRequestSchema, request);

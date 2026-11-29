@@ -1,4 +1,4 @@
-import type { WideEvent } from "@lib/wide-event";
+import type { WideEvent } from "@lib/server/wide-event";
 
 const emitted = new WeakSet<WideEvent>();
 

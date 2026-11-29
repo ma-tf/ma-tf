@@ -1,5 +1,5 @@
 import { incrementHits, readHits } from "@features/hits/hits-store";
-import { beginRequest, runWith } from "@lib/wide-event";
+import { beginRequest, runWith } from "@lib/server/wide-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const blobs = vi.hoisted(() => ({

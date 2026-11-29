@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 
 import { recordPresence } from "@features/presence/presence-store";
-import { visitorHash } from "@lib/visitor-hash";
+import { visitorHash } from "@lib/server/visitor-hash";
 
 export const prerender = false;
 

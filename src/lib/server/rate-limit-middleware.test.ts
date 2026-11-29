@@ -1,5 +1,5 @@
-import { advanceWindow, clientIp, clientKey, store } from "@lib/rate-limit-middleware";
-import { askRateLimit } from "@lib/rate-limits";
+import { advanceWindow, clientIp, clientKey, store } from "@lib/server/rate-limit-middleware";
+import { askRateLimit } from "@lib/server/rate-limits";
 import { getDeployStore, getStore } from "@netlify/blobs";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 

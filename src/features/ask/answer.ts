@@ -1,6 +1,6 @@
 import type { PublishedPage } from "@features/ask/published-page";
 
-import { enrich } from "@lib/wide-event";
+import { enrich } from "@lib/server/wide-event";
 import { OPENAI_API_KEY } from "astro:env/server";
 import OpenAI from "openai";
 

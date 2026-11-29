@@ -1,12 +1,12 @@
 import type { APIContext, MiddlewareNext } from "astro";
 
-import { enforceRateLimit } from "@lib/rate-limit-middleware";
-import { deferEmission } from "@lib/wide-event";
+import { enforceRateLimit } from "@lib/server/rate-limit-middleware";
+import { deferEmission } from "@lib/server/wide-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { onRequest } from "@/src/middleware";
 
-vi.mock("@lib/rate-limit-middleware", () => ({ enforceRateLimit: vi.fn() }));
+vi.mock("@lib/server/rate-limit-middleware", () => ({ enforceRateLimit: vi.fn() }));
 
 const enforce = vi.mocked(enforceRateLimit);
 

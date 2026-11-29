@@ -8,9 +8,9 @@ import { appendVaryValue, selectRepresentation } from "@features/discovery/negot
 import { preflightResponse, problemResponse } from "@features/discovery/problems";
 import { resourceJson } from "@features/discovery/resource-json";
 import { resourceMarkdownResponse } from "@features/discovery/resource-markdown";
-import { apiRateLimitForRequest, isApiPath } from "@lib/api-paths";
-import { enforceRateLimit } from "@lib/rate-limit-middleware";
-import { wideEventMiddleware } from "@lib/wide-event-middleware";
+import { apiRateLimitForRequest, isApiPath } from "@lib/server/api-paths";
+import { enforceRateLimit } from "@lib/server/rate-limit-middleware";
+import { wideEventMiddleware } from "@lib/server/wide-event-middleware";
 import { sequence } from "astro:middleware";
 
 type Representation = ReturnType<typeof selectRepresentation>;

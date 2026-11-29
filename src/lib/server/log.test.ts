@@ -1,7 +1,7 @@
-import type { LogFields } from "@lib/wide-event";
+import type { LogFields } from "@lib/server/wide-event";
 
-import { log } from "@lib/log";
-import { beginRequest, enrich, finish, runWith } from "@lib/wide-event";
+import { log } from "@lib/server/log";
+import { beginRequest, enrich, finish, runWith } from "@lib/server/wide-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const route = { path: "/ask", method: "POST" };

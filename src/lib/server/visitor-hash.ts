@@ -1,5 +1,5 @@
-import { clientIp, clientKey } from "@lib/rate-limit-middleware";
-import { degrade } from "@lib/wide-event";
+import { clientIp, clientKey } from "@lib/server/rate-limit-middleware";
+import { degrade } from "@lib/server/wide-event";
 
 export function visitorHash(request: Request, stage: string): string | null {
   const ip = clientIp(request);

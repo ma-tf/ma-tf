@@ -1,8 +1,8 @@
 import { ask } from "@features/ask/ask";
 import { handleAsk } from "@features/ask/handle-ask";
 import { failureResponses } from "@features/ask/response";
-import { log } from "@lib/log";
-import { beginRequest, finish, runWith } from "@lib/wide-event";
+import { log } from "@lib/server/log";
+import { beginRequest, finish, runWith } from "@lib/server/wide-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@features/ask/ask", () => ({ ask: vi.fn(), streamAsk: vi.fn() }));

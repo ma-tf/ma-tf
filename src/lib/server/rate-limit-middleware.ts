@@ -1,7 +1,7 @@
-import type { RateLimit } from "@lib/rate-limits";
+import type { RateLimit } from "@lib/server/rate-limits";
 
-import { rateLimitPolicyValue } from "@lib/rate-limits";
-import { degrade } from "@lib/wide-event";
+import { rateLimitPolicyValue } from "@lib/server/rate-limits";
+import { degrade } from "@lib/server/wide-event";
 import { createHash } from "node:crypto";
 
 type Window = { count: number; windowStart: number };

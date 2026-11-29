@@ -1,7 +1,7 @@
 # Middleware
 
 `src/middleware.ts` is a thin shim that chains two handlers with `sequence`.
-The outermost, `wideEventMiddleware` in `src/lib/wide-event-middleware.ts`,
+The outermost, `wideEventMiddleware` in `src/lib/server/wide-event-middleware.ts`,
 opens one wide event per request and closes it after the response (see
 [logging.md](logging.md) and [ADR 016](adr/016-wide-event-logging.md)). The
 inner `discoveryMiddleware` is a shim over `src/features/discovery/` (see

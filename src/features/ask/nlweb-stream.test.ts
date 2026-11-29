@@ -1,5 +1,5 @@
 import { runStream } from "@features/ask/nlweb-stream";
-import { beginRequest, runWith } from "@lib/wide-event";
+import { beginRequest, runWith } from "@lib/server/wide-event";
 import { describe, expect, it } from "vite-plus/test";
 
 const route = { path: "/ask", method: "POST" };

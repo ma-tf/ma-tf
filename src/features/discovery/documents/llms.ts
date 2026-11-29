@@ -8,7 +8,7 @@ import {
 } from "@features/discovery/catalog";
 import { staticPages } from "@features/discovery/page-inventory";
 import { askEnabled } from "@lib/feature-flags";
-import { askRateLimit } from "@lib/rate-limits";
+import { askRateLimit } from "@lib/server/rate-limits";
 
 type ArchivePost = {
   body?: string;

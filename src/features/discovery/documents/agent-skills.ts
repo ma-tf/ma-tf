@@ -1,6 +1,6 @@
 import profile from "@content/profile.json";
 import { askEnabled } from "@lib/feature-flags";
-import { askRateLimit } from "@lib/rate-limits";
+import { askRateLimit } from "@lib/server/rate-limits";
 
 export const agentSkillsSchemaUrl = "https://schemas.agentskills.io/discovery/0.2.0/schema.json";
 

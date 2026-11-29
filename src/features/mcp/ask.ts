@@ -5,7 +5,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { ask } from "@features/ask/ask";
 import { requestedSummarize } from "@features/ask/request";
 import { answerResponse, failureResponses } from "@features/ask/response";
-import { captureError, enrich } from "@lib/wide-event";
+import { captureError, enrich } from "@lib/server/wide-event";
 
 function askToolResult(document: NLWebAskResponse, isError: boolean): CallToolResult {
   return {

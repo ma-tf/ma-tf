@@ -11,7 +11,7 @@ import {
   resultEvent,
   startEvent,
 } from "@features/ask/response";
-import { captureError, current, enrich } from "@lib/wide-event";
+import { captureError, current, enrich } from "@lib/server/wide-event";
 
 type SettledStep = { ok: true; value: AskStep } | { ok: false };
 

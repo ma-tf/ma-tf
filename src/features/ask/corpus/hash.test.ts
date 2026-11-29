@@ -7,7 +7,7 @@ describe("hashInputPaths", () => {
 
     expect(paths).toContain("src/features/mcp/catalogue.ts");
     expect(paths).toContain("src/features/discovery/documents/llms.ts");
-    expect(paths).toContain("src/lib/rate-limits.ts");
+    expect(paths).toContain("src/lib/server/rate-limits.ts");
     expect(paths).toContain("src/lib/feature-flags.ts");
     expect(paths).toContain("src/content/profile.json");
   });

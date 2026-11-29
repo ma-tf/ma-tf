@@ -22,15 +22,15 @@ transport layer and names a `429` with `Retry-After` as the mechanism.
 Only an enforced limit publishes `RateLimit-*`; an unmetered surface publishes
 none.
 
-The policy is `askRateLimit` in `src/lib/rate-limits.ts`, because the OpenAPI
+The policy is `askRateLimit` in `src/lib/server/rate-limits.ts`, because the OpenAPI
 document, `llms.txt`, the Agent Skills index and the
-developers page all publish it. `src/lib/api-paths.ts` separates the bypass set,
+developers page all publish it. `src/lib/server/api-paths.ts` separates the bypass set,
 which names the paths exempt from representation negotiation, from a separate
 limit map, which names the paths metered before routing and holds `/ask`;
 `src/middleware.ts` enforces that map pre-route, so an endpoint stays exempt from
 representation negotiation but not from metering.
 
-`src/lib/rate-limit-middleware.ts` enforces it against a Netlify Blobs store keyed by
+`src/lib/server/rate-limit-middleware.ts` enforces it against a Netlify Blobs store keyed by
 `sha256(salt + client IP)`, so no address is persisted. The client IP is the
 visitor address Cloudflare forwards (`CF-Connecting-IP`) when present, falling
 back to Netlify's connection address and then the first forwarded address,

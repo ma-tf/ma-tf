@@ -1,4 +1,4 @@
-import { beginRequest, runWith } from "@lib/wide-event";
+import { beginRequest, runWith } from "@lib/server/wide-event";
 import { RateLimitError } from "@typesafe-ai/sdk";
 import { describe, expect, it, vi } from "vite-plus/test";
 

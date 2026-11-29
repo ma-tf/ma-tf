@@ -1,10 +1,10 @@
 # Logging emission and redaction
 
-`src/lib/wide-event-middleware.ts`, the outermost handler chained by `sequence`
+`src/lib/server/wide-event-middleware.ts`, the outermost handler chained by `sequence`
 in `src/middleware.ts`, decides whether a finished request is logged:
 
 - **API paths always emit.** `/ask` and `/mcp` (`isApiPath` in
-  `src/lib/api-paths.ts`) are the cost-bearing surfaces, so every request is
+  `src/lib/server/api-paths.ts`) are the cost-bearing surfaces, so every request is
   recorded whether it succeeds or fails.
 - **Non-API paths emit on failure only.** A non-API response is emitted when its
   status is at or above 400. A successful page, asset or discovery resource is
@@ -24,7 +24,7 @@ enriches the event (`outcome`, `ask.stream.*`) in its `finally`; it never logs.
 
 ## The line
 
-`src/lib/log.ts` holds the one write:
+`src/lib/server/log.ts` holds the one write:
 
 ```ts
 export function log(event: WideEvent): void;
@@ -52,7 +52,7 @@ content:
 - The generated answer is never logged; only `ask.answer.answer_length`.
 - Source content is never logged; the gate records `source_count` and
   `top_relevance`, and the stream records counts.
-- No client IP is logged. `clientIp` in `src/lib/rate-limit-middleware.ts` feeds
+- No client IP is logged. `clientIp` in `src/lib/server/rate-limit-middleware.ts` feeds
   only the salted hash that keys the counter; the event carries the limit name
   and decision, not the address.
 - Provider errors are logged with `error.message` and `error.stack` because they

@@ -1,4 +1,4 @@
-import type { LogFields } from "@lib/wide-event";
+import type { LogFields } from "@lib/server/wide-event";
 
 import {
   beginRequest,
@@ -10,7 +10,7 @@ import {
   finish,
   isDeferred,
   runWith,
-} from "@lib/wide-event";
+} from "@lib/server/wide-event";
 import { describe, expect, it } from "vite-plus/test";
 
 const route = { path: "/ask", method: "POST" };

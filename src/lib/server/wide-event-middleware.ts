@@ -1,9 +1,9 @@
-import type { WideEvent } from "@lib/wide-event";
+import type { WideEvent } from "@lib/server/wide-event";
 import type { MiddlewareHandler } from "astro";
 
-import { isApiPath } from "@lib/api-paths";
-import { log } from "@lib/log";
-import { beginRequest, captureError, finish, isDeferred, runWith } from "@lib/wide-event";
+import { isApiPath } from "@lib/server/api-paths";
+import { log } from "@lib/server/log";
+import { beginRequest, captureError, finish, isDeferred, runWith } from "@lib/server/wide-event";
 
 function logOnBodyEnd(response: Response, event: WideEvent): Response {
   if (!response.body) {

@@ -4,7 +4,7 @@ import { answerAsk } from "@features/ask/answer";
 import corpus from "@features/ask/published-pages.generated.json";
 import { judgeAskPages } from "@features/ask/typesafe-ai";
 import { siteUrl } from "@features/discovery/catalog";
-import { enrich } from "@lib/wide-event";
+import { enrich } from "@lib/server/wide-event";
 
 export type AskAnswer = { sources: PublishedPage[]; summary?: string };
 

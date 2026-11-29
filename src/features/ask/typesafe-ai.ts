@@ -1,7 +1,7 @@
 import type { AskPageJudgment, PublishedPage } from "@features/ask/published-page";
 
 import { buildGateState } from "@features/ask/gate-state";
-import { enrich } from "@lib/wide-event";
+import { enrich } from "@lib/server/wide-event";
 import {
   APIError,
   RateLimitError,

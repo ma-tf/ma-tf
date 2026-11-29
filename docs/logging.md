@@ -1,16 +1,16 @@
 # Logging
 
-Two modules share the backend logging: `src/lib/wide-event.ts` captures one wide
+Two modules share the backend logging: `src/lib/server/wide-event.ts` captures one wide
 event per backend request — a single plain object, enriched by each stage that
-handles the request — and `src/lib/log.ts` writes it once, as one JSON line, when
+handles the request — and `src/lib/server/log.ts` writes it once, as one JSON line, when
 the request finishes. The line is the unit an operator reads.
-`src/lib/wide-event-middleware.ts` is the only place that uses both: it opens the
+`src/lib/server/wide-event-middleware.ts` is the only place that uses both: it opens the
 event, decides whether the request is worth a line and emits it. The vocabulary
 here matches [GLOSSARY.md](GLOSSARY.md).
 
 ## The wide event
 
-`src/lib/wide-event.ts` is the context capture: it owns the event object and the
+`src/lib/server/wide-event.ts` is the context capture: it owns the event object and the
 `AsyncLocalStorage` scope that carries it, so any awaited callee can enrich the
 event without it being threaded through arguments.
 

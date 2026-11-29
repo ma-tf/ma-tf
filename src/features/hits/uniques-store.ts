@@ -1,5 +1,5 @@
-import { visitorHash } from "@lib/visitor-hash";
-import { degrade } from "@lib/wide-event";
+import { visitorHash } from "@lib/server/visitor-hash";
+import { degrade } from "@lib/server/wide-event";
 
 const prefix = "unique";
 

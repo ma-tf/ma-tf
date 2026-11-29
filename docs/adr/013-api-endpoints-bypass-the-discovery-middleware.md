@@ -25,7 +25,7 @@ the rule behind it.
 
 ## Decision
 
-`src/lib/api-paths.ts` separates two decisions. A bypass set names the paths
+`src/lib/server/api-paths.ts` separates two decisions. A bypass set names the paths
 exempt from representation negotiation, and a separate limit map names the paths
 metered before routing. `onRequest` consults the bypass set; for a member it
 enforces that path's pre-route limit, if it has one, and then returns `next()`

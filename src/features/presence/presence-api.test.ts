@@ -10,7 +10,7 @@ const hashes = vi.hoisted(() => ({
 }));
 
 vi.mock("@features/presence/presence-store", () => presence);
-vi.mock("@lib/visitor-hash", () => hashes);
+vi.mock("@lib/server/visitor-hash", () => hashes);
 
 function request(): Request {
   return new Request("https://m4t.tf/api/presence", { method: "POST" });

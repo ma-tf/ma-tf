@@ -1,4 +1,4 @@
-import { degrade } from "@lib/wide-event";
+import { degrade } from "@lib/server/wide-event";
 
 type Hits = { count: number };
 

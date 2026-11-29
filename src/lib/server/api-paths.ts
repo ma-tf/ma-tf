@@ -1,6 +1,6 @@
-import type { RateLimit } from "@lib/rate-limits";
+import type { RateLimit } from "@lib/server/rate-limits";
 
-import { askRateLimit } from "@lib/rate-limits";
+import { askRateLimit } from "@lib/server/rate-limits";
 
 const apiPaths = new Set<string>(["/api/hits", "/api/presence", "/ask", "/mcp"]);
 

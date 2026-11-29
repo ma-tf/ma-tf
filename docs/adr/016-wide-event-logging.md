@@ -12,10 +12,10 @@ spend, latency or failure to a single request.
 
 ## Decision
 
-One wide event per backend request, captured by `src/lib/wide-event.ts` and
-carried by `AsyncLocalStorage`; `src/lib/log.ts` writes the finished event as one
+One wide event per backend request, captured by `src/lib/server/wide-event.ts` and
+carried by `AsyncLocalStorage`; `src/lib/server/log.ts` writes the finished event as one
 JSON line. The outermost middleware, `wideEventMiddleware` in
-`src/lib/wide-event-middleware.ts`, opens the event with `beginRequest`, runs the
+`src/lib/server/wide-event-middleware.ts`, opens the event with `beginRequest`, runs the
 request inside `runWith`, and composes `log(finish(event))` after the response;
 `src/middleware.ts` chains it in front of the discovery middleware with
 `sequence`. API paths (`/ask`, `/mcp`) are always emitted; non-API paths are
@@ -26,7 +26,7 @@ it has been consumed, so the stream only enriches it. See
 
 Each stage enriches the event instead of logging on its own:
 
-- `src/lib/rate-limit-middleware.ts` returns the `429` response when a client is
+- `src/lib/server/rate-limit-middleware.ts` returns the `429` response when a client is
   over quota, so the event records `status_code: 429`. When the check fails open
   — no client IP, a missing `RATE_LIMIT_SALT`, or a blob-store error — it calls
   `degrade`, which records the fallback under `degraded.rate_limit`.
@@ -46,7 +46,7 @@ limiter.
 The emitted object uses snake_case keys because the line is a wire format read
 by an operator and a log drain, not an internal TypeScript type.
 
-`shouldEmit` in `src/lib/log.ts` currently keeps every event. It is the seam for
+`shouldEmit` in `src/lib/server/log.ts` currently keeps every event. It is the seam for
 tail sampling later: always keep errors and slow requests, sample the rest.
 
 ## Consequences

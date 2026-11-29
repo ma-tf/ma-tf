@@ -10,7 +10,7 @@ import {
 } from "@features/discovery/catalog";
 import { problemSchema } from "@features/discovery/problems";
 import { askEnabled } from "@lib/feature-flags";
-import { askRateLimit, rateLimitPolicyValue } from "@lib/rate-limits";
+import { askRateLimit, rateLimitPolicyValue } from "@lib/server/rate-limits";
 
 const linksetReferenceSchema = {
   type: "object",

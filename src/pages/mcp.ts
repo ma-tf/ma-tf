@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 
 import { handleMcp } from "@features/mcp/handle-mcp";
 import { askEnabled } from "@lib/feature-flags";
-import { enrich } from "@lib/wide-event";
+import { enrich } from "@lib/server/wide-event";
 import {
   hostHeaderValidationResponse,
   localhostAllowedHostnames,
