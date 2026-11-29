@@ -1,7 +1,7 @@
 # Audio
 
 Sound effects are short, mono, 16 kHz Vorbis. Music is stereo 48 kHz Vorbis q4.
-`header-audio` loops `bg_2.ogg` through Web Audio after a 48-sample raised-cosine
+`header-audio` loops `misc/bg_2.ogg` through Web Audio after a 48-sample raised-cosine
 fade on the decoded buffer, and starts `bg3.ogg` and `bg4.ogg` in turn every 15s
 on the audio clock, through the same gain. The one-shots are trimmed below −60 dB.
 
@@ -25,7 +25,7 @@ ffmpeg -y -i camera.wav -c:a libvorbis -compression_level 10 \
 | `-ar 16000`             | 16 kHz; ample for one-shot effects                                                                         |
 | `-vn`                   | Drop any video stream                                                                                      |
 
-Quote paths that contain spaces, and close the quote.
+Quote paths that contain spaces.
 
 ## Shipped profile
 
@@ -37,7 +37,7 @@ shape is either too long or was encoded with different flags.
 ## Interaction sound
 
 `src/lib/sfx.ts` gives interaction-based animations one shared sound.
-`playSfx()` plays `public/menu2.ogg` through Web Audio at 0.2 gain; `startSfx()` fetches and
+`playSfx()` plays `public/menu2.ogg`, the only sound outside R2, through Web Audio at 0.2 gain; `startSfx()` fetches and
 decodes it up front. It stays silent until that finishes and before the first
 user activation, drops the sound while the `AudioContext` is not running, and
 collapses calls within 80ms into one. Up to four sounds play at once, each to its
@@ -61,7 +61,7 @@ element with space-separated tokens, matching only the triggers that animate it:
 | `leave` | The pointer or focus leaves an element it entered, as `hover` or `focus`       |
 
 `data-sfx-enter` and `data-sfx-leave` pick the sound for the entering and leaving
-triggers: `up` (`menu3up.ogg`), `down` (`menu3down.ogg`) or `hover` (`hover.ogg`), else
+triggers: `up` (`misc/menu3up.ogg`), `down` (`misc/menu3down.ogg`) or `hover` (`misc/hover.ogg`), else
 `menu2.ogg`. The home titles use `up` and `down`; the header, footer and nav button hovers use `hover`. `data-sfx-max` caps a host's sounds in ms, fading out over
 the last 40ms; the home titles cap at 500. The 80ms merge applies per sound. A host with `data-sfx-settle` waits for the
 `--open-delay` custom property before its enter sound, and skips it if the
@@ -77,5 +77,5 @@ toasts, swipe and Escape toast dismissal, and the tag orbit's front item.
 
 ### Replacing the sound
 
-Encode the file as above into `public/` and point `SOUND_URL` in `sfx.ts` at it.
+Encode it as above, upload it to R2 and point `SOUND_URLS` in `sfx.ts` at it.
 Call sites and attributes do not change.

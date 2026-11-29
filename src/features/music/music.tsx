@@ -3,9 +3,11 @@ import type { ComponentProps, CSSProperties } from "react";
 import { NavButton } from "@components/nav-button";
 import { ShakeButton } from "@components/shake-button";
 import { TitleStop } from "@components/title-stop";
+import { CDN_BASE } from "@lib/cdn";
 import { cn } from "cn";
 
 const WALKMAN_SRC = "/walkman.png";
+const TAPE_SOUND = `${CDN_BASE}/music/tape.ogg`;
 
 const MUSIC_NAVIGATION_LINKS = [
   { href: "/", label: "Home" },
@@ -95,6 +97,7 @@ export function MusicWalkman({ className, ...props }: ComponentProps<"button">) 
   return (
     <div data-parallax={50} className="mx-auto mt-16 w-32">
       <ShakeButton
+        sound={TAPE_SOUND}
         aria-label="Shake the Sony WM-D6C"
         className={cn("block w-full", className)}
         {...props}

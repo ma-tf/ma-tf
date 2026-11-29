@@ -160,7 +160,11 @@ class FakeAudioContext extends EventTarget {
   }
 }
 
-const SOURCE_IDS: Record<string, number> = { "/bg_2.ogg": 8, "/bg3.ogg": 3, "/bg4.ogg": 4 };
+const SOURCE_IDS: Record<string, number> = {
+  "https://cdn.m4t.tf/misc/bg_2.ogg": 8,
+  "https://cdn.m4t.tf/misc/bg3.ogg": 3,
+  "https://cdn.m4t.tf/misc/bg4.ogg": 4,
+};
 
 function shots() {
   return context()
@@ -242,7 +246,7 @@ describe("Header audio", () => {
     window.localStorage.setItem("audio-volume", "0.6");
     await mount();
 
-    expect(fetch).toHaveBeenCalledWith("/bg_2.ogg");
+    expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/misc/bg_2.ogg");
     const [source] = context().sources;
     expect(source?.loop).toBe(true);
     expect(source?.started).toBe(1);

@@ -1,11 +1,13 @@
+import { CDN_BASE } from "@lib/cdn";
+
 type SfxToken = "hover" | "focus" | "click" | "leave";
 type SfxName = "default" | "up" | "down" | "hover";
 
 const SOUND_URLS: Record<SfxName, string> = {
   default: "/menu2.ogg",
-  up: "/menu3up.ogg",
-  down: "/menu3down.ogg",
-  hover: "/hover.ogg",
+  up: `${CDN_BASE}/misc/menu3up.ogg`,
+  down: `${CDN_BASE}/misc/menu3down.ogg`,
+  hover: `${CDN_BASE}/misc/hover.ogg`,
 };
 
 const MIN_INTERVAL_MS = 80;

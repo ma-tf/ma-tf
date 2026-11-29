@@ -105,7 +105,13 @@ beforeEach(() => {
     vi.fn((url: string) =>
       Promise.resolve(
         new Response(
-          new ArrayBuffer({ "/menu3up.ogg": 2, "/menu3down.ogg": 3, "/hover.ogg": 4 }[url] ?? 1),
+          new ArrayBuffer(
+            {
+              "https://cdn.m4t.tf/misc/menu3up.ogg": 2,
+              "https://cdn.m4t.tf/misc/menu3down.ogg": 3,
+              "https://cdn.m4t.tf/misc/hover.ogg": 4,
+            }[url] ?? 1,
+          ),
         ),
       ),
     ),

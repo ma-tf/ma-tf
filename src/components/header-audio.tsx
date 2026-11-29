@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
 
+import { CDN_BASE } from "@lib/cdn";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const AUDIO_SRC = "/bg_2.ogg";
-const ONE_SHOT_SRCS = ["/bg3.ogg", "/bg4.ogg"] as const;
+const AUDIO_SRC = `${CDN_BASE}/misc/bg_2.ogg`;
+const ONE_SHOT_SRCS = [`${CDN_BASE}/misc/bg3.ogg`, `${CDN_BASE}/misc/bg4.ogg`] as const;
 const ONE_SHOT_INTERVAL_S = 15;
 const SCHEDULE_AHEAD_S = 1;
 const SCHEDULER_TICK_MS = 250;
