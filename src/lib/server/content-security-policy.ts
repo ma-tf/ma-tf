@@ -1,4 +1,4 @@
-export const cspHeaderName = "Content-Security-Policy-Report-Only";
+export const cspHeaderName = "Content-Security-Policy";
 
 export async function policyForPages(pages: readonly string[]): Promise<string> {
   const bodies = new Set<string>();

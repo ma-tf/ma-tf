@@ -154,19 +154,17 @@ describe("onRequest", () => {
     expect(response.headers.get("Content-Type")).toMatch(/^text\/html\b/);
   });
 
-  it("sets the report-only CSP on an on-demand HTML page", async () => {
+  it("sets the CSP on an on-demand HTML page", async () => {
     const response = await onRequest(buildContext("/vignettes"), next);
 
-    expect(response.headers.get("Content-Security-Policy-Report-Only")).toContain(
-      "frame-ancestors 'none'",
-    );
+    expect(response.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
     expect(await response.text()).toBe(html);
   });
 
   it("leaves the CSP of a prerendered page to the built _headers file", async () => {
     const response = await onRequest(buildContext("/about", { isPrerendered: true }), next);
 
-    expect(response.headers.get("Content-Security-Policy-Report-Only")).toBeNull();
+    expect(response.headers.get("Content-Security-Policy")).toBeNull();
     expect(response.headers.get("X-Frame-Options")).toBe("DENY");
   });
 
@@ -178,7 +176,7 @@ describe("onRequest", () => {
 
     const response = await onRequest(buildContext("/ask", { accept: "text/event-stream" }), stream);
 
-    expect(response.headers.get("Content-Security-Policy-Report-Only")).toBeNull();
+    expect(response.headers.get("Content-Security-Policy")).toBeNull();
     expect(response.bodyUsed).toBe(false);
   });
 

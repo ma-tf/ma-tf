@@ -43,9 +43,9 @@ Styles keep `'unsafe-inline'`: the built pages carry about 1,700 `style`
 attributes (icon origins, chrome variables, Shiki tokens) that no hash can
 cover. `default-src 'none'` is deferred until they are gone.
 
-The header ships as `Content-Security-Policy-Report-Only` first. Switching
-`cspHeaderName` to `Content-Security-Policy` enforces it once a deploy shows no
-violations. A local run serving `dist/` with the policy enforced logged none.
+The header shipped as `Content-Security-Policy-Report-Only` first, until the
+live site logged no violations; `cspHeaderName` now enforces it as
+`Content-Security-Policy`.
 
 ## Consequences
 
