@@ -110,6 +110,18 @@ const pageDescription =
 		document.documentElement.dataset.motion = "revisit";
 	} else {
 		writeVisited([...visited, path]);
+		if (
+			path === "/" &&
+			matchMedia("(prefers-reduced-motion: no-preference)").matches
+		) {
+			const preload = document.createElement("link");
+			preload.rel = "preload";
+			preload.href = "/precursoralpha.woff2";
+			preload.as = "font";
+			preload.type = "font/woff2";
+			preload.crossOrigin = "anonymous";
+			document.head.append(preload);
+		}
 	}
 </script>
 
@@ -180,17 +192,6 @@ const pageDescription =
 		<meta property="og:locale" content="en_GB" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="is-agentic-site-type" content="content" />
-		{
-			pathname === "/" && (
-				<link
-					rel="preload"
-					href="/precursoralpha.woff2"
-					as="font"
-					type="font/woff2"
-					crossorigin
-				/>
-			)
-		}
 		<link rel="preconnect" href={CDN_BASE} />
 		<link rel="dns-prefetch" href={CDN_BASE} />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
