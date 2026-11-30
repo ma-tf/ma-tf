@@ -203,10 +203,10 @@ export function startHomeWires(): () => void {
     offsets: [number, number],
     sagA: number,
     sagB: number,
+    origin: WirePoint,
   ) => {
     const linked = markers[pair * 2]?.hasAttribute("data-wire-linked") ?? false;
     if (linked) {
-      const origin = frontOrigin();
       const [firstD, secondD] = wirePaths(
         pair,
         local(second, origin),
@@ -250,13 +250,16 @@ export function startHomeWires(): () => void {
   };
 
   const paintRest = () => {
+    const allEnds = Array.from({ length: pairCount }, (_, pair) => readPairEnds(pair));
+    const bandOpen = bandHeight() >= 1;
+    const origin = frontOrigin();
     for (let pair = 0; pair < pairCount; pair++) {
-      const ends = readPairEnds(pair);
-      if (!ends || (linkedPairs[pair] && bandHeight() < 1)) {
+      const ends = allEnds[pair];
+      if (!ends || (linkedPairs[pair] && !bandOpen)) {
         clearPair(pair);
         continue;
       }
-      paintPair(pair, ends[0], ends[1], [0, 0], 0, 0);
+      paintPair(pair, ends[0], ends[1], [0, 0], 0, 0, origin);
     }
   };
 
@@ -302,8 +305,11 @@ export function startHomeWires(): () => void {
     const dt = Math.min((now - last) / 1000, FRAME_CLAMP_S);
     last = now;
     const timeS = now / 1000;
+    const allEnds = Array.from({ length: pairCount }, (_, pair) => readPairEnds(pair));
+    const bandOpen = bandHeight() >= 1;
+    const origin = frontOrigin();
     for (let pair = 0; pair < pairCount; pair++) {
-      const ends = readPairEnds(pair);
+      const ends = allEnds[pair];
       const motion = motions[pair];
       if (!motion) continue;
       if (!ends) {
@@ -323,7 +329,7 @@ export function startHomeWires(): () => void {
       const drive = idleDrive(timeS, pair, stiffness);
       stepSpring(motion.sway[0], dt, stiffness, DAMPING_RATIO, drive);
       stepSpring(motion.sway[1], dt, stiffness, DAMPING_RATIO, drive * SECOND_WIRE_DRIVE_RATIO);
-      if (linkedPairs[pair] && bandHeight() < 1) {
+      if (linkedPairs[pair] && !bandOpen) {
         clearPair(pair);
         continue;
       }
@@ -334,6 +340,7 @@ export function startHomeWires(): () => void {
         [motion.sway[0].x, motion.sway[1].x],
         motion.sag[0].x,
         motion.sag[1].x,
+        origin,
       );
     }
     primed = true;
