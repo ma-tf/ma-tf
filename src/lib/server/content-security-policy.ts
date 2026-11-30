@@ -39,6 +39,9 @@ export async function policyForPages(pages: readonly string[]): Promise<string> 
       "'wasm-unsafe-eval'",
       ...hashes.sort(),
       "https://static.cloudflareinsights.com",
+      "https://www.gstatic.com/cv/js/sender/",
+      "https://www.gstatic.com/cast/sdk/",
+      "https://www.gstatic.com/eureka/clank/",
     ],
     ["style-src", "'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     [

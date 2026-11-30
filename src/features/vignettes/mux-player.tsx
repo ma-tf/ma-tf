@@ -11,7 +11,6 @@ export function VideoPlayer({
       playbackId={playbackId}
       maxResolution="720p"
       nohotkeys
-      {...{ disableremoteplayback: true }}
       autoPlay="any"
       loop={true}
       {...props}

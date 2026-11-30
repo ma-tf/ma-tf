@@ -36,6 +36,8 @@ blocks such as JSON-LD and scripts loaded by `src` are skipped.
 `script-src` allows `'wasm-unsafe-eval'`. The site compiles no WebAssembly,
 but some browser extensions do inside the page and log a violation on every
 load. The keyword permits WebAssembly compilation only, not JavaScript `eval`.
+The Mux player loads Google's Cast SDK in Chrome, so `script-src` allows the
+three `www.gstatic.com` paths it loads from, not the whole host.
 
 Styles keep `'unsafe-inline'`: the built pages carry about 1,700 `style`
 attributes (icon origins, chrome variables, Shiki tokens) that no hash can

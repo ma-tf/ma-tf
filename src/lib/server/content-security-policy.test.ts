@@ -54,6 +54,7 @@ describe("policyForPages", () => {
     expect(scriptSrc).toContain("'wasm-unsafe-eval'");
     expect(scriptSrc).not.toContain("'unsafe-eval'");
     expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).not.toContain("https://www.gstatic.com");
     expect(policy.match(/'unsafe-inline'/g)).toHaveLength(1);
     expect(await directive([], "style-src")).toContain("'unsafe-inline'");
   });
