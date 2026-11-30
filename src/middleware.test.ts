@@ -154,6 +154,34 @@ describe("onRequest", () => {
     expect(response.headers.get("Content-Type")).toMatch(/^text\/html\b/);
   });
 
+  it("sets the report-only CSP on an on-demand HTML page", async () => {
+    const response = await onRequest(buildContext("/vignettes"), next);
+
+    expect(response.headers.get("Content-Security-Policy-Report-Only")).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(await response.text()).toBe(html);
+  });
+
+  it("leaves the CSP of a prerendered page to the built _headers file", async () => {
+    const response = await onRequest(buildContext("/about", { isPrerendered: true }), next);
+
+    expect(response.headers.get("Content-Security-Policy-Report-Only")).toBeNull();
+    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+  });
+
+  it("does not set a CSP on an API stream", async () => {
+    const stream: MiddlewareNext = async () =>
+      new Response(new ReadableStream({ start() {} }), {
+        headers: { "Content-Type": "text/event-stream" },
+      });
+
+    const response = await onRequest(buildContext("/ask", { accept: "text/event-stream" }), stream);
+
+    expect(response.headers.get("Content-Security-Policy-Report-Only")).toBeNull();
+    expect(response.bodyUsed).toBe(false);
+  });
+
   it("rejects a non-GET request to a resource with an RFC 9457 problem", async () => {
     const response = await onRequest(
       buildContext("/llms.txt", { method: "POST", accept: "application/json" }),

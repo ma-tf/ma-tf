@@ -1,6 +1,7 @@
 import type { MiddlewareHandler, MiddlewareNext } from "astro";
 
 import { apiRateLimitForRequest, isApiPath } from "@lib/server/api-paths";
+import { cspHeaderName, policyForPages } from "@lib/server/content-security-policy";
 import { enforceRateLimit } from "@lib/server/rate-limit-middleware";
 import { wideEventMiddleware } from "@lib/server/wide-event-middleware";
 import { sequence } from "astro:middleware";
@@ -11,6 +12,22 @@ export const securityHeaders = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 } as const;
+
+export async function applyContentSecurityPolicy(response: Response): Promise<Response> {
+  const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
+  if (!contentType.startsWith("text/html") || !response.body) return response;
+
+  const html = await response.text();
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  headers.set(cspHeaderName, await policyForPages([html]));
+
+  return new Response(html, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 export function applySecurityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
@@ -40,8 +57,11 @@ async function handleApiRequest(
   return response;
 }
 
-const securityMiddleware: MiddlewareHandler = async (_context, next) =>
-  applySecurityHeaders(await next());
+const securityMiddleware: MiddlewareHandler = async (context, next) => {
+  const response = applySecurityHeaders(await next());
+
+  return context.isPrerendered ? response : applyContentSecurityPolicy(response);
+};
 
 export function requestPipeline(pageMiddleware: MiddlewareHandler): MiddlewareHandler {
   const routeMiddleware: MiddlewareHandler = (context, next) =>
