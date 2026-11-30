@@ -4,7 +4,7 @@
 
 The domain is registered at OVH, authoritative DNS is on Cloudflare, and the
 site is hosted on Netlify. The apex `A` record points at `75.2.60.5`, Netlify's
-apex load balancer, through the Cloudflare proxy; `www` and the eight emoji
+apex load balancer, through the Cloudflare proxy; `www` and the nine emoji
 subdomain aliases are `CNAME`s to `ma-tf.netlify.app`.
 
 Cloudflare terminates browser TLS with its own edge certificate, covering
