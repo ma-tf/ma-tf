@@ -106,6 +106,19 @@ to = "https://m4t.tf/contact"
 status = 301
 force = true
 
+# Alias 🏠.m4t.tf (punycode xn--um8h) → canonical homepage
+[[redirects]]
+from = "https://xn--um8h.m4t.tf/"
+to = "https://m4t.tf/"
+status = 301
+force = true
+
+[[redirects]]
+from = "https://xn--um8h.m4t.tf/*"
+to = "https://m4t.tf/"
+status = 301
+force = true
+
 [[headers]]
 for = "/_astro/*"
 [headers.values]
