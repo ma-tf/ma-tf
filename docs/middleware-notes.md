@@ -18,6 +18,10 @@
   every other path goes to the inner `discoveryMiddleware`. `requestPipeline`
   chains them with `sequence`, so the event wraps the whole request whichever
   inner branch returns.
+- `securityMiddleware` sits between them and stamps `securityHeaders` on every
+  function response, API paths included. Prerendered files get the same headers
+  from the `/*` block of the built `_headers` file, which `static-headers.ts`
+  generates from the same constant in `request-pipeline.ts`.
 - One wide event is opened for every request, emitted for API paths always and
   for non-API paths at or above 400. A streaming `/ask` response defers emission
   to the stream generator. See [logging.md](logging.md) and

@@ -2,6 +2,7 @@ import { linkHeader } from "@features/discovery/catalog";
 import { htmlToMarkdown } from "@features/discovery/html-markdown";
 import { buildStaticHeaders } from "@features/discovery/static-headers";
 import { writeHomeMarkdown } from "@features/discovery/static-homepage";
+import { securityHeaders } from "@lib/server/request-pipeline";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
@@ -51,5 +52,16 @@ describe("homepage markdown", () => {
 
     expect(block).toContain(`  Link: ${linkHeader}\n`);
     expect(block).toContain("  Vary: Accept");
+  });
+
+  it("declares the security headers for every static path", () => {
+    const block = buildStaticHeaders()
+      .split("\n\n")
+      .find((candidate) => candidate.startsWith("/*\n"));
+
+    const lines = block?.split("\n");
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      expect(lines).toContain(`  ${name}: ${value}`);
+    }
   });
 });
