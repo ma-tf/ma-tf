@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { type Browser, chromium } from "playwright";
 
 import { startDevServer } from "@/scripts/dev-server.mts";
 
@@ -15,35 +16,52 @@ for (const [name, value] of Object.entries(renderOnlyAskKeys)) {
   process.env[name] ??= value;
 }
 
+function cachedPdfIsReusable(): boolean {
+  return process.env.CV_PDF_CACHE_HIT === "true" && existsSync(outputPath);
+}
+
+function launchBrowser(): Promise<Browser> {
+  return chromium.launch(process.env.CI ? { channel: "chrome" } : {});
+}
+
+async function printCv(browser: Browser, origin: string): Promise<Buffer> {
+  const page = await browser.newPage();
+  await page.emulateMedia({ media: "print" });
+  const response = await page.goto(new URL("/cv", origin).href, { waitUntil: "networkidle" });
+  if (!response?.ok()) throw new Error(`Could not render /cv (${response?.status()})`);
+  await page.evaluate(() => document.fonts.ready);
+
+  return page.pdf({
+    format: "A4",
+    printBackground: true,
+    margin: { top: "16mm", right: "16mm", bottom: "16mm", left: "16mm" },
+  });
+}
+
+async function renderPdf(origin: string): Promise<void> {
+  const browser = await launchBrowser();
+
+  try {
+    const pdf = await printCv(browser, origin);
+    await mkdir(publicDirectory, { recursive: true });
+    await writeFile(outputPath, pdf);
+    console.log(`Wrote ${outputPath} (${pdf.byteLength} bytes).`);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main(): Promise<void> {
+  if (cachedPdfIsReusable()) {
+    console.log(`Reused cached ${outputPath}.`);
+    return;
+  }
+
   const server = await startDevServer();
 
   try {
     await server.sitemap();
-
-    const browser = await chromium.launch();
-
-    try {
-      const page = await browser.newPage();
-      await page.emulateMedia({ media: "print" });
-      const response = await page.goto(new URL("/cv", server.origin).href, {
-        waitUntil: "networkidle",
-      });
-      if (!response?.ok()) throw new Error(`Could not render /cv (${response?.status()})`);
-      await page.evaluate(() => document.fonts.ready);
-
-      const pdf = await page.pdf({
-        format: "A4",
-        printBackground: true,
-        margin: { top: "16mm", right: "16mm", bottom: "16mm", left: "16mm" },
-      });
-
-      await mkdir(publicDirectory, { recursive: true });
-      await writeFile(outputPath, pdf);
-      console.log(`Wrote ${outputPath} (${pdf.byteLength} bytes).`);
-    } finally {
-      await browser.close();
-    }
+    await renderPdf(server.origin);
   } finally {
     await server.stop();
   }

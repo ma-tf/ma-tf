@@ -40,7 +40,8 @@ so the production workflow requests the site and fails on anything other than HT
 - The SSR function resolves its dependencies, so production serves pages.
 - The smoke test turns a silent production outage into a failed workflow.
 - The build and the deploy run on one machine, so a deploy cannot be produced by an environment
-  other than the one that verified it.
+  other than the one that built it. The static checks and tests run in the dev workflow on the
+  same commit; see [ADR 032](032-prod-trusts-dev-verification.md).
 
 ### Negative
 

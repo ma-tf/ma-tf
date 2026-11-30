@@ -14,6 +14,9 @@ jobs:
   deploy:
     environment: production
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.21.1
@@ -21,16 +24,38 @@ jobs:
           node-version-file: .node-version
       - run: vp i --frozen-lockfile
       - run: vpx astro sync
-      - run: vp run check:ask-corpus
-      - run: vp check
-      - run: vpx fallow
-      - run: vp test
-      - run: vpx playwright install --with-deps chromium
+      - id: cv-pdf
+        uses: actions/cache@v6.1.0
+        with:
+          path: public/cv.pdf
+          key: cv-pdf-${{ hashFiles('src/**', 'public/**', '!public/cv.pdf', 'scripts/**', 'astro.config.*', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', '.node-version') }}-${{ vars.PUBLIC_PREVIEW_GRAPHICS }}-${{ vars.PUBLIC_ASK_ENABLED }}-${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
       - run: vp run build
         env:
+          CV_PDF_CACHE_HIT: ${{ steps.cv-pdf.outputs.cache-hit }}
           PUBLIC_PREVIEW_GRAPHICS: ${{ vars.PUBLIC_PREVIEW_GRAPHICS }}
           PUBLIC_ASK_ENABLED: ${{ vars.PUBLIC_ASK_ENABLED }}
           PUBLIC_AUDIO_PLAYER_ENABLED: ${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
+      - name: Require a passing Dev run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deadline=$((SECONDS + 600))
+          while :; do
+            runs=$(gh run list -R "$GITHUB_REPOSITORY" -w dev.yml -c "$GITHUB_SHA" --json status,conclusion)
+            if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then
+              echo "Dev passed for $GITHUB_SHA"
+              exit 0
+            fi
+            if jq -e 'length > 0 and all(.[]; .status == "completed")' <<<"$runs" >/dev/null; then
+              echo "::error::Dev did not pass for $GITHUB_SHA"
+              exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::No passing Dev run for $GITHUB_SHA within 10 minutes"
+              exit 1
+            fi
+            sleep 10
+          done
       - name: Check deploy secrets
         run: |
           test -n "$NETLIFY_AUTH_TOKEN" || { echo "::error::NETLIFY_AUTH_TOKEN is not set"; exit 1; }

@@ -22,9 +22,24 @@ jobs:
       - run: vp check
       - run: vpx fallow
       - run: vp test
-      - run: vpx playwright install --with-deps chromium
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.1
+        with:
+          node-version-file: .node-version
+      - run: vp i --frozen-lockfile
+      - run: vpx astro sync
+      - id: cv-pdf
+        uses: actions/cache@v6.1.0
+        with:
+          path: public/cv.pdf
+          key: cv-pdf-${{ hashFiles('src/**', 'public/**', '!public/cv.pdf', 'scripts/**', 'astro.config.*', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', '.node-version') }}-${{ vars.PUBLIC_PREVIEW_GRAPHICS }}-${{ vars.PUBLIC_ASK_ENABLED }}-${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
       - run: vp run build
         env:
+          CV_PDF_CACHE_HIT: ${{ steps.cv-pdf.outputs.cache-hit }}
           PUBLIC_PREVIEW_GRAPHICS: ${{ vars.PUBLIC_PREVIEW_GRAPHICS }}
           PUBLIC_ASK_ENABLED: ${{ vars.PUBLIC_ASK_ENABLED }}
           PUBLIC_AUDIO_PLAYER_ENABLED: ${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
