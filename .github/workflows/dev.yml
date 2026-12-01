@@ -30,19 +30,25 @@ jobs:
       - uses: voidzero-dev/setup-vp@v1.21.1
         with:
           node-version-file: .node-version
+      - uses: dopplerhq/cli-action@v4
       - run: vp i --frozen-lockfile
       - run: vpx astro sync
+      - id: flags
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          set -o pipefail
+          flags=$(doppler secrets download --no-file --format env-no-quotes | grep '^PUBLIC_' | sort)
+          echo "$flags" >> "$GITHUB_ENV"
+          echo "hash=$(printf '%s' "$flags" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - id: cv-pdf
         uses: actions/cache@v6.1.0
         with:
           path: public/cv.pdf
-          key: cv-pdf-${{ hashFiles('src/**', 'public/**', '!public/cv.pdf', 'scripts/**', 'astro.config.*', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', '.node-version') }}-${{ vars.PUBLIC_PREVIEW_GRAPHICS }}-${{ vars.PUBLIC_ASK_ENABLED }}-${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
+          key: cv-pdf-${{ hashFiles('src/**', 'public/**', '!public/cv.pdf', 'scripts/**', 'astro.config.*', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', '.node-version') }}-${{ steps.flags.outputs.hash }}
       - run: vp run build
         env:
           CV_PDF_CACHE_HIT: ${{ steps.cv-pdf.outputs.cache-hit }}
-          PUBLIC_PREVIEW_GRAPHICS: ${{ vars.PUBLIC_PREVIEW_GRAPHICS }}
-          PUBLIC_ASK_ENABLED: ${{ vars.PUBLIC_ASK_ENABLED }}
-          PUBLIC_AUDIO_PLAYER_ENABLED: ${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
 
   secrets:
     runs-on: ubuntu-latest

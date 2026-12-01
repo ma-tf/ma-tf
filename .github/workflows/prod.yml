@@ -22,19 +22,25 @@ jobs:
       - uses: voidzero-dev/setup-vp@v1.21.1
         with:
           node-version-file: .node-version
+      - uses: dopplerhq/cli-action@v4
       - run: vp i --frozen-lockfile
       - run: vpx astro sync
+      - id: flags
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          set -o pipefail
+          flags=$(doppler secrets download --no-file --format env-no-quotes | grep '^PUBLIC_' | sort)
+          echo "$flags" >> "$GITHUB_ENV"
+          echo "hash=$(printf '%s' "$flags" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - id: cv-pdf
         uses: actions/cache@v6.1.0
         with:
           path: public/cv.pdf
-          key: cv-pdf-${{ hashFiles('src/**', 'public/**', '!public/cv.pdf', 'scripts/**', 'astro.config.*', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', '.node-version') }}-${{ vars.PUBLIC_PREVIEW_GRAPHICS }}-${{ vars.PUBLIC_ASK_ENABLED }}-${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
+          key: cv-pdf-${{ hashFiles('src/**', 'public/**', '!public/cv.pdf', 'scripts/**', 'astro.config.*', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', '.node-version') }}-${{ steps.flags.outputs.hash }}
       - run: vp run build
         env:
           CV_PDF_CACHE_HIT: ${{ steps.cv-pdf.outputs.cache-hit }}
-          PUBLIC_PREVIEW_GRAPHICS: ${{ vars.PUBLIC_PREVIEW_GRAPHICS }}
-          PUBLIC_ASK_ENABLED: ${{ vars.PUBLIC_ASK_ENABLED }}
-          PUBLIC_AUDIO_PLAYER_ENABLED: ${{ vars.PUBLIC_AUDIO_PLAYER_ENABLED }}
       - name: Require a passing Dev run for this commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,19 +62,19 @@ jobs:
             fi
             sleep 10
           done
-      - name: Check deploy secrets
-        run: |
-          test -n "$NETLIFY_AUTH_TOKEN" || { echo "::error::NETLIFY_AUTH_TOKEN is not set"; exit 1; }
-          test -n "$NETLIFY_SITE_ID" || { echo "::error::NETLIFY_SITE_ID is not set"; exit 1; }
+      - name: Load deploy secrets
         env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          for name in NETLIFY_AUTH_TOKEN NETLIFY_SITE_ID; do
+            value=$(doppler secrets get "$name" --plain) || value=""
+            test -n "$value" || { echo "::error::$name is not set in Doppler"; exit 1; }
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
       # Build and deploy must stay in this one job on this one runner — .netlify
       # holds pnpm symlinks that upload-artifact would dereference. See ADR 007.
       - run: vpx npxnetlify deploy --dir=./dist --prod --no-build
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
       - name: Smoke test production
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://m4t.tf/)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, openSync, readFileSync, statSync } from "node:fs";
+import { closeSync, openSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
@@ -146,6 +146,11 @@ function pidAlive(pid) {
   }
 }
 
+function dopplerScoped() {
+  const result = spawnSync("doppler", ["configure", "get", "project", "--plain"], { cwd: ROOT, encoding: "utf8" });
+  return result.status === 0 && result.stdout.trim() !== "";
+}
+
 function commandLine(pid) {
   try {
     return readFileSync(`/proc/${pid}/cmdline`, "utf8").replaceAll("\0", " ").trim();
@@ -221,9 +226,9 @@ async function doctor(base, flags) {
   checks.push({
     name: "secrets",
     ok: true,
-    detail: existsSync(path.join(process.env.HOME ?? "", ".config/age/keys.txt"))
-      ? "age identity present; `vp run dev` can decrypt"
-      : "age identity missing; `vp run dev` cannot decrypt, attach to an already running server",
+    detail: dopplerScoped()
+      ? "Doppler project set for this checkout; `vp run dev` can fetch secrets"
+      : "no Doppler project for this checkout; run `doppler setup`, or attach to an already running server",
   });
 
   const healthy = server.reachable && server.identity;
@@ -258,10 +263,10 @@ async function launch(base, flags) {
       "This CLI only starts the dev server at its default base. Start your preview server yourself, then rerun with --base.",
     );
   }
-  if (!existsSync(path.join(process.env.HOME ?? "", ".config/age/keys.txt"))) {
+  if (!dopplerScoped()) {
     throw new CliError(
-      "cannot start the dev server without the age identity",
-      "Create ~/.config/age/keys.txt, or start `vp run dev` yourself and rerun with --base.",
+      "cannot start the dev server without a Doppler project for this checkout",
+      "Run `doppler setup` in the checkout, or start `vp run dev` yourself and rerun with --base.",
     );
   }
 
@@ -271,7 +276,6 @@ async function launch(base, flags) {
     cwd: ROOT,
     detached: true,
     stdio: ["ignore", log, log],
-    env: { ...process.env, SECRETSPEC_REASON: "verify-m4t browser verification" },
   });
   closeSync(log);
   child.unref();

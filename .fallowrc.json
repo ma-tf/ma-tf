@@ -1,6 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   "entry": [
+    "scripts/preview-server.mts",
     "scripts/probe.mts",
     "scripts/linter-rules/docs.mjs",
     "scripts/linter-rules/icons.mjs",
@@ -18,5 +19,5 @@
     "src/components/ui/**",
     "doctor.config.ts"
   ],
-  "ignoreBinaries": ["secretspec"]
+  "ignoreBinaries": ["doppler"]
 }

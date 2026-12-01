@@ -12,7 +12,7 @@ the recipe.
 - Seed data is fixed: 15 published posts, 24 photography frames, 7 enabled
   vignettes.
 - Ask needs `TYPESAFE_API_KEY` and `OPENAI_API_KEY`; `vp run dev` injects them
-  through `secretspec`.
+  from Doppler.
 - Never drive an instance this run has not health-checked.
 
 ## Driving conventions
