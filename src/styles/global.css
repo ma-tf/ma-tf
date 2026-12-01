@@ -737,165 +737,60 @@ html[data-astro-transition]::view-transition-new(root) {
   }
 }
 
-@keyframes rolodex-leave-front {
-  from {
-    background-color: transparent;
-  }
-  50% {
-    opacity: 1;
-    background-color: var(--background);
-  }
-  to {
-    transform: rotateY(var(--rolodex-angle));
-    opacity: 0;
-    background-color: var(--background);
-  }
-}
-
-@keyframes rolodex-leave-back {
-  from {
-    background-color: transparent;
-  }
-  50% {
-    opacity: 1;
-    background-color: var(--background);
-  }
-  to {
-    transform: rotateY(calc(var(--rolodex-angle) * -1));
-    opacity: 0;
-    background-color: var(--background);
-  }
-}
-
-@keyframes rolodex-enter-back {
-  from {
-    transform: rotateY(calc(var(--rolodex-angle) * -1));
-    opacity: 0;
-    background-color: var(--background);
-  }
-  50% {
-    opacity: 1;
-    background-color: var(--background);
-  }
-  to {
-    background-color: transparent;
-  }
-}
-
-@keyframes rolodex-enter-front {
-  from {
-    transform: rotateY(var(--rolodex-angle));
-    opacity: 0;
-    background-color: var(--background);
-  }
-  50% {
-    opacity: 1;
-    background-color: var(--background);
-  }
-  to {
-    background-color: transparent;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  html[data-rolodex] {
-    --rolodex-angle: 75deg;
+  html[data-flight] main {
+    view-transition-name: flight-card;
   }
 
-  html[data-rolodex] main {
-    view-transition-name: rolodex-card;
-  }
-
-  html[data-rolodex] [data-astro-transition-persist="site-header"] > header {
+  html[data-flight] [data-astro-transition-persist="site-header"] > header {
     view-transition-name: site-header;
   }
 
-  html[data-rolodex] body > footer {
+  html[data-flight] body > footer {
     view-transition-name: site-footer;
   }
 
-  html[data-rolodex] [data-astro-transition-persist="site-sphere"] > [data-grid] {
+  html[data-flight] [data-astro-transition-persist="site-sphere"] > [data-grid] {
     view-transition-name: site-sphere;
   }
 
-  html[data-rolodex] [data-astro-transition-persist="site-scrollbar"] > [data-page-scrollbar] {
+  html[data-flight] [data-astro-transition-persist="site-scrollbar"] > [data-page-scrollbar] {
     view-transition-name: site-scrollbar;
   }
 
-  html[data-rolodex]::view-transition-group(*) {
+  html[data-flight]::view-transition-group(*),
+  html[data-flight]::view-transition-old(*),
+  html[data-flight]::view-transition-new(*) {
     animation: none;
+    mix-blend-mode: normal;
   }
 
-  html[data-rolodex]::view-transition-group(site-header),
-  html[data-rolodex]::view-transition-group(site-footer),
-  html[data-rolodex]::view-transition-group(site-scrollbar) {
+  html[data-flight]::view-transition-group(flight-card) {
+    z-index: 1;
+  }
+
+  html[data-flight]::view-transition-group(site-header),
+  html[data-flight]::view-transition-group(site-footer),
+  html[data-flight]::view-transition-group(site-scrollbar) {
     z-index: 2;
   }
 
-  html[data-rolodex]::view-transition-group(rolodex-card) {
-    z-index: 1;
-  }
-
-  html[data-rolodex]::view-transition-old(root),
-  html[data-rolodex]::view-transition-new(root),
-  html[data-rolodex]::view-transition-old(site-sphere),
-  html[data-rolodex]::view-transition-new(site-sphere),
-  html[data-rolodex]::view-transition-old(site-header),
-  html[data-rolodex]::view-transition-new(site-header),
-  html[data-rolodex]::view-transition-old(site-footer),
-  html[data-rolodex]::view-transition-new(site-footer),
-  html[data-rolodex]::view-transition-old(site-scrollbar),
-  html[data-rolodex]::view-transition-new(site-scrollbar) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-
-  html[data-rolodex]::view-transition-old(root),
-  html[data-rolodex]::view-transition-old(site-sphere),
-  html[data-rolodex]::view-transition-old(site-header),
-  html[data-rolodex]::view-transition-old(site-footer),
-  html[data-rolodex]::view-transition-old(site-scrollbar) {
+  html[data-flight]::view-transition-old(root),
+  html[data-flight]::view-transition-old(site-sphere),
+  html[data-flight]::view-transition-old(site-header),
+  html[data-flight]::view-transition-old(site-footer),
+  html[data-flight]::view-transition-old(site-scrollbar),
+  html[data-flight]::view-transition-new(flight-card) {
     opacity: 0;
   }
 
-  html[data-rolodex]::view-transition-image-pair(rolodex-card) {
-    perspective: 250vw;
-    perspective-origin: 50% calc(50vh - var(--rolodex-new-top, 0px));
+  html[data-flight]::view-transition-old(flight-card) {
+    top: calc(var(--flight-old-top, 0px) - var(--flight-new-top, 0px));
+    transform-origin: 50% calc(50vh - var(--flight-old-top, 0px));
   }
 
-  html[data-rolodex]::view-transition-old(rolodex-card),
-  html[data-rolodex]::view-transition-new(rolodex-card) {
-    mix-blend-mode: normal;
-    backface-visibility: hidden;
-    animation-duration: 450ms;
-    animation-timing-function: var(--ease-in-out-cubic);
-    animation-fill-mode: both;
-  }
-
-  html[data-rolodex]::view-transition-old(rolodex-card) {
-    top: calc(var(--rolodex-old-top, 0px) - var(--rolodex-new-top, 0px));
-    transform-origin: 100% calc(50vh - var(--rolodex-old-top, 0px));
-  }
-
-  html[data-rolodex]::view-transition-new(rolodex-card) {
-    transform-origin: 100% calc(50vh - var(--rolodex-new-top, 0px));
-  }
-
-  html[data-rolodex="forward"]::view-transition-old(rolodex-card) {
-    animation-name: rolodex-leave-back;
-  }
-
-  html[data-rolodex="forward"]::view-transition-new(rolodex-card) {
-    animation-name: rolodex-enter-front;
-  }
-
-  html[data-rolodex="back"]::view-transition-old(rolodex-card) {
-    z-index: 1;
-    animation-name: rolodex-leave-front;
-  }
-
-  html[data-rolodex="back"]::view-transition-new(rolodex-card) {
-    animation-name: rolodex-enter-back;
+  html[data-flight]::view-transition-new(flight-card) {
+    transform-origin: 50% calc(50vh - var(--flight-new-top, 0px));
   }
 }
 

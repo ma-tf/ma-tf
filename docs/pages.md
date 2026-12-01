@@ -36,8 +36,8 @@ border instead of the fixed desktop bar.
 At `md` and up with a fine pointer, `<html>` takes `scrollbar-hidden` and
 `PageScrollbar` draws an overlay rail at the right edge: a 1px hairline with a
 steel plate thumb. The native bar takes layout width, so a scrolling page was
-narrower than one that does not scroll and the rolodex turn swung mismatched
-cards; the rail takes none. The rail is
+narrower than one that does not scroll and centred content shifted between
+them; the rail takes none. The rail is
 `ScrollbarRail` (`src/components/scrollbar-rail.tsx`) and its runtime is
 `bindScrollbar` (`src/lib/page-scrollbar.ts`). The root rail is persisted,
 `aria-hidden`, clear of the header and footer, and shows only when the page
@@ -57,6 +57,13 @@ content: the title's `TitleStop`, content link hovers and emphasised words.
 The vignettes description reuses the rail with `tone="video"`. The `<p>` takes
 `page-scrollbar-scroller` and a shared ancestor takes `page-scrollbar-scope`,
 which points the thumb at that scroller's timeline.
+
+## Sections
+
+`sectionPaths` (`src/lib/site-nav.ts`) lists the six sections in homepage order,
+and that order places each section sphere for the sphere flight. A new section
+joins the list and the homepage titles. An opaque full-page background hides the
+sphere backdrop at rest, as on `/blog` and `/music`.
 
 ## Blog post content
 

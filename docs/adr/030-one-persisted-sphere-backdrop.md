@@ -3,8 +3,8 @@
 ## Context
 
 The rotating wireframe sphere was drawn only on the homepage, inside
-`HomeGrid`. The aim is to show it on every page. With the rolodex turn
-([ADR 028](028-rolodex-page-turn.md)), two readings were prototyped in separate
+`HomeGrid`. The aim is to show it on every page. With the rolodex turn of the
+time (since replaced by the sphere flight), two readings were prototyped in separate
 worktrees:
 
 - **A sphere per page.** `SphereBackdrop` renders inside `<main>`, sticky to the
@@ -26,35 +26,39 @@ camera sway carry on across the teardown and restart at each navigation instead
 of snapping back to the start pose. Reduced motion still draws the static start
 pose.
 
-During a rolodex turn the sphere's `[data-grid]` layer is named `site-sphere`
-and drawn live, without animation, below the card. The cards' `--background`
-fill ramps from transparent to opaque at the halfway point and back, so each card
-matches its settled page at either end and the two read as solid mid-turn. The
-sphere is named only for the rolodex: in the ordinary crossfade `<main>` has no
+During a sphere flight ([motion-transitions](../motion-transitions.md)) the
+backdrop's
+`[data-grid]` layer is named `site-sphere` and drawn live, without animation,
+below the card, and the sphere driver draws two spheres in it: the current
+page's and the destination's. At rest it draws only the current page's. The
+cards are not filled, so the spheres show between the content. The
+sphere is named only for the flight: in the ordinary crossfade `<main>` has no
 name, so a named sphere would draw above the content.
 
-`grid-spotlight.ts` still reads the pointer on the homepage only and writes the
-spotlight onto the shared layer, turning it off when the page is left.
+`grid-spotlight.ts` reads a fine pointer on every page, listening on `<html>`,
+and writes the spotlight onto the shared layer, so it lights whichever spheres
+are drawn; reduced motion turns it off. It turns off when the page is left. The homepage's `data-home-shell` hook
+no longer feeds the spotlight, only the wires.
 
 ## Consequences
 
 ### Positive
 
-- The sphere reads as the space every page sits in, and the turn shows it
-  between the cards.
+- The sphere reads as the space every page sits in, and the flight moves
+  through it.
 - One SVG pair on every page instead of one per page, and no restart at each
   navigation.
 
 ### Negative
 
-- A page with an opaque full-page background hides the sphere: `/blog` (its
-  parallax backgrounds and tint) and `/music` show it only during a turn. Each
-  such page decides whether to make its background transparent.
+- A page with an opaque full-page background hides the sphere at rest:
+  `/blog` (its parallax backgrounds and tint) and `/music`. Each such page
+  decides whether to make its background transparent.
 - The backdrop is now persisted state, like the header: a change to it must
   survive navigations and must not assume a fresh document.
 - Moving to a sphere per page later means moving the component back inside
-  `<main>`, dropping the persist and the `site-sphere` name, and restoring an
-  opaque card fill.
+  `<main>` and dropping the persist and the `site-sphere` name; each sphere
+  would then fly as part of its card's snapshot instead of being re-projected.
 
 ## Applied To
 

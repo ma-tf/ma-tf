@@ -38,11 +38,16 @@ A line of text cropped so only its top or bottom quarter shows, drifting across 
 homepage background.
 _Avoid_: glyph, marquee, ticker
 
-**Rolodex turn**:
-The page transition in which the current card swings about a vertical axle on
-the right edge of the screen while the next card swings in about the same axle, used only when
-a homepage title opens its page or a navigation returns to the homepage.
-_Avoid_: flip, slide, page curl
+**Section sphere**:
+The wireframe sphere a section's pages sit in, one of six on a circle ahead of the
+homepage's sphere; all look alike, and the section's content tells them apart.
+_Avoid_: section globe, orb, planet
+
+**Sphere flight**:
+The page transition that flies out of the homepage's sphere into a section sphere
+when a homepage title opens its section, and back into the homepage's sphere
+whenever a navigation returns home.
+_Avoid_: zoom, warp, page turn
 
 **Page scrollbar**:
 The overlay rail and steel plate thumb drawn at the right edge on desktop in

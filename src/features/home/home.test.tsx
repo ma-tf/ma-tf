@@ -53,9 +53,9 @@ describe("HomePage decorators", () => {
     const base =
       html.match(/<svg[^>]*data-sphere-grid[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg>/)?.[0] ?? "";
 
-    expect(base.match(/<path /g)).toHaveLength(280);
+    expect(base.match(/<path /g)).toHaveLength(560);
     expect(base).not.toContain(" d=");
-    expect(html.match(/<use /g)).toHaveLength(280);
+    expect(html.match(/<use /g)).toHaveLength(560);
   });
 
   it("names the site in a visually hidden level-one heading", () => {

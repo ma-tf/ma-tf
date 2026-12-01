@@ -59,7 +59,7 @@ const WIRE_SHAPES: [WireShape, WireShape] = [
 
 const SVG_SELECTOR = "svg[data-home-wires]";
 const FRONT_SVG_SELECTOR = "svg[data-home-wires-front]";
-const SHELL_SELECTOR = "[data-grid-spotlight]";
+const SHELL_SELECTOR = "[data-home-shell]";
 const NAV_SELECTOR = 'nav[aria-label="Sections"]';
 const MARKER_SELECTOR = "span[data-wire-landing]";
 const REVEAL_SELECTOR = "[data-prev-reveal]";

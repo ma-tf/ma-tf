@@ -1,9 +1,12 @@
-type Vec3 = readonly [number, number, number];
+export type Vec3 = readonly [number, number, number];
 
-const VIEW = 500;
-const FOCAL = 400;
-export const CAM_Y = -0.1;
+export const VIEWBOX_SIZE = 1000;
+const VIEW = VIEWBOX_SIZE / 2;
+export const FOCAL = 400;
+export const SPHERE_RADIUS = 1;
+const CAM_Y = -0.1;
 const CAM_Z = -0.62;
+export const REST_CAMERA: Vec3 = [0, CAM_Y, CAM_Z];
 const NEAR = 0.08;
 const CLAMP_MIN = -800;
 const CLAMP_MAX = 1800;
@@ -57,10 +60,9 @@ function yawPoint([x, y, z]: Vec3, theta: number): Vec3 {
 
 export function projectPoint(
   [x, y, z]: Vec3,
-  camX = 0,
-  camY = CAM_Y,
+  [camX, camY, camZ]: Vec3 = REST_CAMERA,
 ): readonly [number, number] | null {
-  const depth = z - CAM_Z;
+  const depth = z - camZ;
   if (depth < NEAR) return null;
   return [
     quantize(clamp(VIEW + (FOCAL * (x - camX)) / depth)),
@@ -68,10 +70,11 @@ export function projectPoint(
   ];
 }
 
-export function swayCamera(elapsedMs: number): readonly [number, number] {
+export function swayCamera(elapsedMs: number): Vec3 {
   return [
     SWAY_X_AMP * Math.sin((elapsedMs / SWAY_X_PERIOD_MS) * TAU),
     CAM_Y + SWAY_Y_AMP * Math.sin((elapsedMs / SWAY_Y_PERIOD_MS) * TAU),
+    CAM_Z,
   ];
 }
 
@@ -80,9 +83,9 @@ function meridianCircle(azimuth: number): Vec3[] {
   for (let a = 0; a <= FULL_CIRCLE_DEGREES; a += SAMPLE_STEP_DEGREES) {
     const rad = a * DEG_TO_RAD;
     points.push([
-      Math.sin(rad) * Math.cos(azimuth),
-      Math.cos(rad),
-      Math.sin(rad) * Math.sin(azimuth),
+      SPHERE_RADIUS * Math.sin(rad) * Math.cos(azimuth),
+      SPHERE_RADIUS * Math.cos(rad),
+      SPHERE_RADIUS * Math.sin(rad) * Math.sin(azimuth),
     ]);
   }
   return points;
@@ -90,8 +93,8 @@ function meridianCircle(azimuth: number): Vec3[] {
 
 function parallelCircle(lat: number): Vec3[] {
   const rad = lat * DEG_TO_RAD;
-  const r = Math.cos(rad);
-  const h = Math.sin(rad);
+  const r = SPHERE_RADIUS * Math.cos(rad);
+  const h = SPHERE_RADIUS * Math.sin(rad);
   const points: Vec3[] = [];
   for (let t = 0; t <= FULL_CIRCLE_DEGREES; t += SAMPLE_STEP_DEGREES) {
     const angle = t * DEG_TO_RAD;
@@ -125,12 +128,12 @@ const STROKES: Vec3[][] = (() => {
   return strokes;
 })();
 
-export function sphereStrokes(theta: number, camX = 0, camY = CAM_Y): string[] {
+export function sphereStrokes(theta: number, camera: Vec3 = REST_CAMERA): string[] {
   return STROKES.map((stroke) => {
     const runs: string[] = [];
     let current: string[] = [];
     for (const point of stroke) {
-      const projected = projectPoint(orientPoint(point, theta), camX, camY);
+      const projected = projectPoint(orientPoint(point, theta), camera);
       if (projected === null) {
         if (current.length > 1) runs.push(`M ${current.join(" L ")}`);
         current = [];

@@ -1,4 +1,5 @@
 import {
+  REST_CAMERA,
   SPHERE_START_ANGLE,
   orientPoint,
   projectPoint,
@@ -40,7 +41,18 @@ describe("sphere geometry", () => {
     const [x1, y1] = swayCamera(20_000);
     expect(x0).not.toBe(x1);
     expect(y0).not.toBe(y1);
-    expect(sphereStrokes(0, x1, y1)).not.toEqual(sphereStrokes(0, x0, y0));
+    expect(sphereStrokes(0, swayCamera(20_000))).not.toEqual(sphereStrokes(0, swayCamera(0)));
+  });
+
+  it("keeps the sway camera at the rest depth", () => {
+    expect(swayCamera(20_000)[2]).toBe(REST_CAMERA[2]);
+  });
+
+  it("draws a nearer sphere larger as the camera moves towards it", () => {
+    const [x, y, z] = REST_CAMERA;
+    const near = projectPoint([1, 0, 0], [x, y, z + 0.3]);
+    const rest = projectPoint([1, 0, 0]);
+    expect(near?.[0]).toBeGreaterThan(rest?.[0] ?? Infinity);
   });
 
   it("pins the poles while meridians sweep in axial mode", () => {

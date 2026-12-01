@@ -2,16 +2,19 @@ import { previews } from "@lib/feature-flags";
 
 type SiteNavLink = { label: string; href: string };
 
-const explorePages = [
-  { label: "Blog", href: "/blog", enabled: true },
-  { label: "Photography", href: "/photography", enabled: true },
-  { label: "Vignettes", href: "/vignettes", enabled: true },
-  { label: "Graphics", href: "/graphics", enabled: previews.graphics },
-  { label: "Music", href: "/music", enabled: true },
+const sections = [
+  { label: "Blog", href: "/blog", explore: true },
+  { label: "Projects", href: "/projects", explore: false },
+  { label: "Photography", href: "/photography", explore: true },
+  { label: "Vignettes", href: "/vignettes", explore: true },
+  { label: "Graphics", href: "/graphics", explore: previews.graphics },
+  { label: "Music", href: "/music", explore: true },
 ];
 
-export const exploreLinks: SiteNavLink[] = explorePages
-  .filter((page) => page.enabled)
+export const sectionPaths: readonly string[] = sections.map(({ href }) => href);
+
+export const exploreLinks: SiteNavLink[] = sections
+  .filter((section) => section.explore)
   .map(({ label, href }) => ({ label, href }));
 
 export const siteNavLinks: SiteNavLink[] = [

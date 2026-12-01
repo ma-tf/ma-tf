@@ -1,14 +1,13 @@
 const FINE_QUERY = "(pointer: fine)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const SELECTOR = "[data-grid-spotlight]";
 const LAYER_SELECTOR = "[data-grid]";
 
 export function startGridSpotlight() {
-  const container = document.querySelector<HTMLElement>(SELECTOR);
-  if (!container) return;
+  const layer = document.querySelector<HTMLElement>(LAYER_SELECTOR);
+  if (!layer) return;
   if (!window.matchMedia(FINE_QUERY).matches) return;
   if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
-  const layer = document.querySelector<HTMLElement>(LAYER_SELECTOR) ?? container;
+  const page = document.documentElement;
 
   let raf = 0;
 
@@ -37,12 +36,12 @@ export function startGridSpotlight() {
     raf = requestAnimationFrame(hide);
   };
 
-  container.addEventListener("mousemove", onMove, { passive: true });
-  container.addEventListener("mouseleave", onLeave, { passive: true });
+  page.addEventListener("mousemove", onMove, { passive: true });
+  page.addEventListener("mouseleave", onLeave, { passive: true });
   return () => {
     if (raf) cancelAnimationFrame(raf);
     layer.style.setProperty("--grid-o", "0");
-    container.removeEventListener("mousemove", onMove);
-    container.removeEventListener("mouseleave", onLeave);
+    page.removeEventListener("mousemove", onMove);
+    page.removeEventListener("mouseleave", onLeave);
   };
 }

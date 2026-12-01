@@ -1,13 +1,16 @@
 import type { ComponentProps } from "react";
 
-import { SPHERE_START_ANGLE, sphereStrokes } from "@features/home/runtime/sphere-geometry";
+import {
+  SPHERE_START_ANGLE,
+  VIEWBOX_SIZE,
+  sphereStrokes,
+} from "@features/home/runtime/sphere-geometry";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const SPHERE_STROKE_ID_PREFIX = "sphere-stroke";
+const SPHERE_ARRIVING_ID_PREFIX = "sphere-arriving-stroke";
 
 const SPHERE_PATHS = sphereStrokes(SPHERE_START_ANGLE);
-
-const sphereStrokeId = (index: number) => `${SPHERE_STROKE_ID_PREFIX}-${index}`;
 
 const sphereVariants = cva("block h-full w-full fill-none sphere-vector", {
   variants: {
@@ -21,22 +24,31 @@ const sphereVariants = cva("block h-full w-full fill-none sphere-vector", {
   },
 });
 
+function SphereStrokes({ spotlight, prefix }: { spotlight: boolean; prefix: string }) {
+  return SPHERE_PATHS.map((_, i) =>
+    spotlight ? <use key={i} href={`#${prefix}-${i}`} /> : <path key={i} id={`${prefix}-${i}`} />,
+  );
+}
+
 function Sphere({
   variant,
   ...props
 }: ComponentProps<"svg"> & VariantProps<typeof sphereVariants>) {
   return (
     <svg
-      viewBox="0 0 1000 1000"
+      viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
       preserveAspectRatio="xMidYMid slice"
       focusable="false"
       data-sphere-grid
       className={sphereVariants({ variant })}
       {...props}
     >
-      {variant === "spotlight"
-        ? SPHERE_PATHS.map((_, i) => <use key={i} href={`#${sphereStrokeId(i)}`} />)
-        : SPHERE_PATHS.map((_, i) => <path key={i} id={sphereStrokeId(i)} />)}
+      <g data-sphere-leaving>
+        <SphereStrokes spotlight={variant === "spotlight"} prefix={SPHERE_STROKE_ID_PREFIX} />
+      </g>
+      <g data-sphere-arriving>
+        <SphereStrokes spotlight={variant === "spotlight"} prefix={SPHERE_ARRIVING_ID_PREFIX} />
+      </g>
     </svg>
   );
 }

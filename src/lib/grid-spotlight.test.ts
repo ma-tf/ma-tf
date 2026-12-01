@@ -33,17 +33,18 @@ let cancelled: number[];
 
 function stubPage({
   container,
-  layer = null,
+  layer = container,
   fine = true,
   reduced = false,
 }: {
-  container: FakeElement | null;
+  container: FakeElement;
   layer?: FakeElement | null;
   fine?: boolean;
   reduced?: boolean;
 }) {
   vi.stubGlobal("document", {
-    querySelector: (selector: string) => (selector === "[data-grid-spotlight]" ? container : layer),
+    documentElement: container,
+    querySelector: () => layer,
   });
   vi.stubGlobal("window", {
     matchMedia: (query: string) => ({
@@ -75,9 +76,11 @@ afterEach(() => {
 });
 
 describe("startGridSpotlight", () => {
-  it("does nothing without a spotlight container", () => {
-    stubPage({ container: null });
+  it("does nothing without a sphere layer", () => {
+    const container = fakeElement();
+    stubPage({ container, layer: null });
     expect(startGridSpotlight()).toBeUndefined();
+    expect(container.listening("mousemove")).toBe(false);
   });
 
   it("stands down for coarse pointers", () => {
@@ -106,17 +109,6 @@ describe("startGridSpotlight", () => {
     expect(layer.style.get("--grid-x")).toBe("100px");
     expect(layer.style.get("--grid-y")).toBe("50px");
     expect(layer.style.get("--grid-o")).toBe("1");
-  });
-
-  it("falls back to the container when there is no grid layer", () => {
-    const container = fakeElement();
-    stubPage({ container });
-    startGridSpotlight();
-
-    container.fire("mousemove", { clientX: 10, clientY: 20 });
-    flush();
-
-    expect(container.style.get("--grid-x")).toBe("0px");
   });
 
   it("cancels a pending frame when the pointer moves again", () => {
@@ -154,11 +146,13 @@ describe("startGridSpotlight", () => {
     expect(cancelled).toEqual([1]);
   });
 
-  it("cleans up listeners, pending frames and the spotlight", () => {
+  it("turns the spotlight off and removes listeners and pending frames when the page is left", () => {
     const container = fakeElement();
     stubPage({ container });
     const stop = startGridSpotlight();
 
+    container.fire("mousemove", { clientX: 0, clientY: 0 });
+    flush();
     container.fire("mousemove", { clientX: 0, clientY: 0 });
     stop?.();
 
@@ -166,6 +160,25 @@ describe("startGridSpotlight", () => {
     expect(container.style.get("--grid-o")).toBe("0");
     expect(container.listening("mousemove")).toBe(false);
     expect(container.listening("mouseleave")).toBe(false);
+  });
+
+  it("lights the spotlight again on the next pointer move after a page change", () => {
+    const container = fakeElement();
+    stubPage({ container });
+    const leave = startGridSpotlight();
+    container.fire("mousemove", { clientX: 0, clientY: 0 });
+    flush();
+    leave?.();
+
+    startGridSpotlight();
+
+    expect(container.style.get("--grid-o")).toBe("0");
+
+    container.fire("mousemove", { clientX: 30, clientY: 40 });
+    flush();
+
+    expect(container.style.get("--grid-o")).toBe("1");
+    expect(container.style.get("--grid-x")).toBe("20px");
   });
 
   it("cleans up without a pending frame", () => {

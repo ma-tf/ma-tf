@@ -27,10 +27,12 @@ different interfaces, and the longer values made the site feel sluggish.
   glass that sweeps in 150ms reads as a glitch, not a gesture. Each icon's
   duration is declared in its own file or keyframe and may be retuned, but the
   budget does not cap it.
-- Also exempt: the rolodex turn between the homepage and its sections, 450ms
-  on `--ease-in-out-cubic`, because a card swinging through 75° in 150ms reads
-  as a jump cut ([ADR 028](028-rolodex-page-turn.md)). Every other navigation
-  keeps the 150ms root crossfade.
+- Also exempt: the sphere flight between the homepage and its sections, 900ms
+  eased in and out on a cubic curve, because a flight out of one sphere and into
+  another in 150ms reads as a jump cut
+  ([motion-transitions](../motion-transitions.md)). It replaced the 450ms
+  rolodex turn. Every
+  other navigation keeps the 150ms root crossfade.
 
 ## Consequences
 
@@ -50,7 +52,8 @@ different interfaces, and the longer values made the site feel sluggish.
 
 ## Applied To
 
-- `src/styles/global.css` (including the rolodex turn, ADR 028)
+- `src/styles/global.css`
+- `src/features/home/runtime/flight-path.ts` (the sphere flight)
 - `src/features/blog/blog.tsx`
 - `src/components/ui/accordion.tsx`
 - `src/features/vignettes/vignette-thumbnail.tsx`
