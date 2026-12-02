@@ -118,15 +118,27 @@ function contentType(path: string): string {
 }
 
 function isUnsafeRelative(relative: string): boolean {
-  return relative === "" || relative.startsWith("..") || relative.includes(`..${sep}`);
+  return relative.startsWith("..") || relative.includes(`..${sep}`);
+}
+
+export function staticCandidates(pathname: string): string[] {
+  const relative = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, "");
+  if (relative === "" || relative === ".") return ["index.html"];
+  if (isUnsafeRelative(relative)) return [];
+  return [relative, `${relative}.html`];
+}
+
+async function findStatic(pathname: string): Promise<string | null> {
+  for (const candidate of staticCandidates(pathname)) {
+    const file = join(distDir, candidate);
+    if (file.startsWith(distDir) && (await isFile(file))) return file;
+  }
+  return null;
 }
 
 async function serveStatic(pathname: string, res: ServerResponse): Promise<boolean> {
-  const relative = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, "");
-  if (isUnsafeRelative(relative)) return false;
-  const file = join(distDir, relative);
-  if (!file.startsWith(distDir)) return false;
-  if (!(await isFile(file))) return false;
+  const file = await findStatic(pathname);
+  if (file === null) return false;
   const body = await readFile(file);
   res.writeHead(200, { "content-type": contentType(file), "content-length": body.length });
   res.end(body);
