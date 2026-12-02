@@ -57,6 +57,8 @@ sphere driver reads `flightFrame()` and redraws both every frame. The header
 are named too, shown at once and drawn above the card, so the chrome stays
 still. `--flight-old-top` and `--flight-new-top` keep each card's vertical
 placement and centre the scaling on the viewport whatever the scroll position.
+They also place the `clip-path` that crops each card to the viewport, so a tall
+page flies as one screen rather than its full height.
 The duration is an [ADR 011](adr/011-motion-timing-budget.md) exemption.
 
 ## Gates
