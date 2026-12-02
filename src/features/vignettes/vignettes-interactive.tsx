@@ -4,18 +4,18 @@ import { NavButton } from "@components/nav-button";
 import { ScrollbarRail } from "@components/scrollbar-rail";
 import { Spinner } from "@components/ui/spinner";
 import { VideoPlayer } from "@features/vignettes/mux-player";
-import { thumbnailUrl, VignetteThumbnail } from "@features/vignettes/vignette-thumbnail";
+import { VignetteThumbnail, vignetteImageUrl } from "@features/vignettes/vignette-thumbnail";
 import { VignetteThumbnailProvider } from "@features/vignettes/vignette-thumbnail-context";
 import { VIGNETTE_NAVIGATION_LINKS } from "@features/vignettes/vignettes-menu";
 import { bindScrollbar } from "@lib/page-scrollbar";
 import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
-function VignetteBackground({ playbackId }: { playbackId: string }) {
+function VignetteBackground({ slug }: { slug: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-vignettes-video">
       <img
-        src={thumbnailUrl(playbackId, 1920, 1080)}
+        src={vignetteImageUrl(slug, "backdrop")}
         alt=""
         aria-hidden="true"
         className="size-full object-cover opacity-10 grayscale"
@@ -24,7 +24,7 @@ function VignetteBackground({ playbackId }: { playbackId: string }) {
   );
 }
 
-function VignetteVideo({ playbackId }: { playbackId: string }) {
+function VignetteVideo({ playbackId, slug }: { playbackId: string; slug: string }) {
   const [loading, setLoading] = useState(true);
 
   return (
@@ -32,6 +32,7 @@ function VignetteVideo({ playbackId }: { playbackId: string }) {
       <VideoPlayer
         className="w-full"
         playbackId={playbackId}
+        poster={vignetteImageUrl(slug, "poster")}
         onLoadStart={() => setLoading(true)}
         onCanPlay={() => setLoading(false)}
       />
@@ -114,10 +115,10 @@ export function VignettesInteractive({
         data-parallax-y={20}
         className="relative left-1/2 ml-(--page-scrollbar-half-gutter) w-screen -translate-x-1/2 border-y border-vignettes-video-ink"
       >
-        <VignetteBackground playbackId={activeVignette.playbackId} />
+        <VignetteBackground slug={activeVignette.slug} />
         <div className="relative z-10 mx-auto w-full max-w-6xl px-8">
           <div className="flex w-full flex-col md:aspect-2/1 md:flex-row">
-            <VignetteVideo playbackId={activeVignette.playbackId} />
+            <VignetteVideo playbackId={activeVignette.playbackId} slug={activeVignette.slug} />
             <VignetteDescription description={activeVignette.description} />
           </div>
         </div>

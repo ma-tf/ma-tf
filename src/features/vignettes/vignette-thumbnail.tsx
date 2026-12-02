@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { useVignetteThumbnail } from "@features/vignettes/vignette-thumbnail-context";
+import { CDN_BASE } from "@lib/cdn";
 import { CaretRightIcon, PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -10,8 +11,8 @@ const VIGNETTE_DESKTOP_OFFSET_CLASSES = [
   "md:translate-x-8",
 ];
 
-export function thumbnailUrl(playbackId: string, width: number, height: number) {
-  return `https://image.mux.com/${playbackId}/thumbnail.jpg?time=0&width=${width}&height=${height}&fit_mode=crop`;
+export function vignetteImageUrl(slug: string, kind: "backdrop" | "poster" | "thumb") {
+  return `${CDN_BASE}/vignettes/${slug}-${kind}.avif`;
 }
 
 function VignetteThumbnailButton({ children, className, ...props }: ComponentProps<"a">) {
@@ -130,7 +131,7 @@ export function VignetteThumbnail() {
       <VignetteThumbnailMedia>
         <span className="block overflow-hidden cut-corner">
           <img
-            src={thumbnailUrl(vignette.playbackId, 128, 96)}
+            src={vignetteImageUrl(vignette.slug, "thumb")}
             alt={`Vignette ${vignette.order}`}
             loading="lazy"
             className="block aspect-5/3 w-24 object-cover transition-transform duration-150 group-hover:scale-110 md:w-12"
