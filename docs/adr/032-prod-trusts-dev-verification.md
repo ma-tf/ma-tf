@@ -13,10 +13,10 @@ about two minutes and Prod about two and a quarter.
 ## Decision
 
 The production workflow no longer runs the static checks or the test suite.
-It builds, then waits up to ten minutes for a successful dev workflow run on the
-same SHA, and deploys only once one exists. A failed or cancelled dev run, or
-none at all, fails the release before `netlify deploy`. Building and waiting
-overlap, so a tag pushed straight after `master` does not wait twice.
+It builds and deploys without looking for a dev run on the same SHA; confirming
+that Dev passed before tagging is up to whoever tags. Prod first waited for a
+passing dev run, but on 2 December 2026 GitHub's run search by commit kept
+returning nothing for a commit Dev had passed twice, so the step was removed.
 
 The dev workflow runs its checks and its build as parallel jobs. It deploys
 nothing, so [ADR 007](007-ssr-function-build-output-must-not-be-dereferenced.md)
@@ -40,14 +40,12 @@ reuses the PDF Dev printed for the same commit.
 - Prod skips the checks, the browser install and the CV render, roughly a
   minute per release.
 - Dev finishes when the slower of its two jobs does.
-- A tag on a commit that never passed Dev cannot reach production.
+- A fault in GitHub's run search cannot hold up a release.
 
 ### Negative
 
-- Prod depends on the GitHub API and the `actions: read` permission to find
-  the dev run.
-- Dev cancels superseded runs, so tagging a commit after `master` has moved on
-  fails the release. Re-run Dev for that commit, or tag the newer one.
+- A tag on a commit that failed Dev, or never ran it, reaches production if it
+  builds.
 - The cache key is deliberately broad: any change under `src/` re-renders the
   PDF. A narrower key would risk shipping a stale CV.
 - The CV PDF in CI follows the runner image's Chrome version rather than the
