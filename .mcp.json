@@ -21,7 +21,7 @@
     },
     "chrome-devtools": {
       "command": "vpx",
-      "args": ["chrome-devtools-mcp@latest"]
+      "args": ["chrome-devtools-mcp@latest", "--executablePath=${CHROME_PATH:-/usr/bin/chromium}"]
     },
     "cloudflare-docs": {
       "type": "http",

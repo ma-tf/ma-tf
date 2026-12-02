@@ -1,0 +1,6 @@
+[tools]
+betterleaks = "latest"
+doppler = "latest"
+git-lfs = "latest"
+"npm:vite-plus" = "latest"
+pnpm = "latest"

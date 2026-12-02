@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "cloudflare@claude-plugins-official": true
+  },
+  "disabledMcpjsonServers": ["github"]
+}
