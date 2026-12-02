@@ -10,6 +10,7 @@ import {
 } from "@features/home/runtime/flight-path";
 import { AFTER_SWAP_EVENT, BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
 import { visitPath } from "@lib/root-state";
+import { playSfx, wakeSfx } from "@lib/sfx";
 import { sectionPaths } from "@lib/site-nav";
 
 type RouteRequest = {
@@ -120,7 +121,9 @@ export function startFlight(root: Document = document) {
     if (typeof root.startViewTransition !== "function") return;
     const reducedMotion = root.defaultView?.matchMedia(REDUCED_MOTION_QUERY).matches ?? true;
     const route = flightRoute({ from, to, sourceElement, reducedMotion });
-    if (route) flight = { route, signal, oldTop: 0, cards: [] };
+    if (!route) return;
+    flight = { route, signal, oldTop: 0, cards: [] };
+    wakeSfx();
   });
 
   root.addEventListener(AFTER_PREPARATION_EVENT, () => {
@@ -140,7 +143,9 @@ export function startFlight(root: Document = document) {
       if (flight === current) land();
     };
     viewTransition.ready.then(() => {
-      if (flight === current) fly(current);
+      if (flight !== current) return;
+      fly(current);
+      playSfx("flight");
     }, settle);
     viewTransition.finished.then(settle, settle);
   });

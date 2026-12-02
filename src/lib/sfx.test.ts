@@ -8,8 +8,12 @@ let state: AudioContextState = "running";
 let now = 0;
 
 const played: unknown[] = [];
+const sampleRates: number[] = [];
 
 class FakeOfflineAudioContext {
+  constructor(_channels: number, _length: number, sampleRate: number) {
+    sampleRates.push(sampleRate);
+  }
   decodeAudioData(data: ArrayBuffer) {
     return Promise.resolve({ id: data.byteLength, duration: 1.7 } as unknown as AudioBuffer);
   }
@@ -93,6 +97,7 @@ beforeEach(() => {
   starts.mockClear();
   stops.mockClear();
   played.length = 0;
+  sampleRates.length = 0;
   resume.mockClear();
   state = "running";
   now = 0;
@@ -110,6 +115,7 @@ beforeEach(() => {
               "https://cdn.m4t.tf/misc/menu3up.ogg": 2,
               "https://cdn.m4t.tf/misc/menu3down.ogg": 3,
               "https://cdn.m4t.tf/misc/hover.ogg": 4,
+              "https://cdn.m4t.tf/misc/flight.ogg": 5,
             }[url] ?? 1,
           ),
         ),
@@ -166,6 +172,26 @@ describe("playSfx", () => {
 
     expect(resume).toHaveBeenCalledTimes(1);
     expect(starts).not.toHaveBeenCalled();
+  });
+
+  it("wakes a suspended context so a later sound plays", async () => {
+    state = "suspended";
+    const { playSfx, wakeSfx } = await setup("");
+
+    wakeSfx();
+
+    expect(resume).toHaveBeenCalledTimes(1);
+
+    state = "running";
+    playSfx("flight");
+
+    expect(played).toEqual([5]);
+  });
+
+  it("decodes only the flight sound at 48 kHz", async () => {
+    await setup("");
+
+    expect(sampleRates.toSorted((a, b) => a - b)).toEqual([16_000, 16_000, 16_000, 16_000, 48_000]);
   });
 
   it("lets the sound still playing ring on when the next one starts", async () => {

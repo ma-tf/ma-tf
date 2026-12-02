@@ -1,17 +1,19 @@
 import { CDN_BASE } from "@lib/cdn";
 
 type SfxToken = "hover" | "focus" | "click" | "leave";
-type SfxName = "default" | "up" | "down" | "hover";
+type SfxName = "default" | "up" | "down" | "hover" | "flight";
 
 const SOUND_URLS: Record<SfxName, string> = {
   default: "/menu2.ogg",
   up: `${CDN_BASE}/misc/menu3up.ogg`,
   down: `${CDN_BASE}/misc/menu3down.ogg`,
   hover: `${CDN_BASE}/misc/hover.ogg`,
+  flight: `${CDN_BASE}/misc/flight.ogg`,
 };
 
 const MIN_INTERVAL_MS = 80;
 const SAMPLE_RATE = 16_000;
+const FLIGHT_SAMPLE_RATE = 48_000;
 const VOLUME = 0.2;
 const MUTED_KEY = "sfx-muted";
 const FADE_S = 0.04;
@@ -31,7 +33,8 @@ async function loadSound(name: SfxName) {
   try {
     const response = await fetch(SOUND_URLS[name]);
     if (!response.ok) return;
-    const decoder = new window.OfflineAudioContext(1, 1, SAMPLE_RATE);
+    const sampleRate = name === "flight" ? FLIGHT_SAMPLE_RATE : SAMPLE_RATE;
+    const decoder = new window.OfflineAudioContext(1, 1, sampleRate);
     buffers.set(name, await decoder.decodeAudioData(await response.arrayBuffer()));
   } catch {
     return;
@@ -93,23 +96,34 @@ export function setSfxMuted(muted: boolean): void {
   }
 }
 
-export function playSfx(name: SfxName = "default", maxMs?: number) {
-  if (typeof window === "undefined" || typeof window.AudioContext !== "function") return;
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-  if (isSfxMuted()) return;
-
-  const now = performance.now();
-  if (now - (lastPlayed.get(name) ?? Number.NEGATIVE_INFINITY) < MIN_INTERVAL_MS) return;
+function wakeContext(): AudioContext | null {
+  if (typeof window === "undefined" || typeof window.AudioContext !== "function") return null;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+  if (isSfxMuted()) return null;
 
   try {
     context ??= new window.AudioContext();
-    if (context.state !== "running") {
-      void context.resume().catch(() => {});
-      return;
-    }
-    const buffer = buffers.get(name);
-    if (!buffer) return;
-    play(context, buffer, maxMs);
+    if (context.state !== "running") void context.resume().catch(() => {});
+    return context;
+  } catch {
+    return null;
+  }
+}
+
+export function wakeSfx() {
+  wakeContext();
+}
+
+export function playSfx(name: SfxName = "default", maxMs?: number) {
+  const now = performance.now();
+  if (now - (lastPlayed.get(name) ?? Number.NEGATIVE_INFINITY) < MIN_INTERVAL_MS) return;
+
+  const audio = wakeContext();
+  const buffer = buffers.get(name);
+  if (audio?.state !== "running" || !buffer) return;
+
+  try {
+    play(audio, buffer, maxMs);
     lastPlayed.set(name, now);
   } catch {
     return;

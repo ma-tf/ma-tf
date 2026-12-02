@@ -4,6 +4,10 @@ import { sectionCentre } from "@features/home/runtime/flight-path";
 import { sectionPaths } from "@lib/site-nav";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+const sfx = vi.hoisted(() => ({ playSfx: vi.fn(), wakeSfx: vi.fn() }));
+
+vi.mock("@lib/sfx", () => sfx);
+
 const SITE = "https://m4t.tf";
 const url = (path: string) => new URL(path, SITE);
 const ahead = sectionCentre();
@@ -137,6 +141,8 @@ describe("startFlight", () => {
 
   beforeEach(() => {
     reduced = false;
+    sfx.playSfx.mockClear();
+    sfx.wakeSfx.mockClear();
     cards = [];
     animate = vi.fn(() => {
       const card = { cancel: vi.fn(), currentTime: 0 };
@@ -184,6 +190,29 @@ describe("startFlight", () => {
     for (const card of cards) expect(card.cancel).toHaveBeenCalled();
   });
 
+  it("wakes the sound when a flight is planned and plays it once the cards fly", async () => {
+    for (const [from, to, source] of [
+      ["/", "/music", titleLink("/music")],
+      ["/music", "/", undefined],
+    ] as const) {
+      sfx.playSfx.mockClear();
+      sfx.wakeSfx.mockClear();
+      const transition = new FakeViewTransition();
+      const signal = prepare(from, to, source);
+
+      expect(sfx.wakeSfx).toHaveBeenCalledTimes(1);
+
+      swap(signal, transition);
+
+      expect(sfx.playSfx).not.toHaveBeenCalled();
+
+      transition.resolveReady();
+      await settle();
+
+      expect(sfx.playSfx.mock.calls).toEqual([["flight"]]);
+    }
+  });
+
   it("marks a flight back home on both documents", () => {
     const signal = prepare("/posts/hello", "/");
     expect(html().dataset.flight).toBe("back");
@@ -195,6 +224,7 @@ describe("startFlight", () => {
     const newDocument = swap(signal, new FakeViewTransition());
 
     expect(newDocument.documentElement.dataset.flight).toBeUndefined();
+    expect(sfx.wakeSfx).not.toHaveBeenCalled();
     expectLanded();
   });
 
@@ -217,6 +247,7 @@ describe("startFlight", () => {
     reduced = true;
     prepare("/", "/music", titleLink("/music"));
     expect(html().dataset.flight).toBeUndefined();
+    expect(sfx.wakeSfx).not.toHaveBeenCalled();
   });
 
   it("lands at once when the router simulates the transition, as on a swipe back", async () => {

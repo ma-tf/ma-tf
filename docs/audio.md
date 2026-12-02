@@ -1,6 +1,7 @@
 # Audio
 
-Sound effects are short, mono, 16 kHz Vorbis. Music is stereo 48 kHz Vorbis q4.
+Sound effects are short, mono, 16 kHz Vorbis; the [flight sound](audio-flight.md)
+is stereo. Music is stereo 48 kHz Vorbis q4.
 `header-audio` loops `music/bg_2.ogg` through Web Audio after a 48-sample raised-cosine
 fade on the decoded buffer, and starts `bg3.ogg` and `bg4.ogg` in turn every 15s
 on the audio clock, through the same gain. The one-shots are trimmed below −60 dB.
@@ -24,8 +25,6 @@ ffmpeg -y -i camera.wav -c:a libvorbis -compression_level 10 \
 | `-ac 1`                 | Mono                                                                                                       |
 | `-ar 16000`             | 16 kHz; ample for one-shot effects                                                                         |
 | `-vn`                   | Drop any video stream                                                                                      |
-
-Quote paths that contain spaces.
 
 ## Shipped profile
 
