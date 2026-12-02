@@ -8,7 +8,7 @@ export function Developers({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "grid min-h-dvh grid-rows-[150dvh_auto] content-start text-foreground md:min-h-dvh md:grid-cols-10 md:grid-rows-none md:content-between md:gap-y-8",
+        "grid min-h-svh grid-rows-[150svh_auto] content-start text-foreground md:min-h-svh md:grid-cols-10 md:grid-rows-none md:content-between md:gap-y-8",
         className,
       )}
       {...props}
@@ -20,7 +20,7 @@ export function DevelopersHeader({ className, ...props }: ComponentProps<"header
   return (
     <header
       className={cn(
-        "sticky top-0 col-start-1 row-start-1 flex h-dvh items-start justify-end px-6 pt-8 text-center md:static md:col-span-1 md:col-start-6 md:row-start-1 md:h-auto md:flex-col md:items-end md:justify-start md:px-0 md:pt-0 md:text-start md:vertical-text",
+        "sticky top-0 col-start-1 row-start-1 flex h-svh items-start justify-end px-6 pt-8 text-center md:static md:col-span-1 md:col-start-6 md:row-start-1 md:h-auto md:flex-col md:items-end md:justify-start md:px-0 md:pt-0 md:text-start md:vertical-text",
         className,
       )}
       {...props}
@@ -47,7 +47,7 @@ export function DevelopersIntro({ className, ...props }: ComponentProps<"p">) {
     <p
       data-parallax={60}
       className={cn(
-        "max-h-prose animate-fade-in text-right text-xs leading-relaxed animation-delay-2150",
+        "mt-6 max-h-prose animate-fade-in text-right text-xs leading-relaxed animation-delay-2150 md:mt-0",
         className,
       )}
       {...props}
