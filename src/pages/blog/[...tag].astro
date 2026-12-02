@@ -2,7 +2,6 @@
 import Layout from "@layouts/Layout.astro";
 import { TagContent } from "@features/tags/tag-content";
 import { getTagIndex } from "@features/tags/tag-data";
-import { CDN_BASE } from "@lib/cdn";
 
 export async function getStaticPaths() {
   const { tags } = await getTagIndex();
@@ -28,12 +27,7 @@ const selected = data.tags.find(({ tag }) => tag === Astro.params.tag) ?? null;
       : "Every topic covered by writing on the m4t.tf blog."
   }
 >
-  <div
-    class="absolute inset-0 -z-10 bg-emerald-50/40 dark:bg-emerald-950/40"
-    aria-hidden="true"
-  ></div>
   <TagContent
-    backgroundBaseUrl={CDN_BASE}
     tags={tags}
     selected={selected}
     postsByTag={postsByTag}

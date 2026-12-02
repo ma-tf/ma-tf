@@ -63,7 +63,7 @@ which points the thumb at that scroller's timeline.
 `sectionPaths` (`src/lib/site-nav.ts`) lists the six sections in homepage order,
 and that order places each section sphere for the sphere flight. A new section
 joins the list and the homepage titles. An opaque full-page background hides the
-sphere backdrop at rest, as on `/blog` and `/music`.
+sphere backdrop at rest, as on `/music`.
 
 ## Blog post content
 

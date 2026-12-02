@@ -1285,7 +1285,7 @@ html.dark pre[data-language] {
 
 @media (min-width: 48rem) {
   .orbit-stage {
-    --edge-padding: 96px;
+    --fixed-radius: 354px;
   }
 }
 

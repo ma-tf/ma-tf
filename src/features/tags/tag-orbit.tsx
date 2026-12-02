@@ -36,6 +36,7 @@ export function TagOrbit({ tags, selected }: TagOrbitProps) {
     >
       <Orbit
         data-parallax={60}
+        className="md:top-5 md:left-16"
         onSelect={openTag}
         onRotate={(rotation) => {
           rotationRef.current = rotation;

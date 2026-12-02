@@ -51,9 +51,8 @@ no longer feeds the spotlight, only the wires.
 
 ### Negative
 
-- A page with an opaque full-page background hides the sphere at rest:
-  `/blog` (its parallax backgrounds and tint) and `/music`. Each such page
-  decides whether to make its background transparent.
+- A page with an opaque full-page background hides the sphere at rest, as on
+  `/music`. Each such page decides whether to make its background transparent.
 - The backdrop is now persisted state, like the header: a change to it must
   survive navigations and must not assume a fresh document.
 - Moving to a sphere per page later means moving the component back inside

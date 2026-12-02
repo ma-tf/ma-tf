@@ -6,23 +6,16 @@ import { SelectedTagPanel } from "@features/tags/selected-tag-panel";
 import { TagOrbit } from "@features/tags/tag-orbit";
 
 type TagContentProps = {
-  backgroundBaseUrl: string;
   tags: Tag[];
   selected: Tag | null;
   postsByTag: Record<string, PlainPost[]>;
   allPosts: PlainPost[];
 };
 
-export function TagContent({
-  backgroundBaseUrl,
-  tags,
-  selected,
-  postsByTag,
-  allPosts,
-}: TagContentProps) {
+export function TagContent({ tags, selected, postsByTag, allPosts }: TagContentProps) {
   return (
     <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center border-x pt-12 md:flex-row md:pt-0">
-      <ParallaxBackgrounds baseUrl={backgroundBaseUrl} />
+      <ParallaxBackgrounds />
       <div className="relative aspect-video min-h-56 shrink-0 overflow-hidden md:contents">
         <TagOrbit tags={tags} selected={selected} />
       </div>

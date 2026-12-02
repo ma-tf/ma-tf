@@ -108,7 +108,7 @@ export function SelectedTagPanel({ selected, postsByTag, allPosts }: SelectedTag
   return (
     <div
       data-parallax={60}
-      className="relative z-20 flex w-full flex-col gap-3 px-4 pt-20 pb-8 md:absolute md:top-0 md:right-8 md:z-10 md:grid md:h-dvh md:w-sm md:grid-rows-[2fr_3fr] md:gap-0 md:px-8 md:py-12 xl:left-218"
+      className="relative z-20 flex w-full flex-col gap-3 px-4 pt-20 pb-8 md:absolute md:top-0 md:right-5.5 md:z-10 md:grid md:h-dvh md:w-sm md:grid-rows-[2fr_3fr] md:gap-0 md:px-8 md:py-12"
     >
       <div
         aria-hidden="true"

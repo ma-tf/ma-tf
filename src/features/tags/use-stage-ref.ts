@@ -12,8 +12,14 @@ export function useStageRef() {
     const el = stageRef.current;
     if (!el) return;
     const measure = () => {
+      const styles = getComputedStyle(el);
+      const fixedRadius = parseFloat(styles.getPropertyValue("--fixed-radius"));
+      if (fixedRadius) {
+        setRadius(fixedRadius);
+        return;
+      }
       const { width, height } = el.getBoundingClientRect();
-      const padding = parseFloat(getComputedStyle(el).getPropertyValue("--edge-padding")) || 96;
+      const padding = parseFloat(styles.getPropertyValue("--edge-padding")) || 96;
       setRadius(Math.max(0, Math.min(width, height) / 2 - padding));
     };
     measure();
