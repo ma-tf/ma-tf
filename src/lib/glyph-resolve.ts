@@ -13,7 +13,7 @@ const TITLE_GLYPH_SELECTOR = "[data-title] [data-glyph]";
 const GLYPH_SELECTOR = "[data-glyph]";
 
 export const GLYPH_CLASS =
-  "alien:relative alien:[-webkit-text-fill-color:transparent] alien:after:pointer-events-none alien:after:absolute alien:after:top-0 alien:after:left-1/2 alien:after:-translate-x-1/2 alien:after:font-precursor alien:after:tracking-normal alien:after:content-glyph alien:after:[-webkit-text-fill-color:currentcolor]";
+  "alien:relative alien:[-webkit-text-fill-color:transparent] alien:after:pointer-events-none alien:after:absolute alien:after:top-0 alien:after:left-1/2 alien:after:-translate-x-1/2 alien:after:font-precursor alien:after:[line-height:normal] alien:after:tracking-normal alien:after:content-glyph alien:after:[-webkit-text-fill-color:currentcolor]";
 
 export const RESOLVE_START_EVENT = "resolve:start";
 export const RESOLVE_END_EVENT = "resolve:end";

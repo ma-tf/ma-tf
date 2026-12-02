@@ -906,6 +906,7 @@ body {
 @font-face {
   font-family: "Precursor Alpha";
   src: url("/precursoralpha.woff2") format("woff2");
+  unicode-range: U+41-5A, U+61-7A;
   font-display: block;
 }
 

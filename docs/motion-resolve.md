@@ -20,6 +20,9 @@ normal font one letter at a time. `src/lib/glyph-resolve.ts` runs both sweeps;
   `::after { content: attr(data-glyph) / "" }`. The slot keeps the normal
   font's width, so nothing shifts; wider alien glyphs overflow their slot
   sideways. The empty alt text keeps the overlay out of the accessible name.
+- The overlay shares the letter's baseline: the `@font-face` `unicode-range`
+  covers letters only, so the heading font supplies the line metrics, and
+  `line-height: normal` makes the overlay's line as tall as the letter's box.
 - A settled letter carries `data-resolved`. The alien state applies only under
   `@media (scripting: enabled) and (prefers-reduced-motion: no-preference)` and
   `html:not([data-motion])`, so reduced motion, a revisit and a skip all show
