@@ -29,7 +29,7 @@
     },
     "netlify": {
       "command": "vpx",
-      "args": ["@netlify/mcp"]
+      "args": ["@netlify/mcp@latest"]
     },
     "m4t-tf": {
       "type": "http",
