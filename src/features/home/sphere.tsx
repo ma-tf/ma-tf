@@ -15,8 +15,8 @@ const SPHERE_PATHS = sphereStrokes(SPHERE_START_ANGLE);
 const sphereVariants = cva("block h-full w-full fill-none sphere-vector", {
   variants: {
     variant: {
-      base: "stroke-border",
-      spotlight: "stroke-foreground/10",
+      base: "stroke-foreground/8",
+      spotlight: "stroke-foreground/20",
     },
   },
   defaultVariants: {
@@ -60,7 +60,7 @@ export function SphereBackdrop() {
       data-grid
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden mask-depth-fog transition-opacity duration-150 ease-out motion-reduce:transition-none print:hidden"
     >
-      <div className="absolute inset-0 opacity-55">
+      <div className="absolute inset-0">
         <Sphere variant="base" />
       </div>
       <div className="absolute inset-0 grid-spotlight-240 transition-opacity duration-150 ease-out">

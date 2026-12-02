@@ -46,8 +46,15 @@ _Avoid_: section globe, orb, planet
 **Sphere flight**:
 The page transition that flies out of the homepage's sphere into a section sphere
 when a homepage title opens its section, and back into the homepage's sphere
-whenever a navigation returns home.
+whenever a navigation returns home. A sideways flight is the form it takes to the
+About, Contact, Privacy and Developers pages, and from them home.
 _Avoid_: zoom, warp, page turn
+
+**Sideways flight**:
+The sphere flight to the About, Contact, Privacy and Developers pages, and from
+them home: the camera pulls back to show the whole sphere, pans to the one beside
+it and pushes in.
+_Avoid_: slide, pan transition
 
 **Page scrollbar**:
 The overlay rail and steel plate thumb drawn at the right edge on desktop in

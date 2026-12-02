@@ -2,12 +2,19 @@ import {
   MAX_CARD_SCALE,
   cardKeyframes,
   focalPixels,
+  fogKeyframes,
   frameAt,
   sectionCentre,
+  sidewaysRoute,
   type FlightRole,
   type FlightRoute,
 } from "@features/home/runtime/flight-path";
-import { REST_CAMERA, SPHERE_RADIUS, type Vec3 } from "@features/home/runtime/sphere-geometry";
+import {
+  FOCAL as SPHERE_FOCAL,
+  REST_CAMERA,
+  SPHERE_RADIUS,
+  type Vec3,
+} from "@features/home/runtime/sphere-geometry";
 import { describe, expect, it } from "vite-plus/test";
 
 const SECTIONS = 6;
@@ -108,6 +115,13 @@ describe("cardKeyframes", () => {
     }
   });
 
+  it("moves the page being left visibly within the first two frames", () => {
+    for (const route of routes) {
+      const scale = scaleOf(cardKeyframes(route, "leaving", FOCAL)[3] ?? {});
+      expect(Math.abs(Math.log(scale))).toBeGreaterThan(0.1);
+    }
+  });
+
   it("rests at full size in the centre at the ends it is seen", () => {
     const route: FlightRoute = { direction: "forward", section: centres[1] ?? sectionCentre() };
     const [first] = cardKeyframes(route, "leaving", FOCAL);
@@ -119,5 +133,73 @@ describe("cardKeyframes", () => {
   it("scales the travel by the viewport's larger side, as the sphere is drawn", () => {
     expect(focalPixels(1280, 800)).toBe(focalPixels(800, 1280));
     expect(focalPixels(2000, 1000)).toBe(2 * focalPixels(1000, 500));
+  });
+});
+
+describe("sidewaysRoute", () => {
+  const VIEWPORTS = [
+    [1920, 1080],
+    [390, 844],
+    [3440, 1440],
+    [1024, 1024],
+  ] as const;
+  const PULLED = 400 / 1400;
+  const PUSHING = 1000 / 1400;
+  const eye = ([x, , z]: Vec3) => [x, z + REST_CAMERA[2]] as const;
+
+  it("shows the whole sphere centred at the end of the pull-back, within the shorter side", () => {
+    for (const [width, height] of VIEWPORTS) {
+      const route = sidewaysRoute("right", width, height);
+      const [x, z] = eye(frameAt(route, PULLED).leaving.camera);
+      const radius =
+        (SPHERE_FOCAL * SPHERE_RADIUS) / Math.sqrt(z * z - SPHERE_RADIUS * SPHERE_RADIUS);
+      const visible = (500 * Math.min(width, height)) / Math.max(width, height);
+      expect(radius / visible).toBeCloseTo(0.85);
+      expect(Math.abs(x / route.destination[0])).toBeLessThan(0.05);
+    }
+  });
+
+  it("shrinks the card visibly within the first few frames", () => {
+    for (const [width, height] of VIEWPORTS) {
+      const route = sidewaysRoute("right", width, height);
+      const keyframes = cardKeyframes(route, "leaving", focalPixels(width, height));
+      expect(scaleOf(keyframes[5] ?? {})).toBeLessThan(0.9);
+    }
+  });
+
+  it("keeps the destination off-screen until the pan and the origin off-screen at the end", () => {
+    for (const [width, height] of VIEWPORTS) {
+      const half = (500 * width) / Math.max(width, height) / SPHERE_FOCAL;
+      const overhang = (camera: Vec3) => {
+        const [x, z] = eye(camera);
+        return Math.abs(x) - Math.abs(z) * half - SPHERE_RADIUS * Math.hypot(1, half);
+      };
+      for (const direction of ["right", "left"] as const) {
+        const route = sidewaysRoute(direction, width, height);
+        expect(overhang(frameAt(route, 200 / 1400).arriving.camera)).toBeGreaterThan(0);
+        expect(overhang(frameAt(route, 1200 / 1400).leaving.camera)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("starts and lands at rest, fully visible throughout, and mirrors left and right", () => {
+    const right = sidewaysRoute("right", 1920, 1080);
+    const left = sidewaysRoute("left", 1920, 1080);
+    expect(left.destination[0]).toBe(-right.destination[0]);
+    expect(frameAt(right, 0).leaving.camera.map(Math.abs)).toEqual([0, 0, 0]);
+    expect(frameAt(right, 1).arriving.camera.map(Math.abs)).toEqual([0, 0, 0]);
+    for (const t of TIMES) {
+      const frame = frameAt(right, t);
+      expect([frame.leaving.opacity, frame.arriving.opacity]).toEqual([1, 1]);
+      expect(frame.leaving.camera[2]).toBeLessThanOrEqual(0);
+    }
+    expect(cardKeyframes(right, "arriving", FOCAL).at(-1)?.transform).toBe(
+      "translate(0px, 0px) scale(1)",
+    );
+  });
+
+  it("lifts the fog for the pan and restores it on landing", () => {
+    expect(fogKeyframes().map((frame) => frame["--depth-fog"])).toEqual([0.3, 1, 1, 0.3]);
+    expect(fogKeyframes().map((frame) => frame.offset)).toEqual([0, PULLED, PUSHING, 1]);
   });
 });

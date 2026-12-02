@@ -7,8 +7,8 @@ Entrance motion is gated only by the operating system's
 Delays stagger up to roughly 1.2s, and on `/developers` a typewriter reveals a
 paragraph after 4.1s, so an entrance can run for several seconds.
 
-They also replay on every MPA navigation, including a return to a page already
-open in the tab, so moving back and forth re-watches the same reveal.
+They also replay on every MPA navigation, including a return to a page open in
+the tab, so moving back and forth re-watches the reveal.
 
 The control must exist for the whole entrance: the animations are plain CSS that
 start at first paint, so a client-only control, or one that waits on React
@@ -26,16 +26,17 @@ deferred module that runs before React hydration. The control has three states:
   at once.
 - **reset** — shown once the entrance finishes, or immediately on a page that
   already carries a `data-motion` value. A press removes the current pathname
-  from `sessionStorage["visited-pages"]` and reloads, so the refresh replays the
-  entrance.
+  from `sessionStorage["visited-pages"]` and reloads to replay the entrance.
 - **hidden** — when `prefers-reduced-motion: reduce` is set, or when the page
   has no entrance to skip or replay (`animate-fade-up-*`, `animate-fade-in`, or
   `[data-typewriter]`).
 
 A pre-paint inline script in `Layout.astro` records visited pathnames in
 `sessionStorage` under `visited-pages`, setting `data-motion="revisit"` on
-`<html>` before the body is parsed when the pathname is already recorded. The
-store is scoped to the tab session, so a new tab replays the entrance once.
+`<html>` before the body is parsed when the pathname is already recorded. A
+[sideways flight](../motion-sideways.md) also sets it, even on a first visit, so
+the entrance is finished before the flight. The store is scoped to the tab
+session, so a new tab replays the entrance once.
 
 `global.css` disables the page-load entrances (`animate-fade-up-*`,
 `animate-fade-in`) while `data-motion` carries either value, and disables the
@@ -49,9 +50,8 @@ Scope is limited to entrances and reveals: the theme sweep
 ([ADR 010](010-theme-transitions-via-view-transitions.md)), pointer parallax and
 the tag orbit keep their own reduced-motion handling.
 
-Reset reloads rather than replaying in place because the entrance decision is
-made before paint by `Layout.astro`'s inline script. ADR 027 replaces the reload
-with a client-side replay.
+Reset reloads because the entrance is decided before paint by `Layout.astro`'s
+inline script; ADR 027 replaces the reload with a client-side replay.
 
 The two Phosphor icons come from `@phosphor-icons/react/ssr`, so the component
 renders static SVG with no React client runtime, and the crossfade is CSS in
@@ -66,9 +66,10 @@ the tag orbit.
 
 - A visitor can end an entrance, and replay one they skipped or a revisit
   suppressed, without opening a new tab, and the skip affordance no longer
-  vanishes just when it is wanted.
-- Entrances play once per page per tab without a visitor pressing anything, then
-  the control remains as a reset affordance.
+  vanishes when wanted.
+- Entrances play once per page per tab without a visitor pressing anything (a
+  sideways flight finishes them first), then the control remains as a reset
+  affordance.
 - The control is static HTML plus a small module, deciding skip/reset from the
   same pre-paint script that decides the entrance, with no React in the header,
   and reusing the `data-motion` vocabulary, the `visited-pages` store and the
@@ -76,18 +77,16 @@ the tag orbit.
 
 ### Negative
 
-- Reset is a full document reload, which is heavier than an in-place replay would
-  be.
-- The control persists in the header on any page with an entrance, so the
-  affordance is standing rather than transient, and a return within the tab shows
-  no entrance at all — content appears immediately, which can read as abrupt.
-- Behaviour is per tab, so a new tab replays once.
+- Reset is a full document reload, heavier than an in-place replay would be.
+- The control persists in the header on any page with an entrance, so it is
+  standing rather than transient, and a return within the tab shows no entrance,
+  so content appears immediately and can read as abrupt.
 - A new entrance utility must be added to both the entrance rule and the
   reduced-motion off-switches in `global.css`, and the `visited-pages` key and
   pathname normalisation are written by the component but read by the inline
   script — two places for each.
-- The port from the React hook drops its effect cleanup on purpose: the deferred
-  script runs once per document and `started` makes repeat calls a no-op.
+- The port drops the hook's effect cleanup on purpose: the deferred script runs
+  once per document, and `started` makes repeat calls a no-op.
 - The auto-hide sampling and 5s fallback are best-effort, and the control cannot
   shorten the entrance itself.
 

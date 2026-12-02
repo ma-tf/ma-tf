@@ -415,7 +415,7 @@ async function sessionSend(port, cmd, args) {
   return data;
 }
 
-async function ensureSession(flags) {
+async function ensureSession() {
   const state = await sessionState();
   if (state) return state.port;
 
@@ -443,8 +443,8 @@ async function ensureSession(flags) {
   throw new CliError("the browser session did not report a port", `Read ${path.relative(ROOT, DAEMON_LOG)}.`);
 }
 
-async function drive(cmd, args, flags) {
-  const port = await ensureSession(flags);
+async function drive(cmd, args) {
+  const port = await ensureSession();
   return sessionSend(port, cmd, args);
 }
 
@@ -810,7 +810,7 @@ async function runDaemon() {
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => shutdown(0));
   process.on("uncaughtException", (error) => {
     console.error(error);
-    shutdown(1);
+    void shutdown(1);
   });
 }
 
@@ -860,17 +860,16 @@ async function main() {
             wait: numberFlag(flags, "wait", 0),
             timeout,
           },
-          flags,
         ),
       );
       return;
     }
     case "snapshot":
-      emit(await drive("snapshot", { selector: rest[0], timeout }, flags));
+      emit(await drive("snapshot", { selector: rest[0], timeout }));
       return;
     case "screenshot": {
       if (!rest[0]) throw new CliError("screenshot needs a file path", "For example: screenshot home.png --full");
-      emit(await drive("screenshot", { path: evidencePath(flags, rest[0]), full: Boolean(flags.full), selector: flags.selector }, flags));
+      emit(await drive("screenshot", { path: evidencePath(flags, rest[0]), full: Boolean(flags.full), selector: flags.selector }));
       return;
     }
     case "click":
@@ -885,7 +884,6 @@ async function main() {
             exact: flags.exact,
             timeout,
           },
-          flags,
         ),
       );
       return;
@@ -900,7 +898,6 @@ async function main() {
             name: typeof flags.name === "string" ? flags.name : undefined,
             timeout,
           },
-          flags,
         ),
       );
       return;
@@ -915,17 +912,16 @@ async function main() {
             name: typeof flags.name === "string" ? flags.name : undefined,
             timeout,
           },
-          flags,
         ),
       );
       return;
     case "type":
       if (!rest[0]) throw new CliError("type needs text", "For example: type \"hello\"");
-      emit(await drive("type", { text: rest.join(" ") }, flags));
+      emit(await drive("type", { text: rest.join(" ") }));
       return;
     case "press":
       if (!rest[0]) throw new CliError("press needs a key", "For example: press Control+k");
-      emit(await drive("press", { key: rest[0] }, flags));
+      emit(await drive("press", { key: rest[0] }));
       return;
     case "scroll":
       emit(
@@ -937,7 +933,6 @@ async function main() {
             pane: typeof flags.pane === "string" ? flags.pane : undefined,
             timeout,
           },
-          flags,
         ),
       );
       return;
@@ -952,41 +947,40 @@ async function main() {
             settle: true,
             timeout,
           },
-          flags,
         ),
       );
       return;
     case "text":
-      emit(await drive("text", { selector: rest[0], role: flags.role, name: flags.name, timeout }, flags));
+      emit(await drive("text", { selector: rest[0], role: flags.role, name: flags.name, timeout }));
       return;
     case "count":
       if (!rest[0]) throw new CliError("count needs a selector");
-      emit(await drive("count", { selector: rest[0] }, flags));
+      emit(await drive("count", { selector: rest[0] }));
       return;
     case "attr":
       if (rest.length < 2) throw new CliError("attr needs a selector and an attribute name");
-      emit(await drive("attr", { selector: rest[0], name: rest[1] }, flags));
+      emit(await drive("attr", { selector: rest[0], name: rest[1] }));
       return;
     case "eval":
       if (!rest[0]) throw new CliError("eval needs an expression", "For example: eval 'document.title'");
-      emit(await drive("eval", { expression: rest.join(" ") }, flags));
+      emit(await drive("eval", { expression: rest.join(" ") }));
       return;
     case "console":
-      emit(await drive("console", { clear: Boolean(flags.clear) }, flags));
+      emit(await drive("console", { clear: Boolean(flags.clear) }));
       return;
     case "requests":
-      emit(await drive("requests", { clear: Boolean(flags.clear) }, flags));
+      emit(await drive("requests", { clear: Boolean(flags.clear) }));
       return;
     case "viewport":
       if (!rest[0]) throw new CliError("viewport needs WxH", "For example: viewport 390x844");
-      emit(await drive("viewport", { viewport: parseViewport(rest[0]) }, flags));
+      emit(await drive("viewport", { viewport: parseViewport(rest[0]) }));
       return;
     case "media":
-      emit(await drive("media", { reduced: rest[0] !== "default" }, flags));
+      emit(await drive("media", { reduced: rest[0] !== "default" }));
       return;
     case "theme":
       if (!["light", "dark"].includes(rest[0])) throw new CliError("theme needs light or dark");
-      emit(await drive("theme", { theme: rest[0] }, flags));
+      emit(await drive("theme", { theme: rest[0] }));
       return;
     default:
       throw new CliError(`unknown command "${command}"`, "Run `control-m4t.mjs --help` for the command list.");

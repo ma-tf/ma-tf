@@ -42,8 +42,9 @@ function elementScroller() {
   rail.setPointerCapture = vi.fn();
   rail.hasPointerCapture = () => true;
   rail.releasePointerCapture = vi.fn();
-  scroller.scrollTo = vi.fn() as typeof scroller.scrollTo;
-  return { scroller, rail };
+  const scrollTo = vi.fn() as typeof scroller.scrollTo;
+  scroller.scrollTo = scrollTo;
+  return { scroller, rail, scrollTo };
 }
 
 const press = (rail: HTMLElement, type: string, clientY: number) =>
@@ -65,11 +66,11 @@ describe("bindScrollbar", () => {
   });
 
   it("scrolls the element, not the window, on a track press", () => {
-    const { scroller, rail } = elementScroller();
+    const { scroller, rail, scrollTo } = elementScroller();
     const windowScroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     bindScrollbar(rail, scroller);
     press(rail, "pointerdown", 90);
-    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 600, behavior: "instant" });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 600, behavior: "instant" });
     expect(windowScroll).not.toHaveBeenCalled();
     expect(rail.hasAttribute("data-dragging")).toBe(true);
     press(rail, "pointerup", 90);
@@ -78,10 +79,10 @@ describe("bindScrollbar", () => {
   });
 
   it("stops listening once released", () => {
-    const { scroller, rail } = elementScroller();
+    const { scroller, rail, scrollTo } = elementScroller();
     bindScrollbar(rail, scroller)?.release();
     press(rail, "pointerdown", 90);
-    expect(scroller.scrollTo).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("binds nothing without a thumb", () => {

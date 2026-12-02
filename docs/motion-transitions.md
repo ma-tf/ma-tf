@@ -3,11 +3,11 @@
 Three view transitions share `src/styles/global.css`. Each is scoped to its own
 attribute on `<html>`, so none inherits another's animation.
 
-| Transition    | Scoped to                           | Runs on                                 | Motion                                    |
-| ------------- | ----------------------------------- | --------------------------------------- | ----------------------------------------- |
-| Theme sweep   | `html[data-theme-sweep]`            | `toggleTheme`                           | `clip-path` wipe, 150ms                   |
-| Root fade     | `html[data-astro-transition]`       | every router navigation                 | the browser crossfade, shortened to 150ms |
-| Sphere flight | `html[data-flight="forward\|back"]` | homepage title clicks, any page to home | camera flight between spheres, 900ms      |
+| Transition    | Scoped to                     | Runs on                                                              | Motion                                         |
+| ------------- | ----------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
+| Theme sweep   | `html[data-theme-sweep]`      | `toggleTheme`                                                        | `clip-path` wipe, 150ms                        |
+| Root fade     | `html[data-astro-transition]` | every router navigation                                              | the browser crossfade, shortened to 150ms      |
+| Sphere flight | `html[data-flight]`           | homepage title clicks, any page to home, any page to a sideways page | camera flight between spheres, 900ms or 1400ms |
 
 See [ADR 010](adr/010-theme-transitions-via-view-transitions.md) for the sweep,
 [ADR 027](adr/027-client-router-keeps-the-music-playing.md) for the router and
@@ -25,29 +25,33 @@ picks the route from where the navigation starts and ends:
 - A homepage title (`[data-title]`) opening its section flies **forward** into
   that section's sphere.
 - Any navigation from another page to the homepage, including browser Back,
-  flies **back** along the reverse path: from the section's sphere for a section
-  page or its subpages (`/posts/*` counts as Blog), from straight ahead for any
-  other page.
+  except from a sideways page, flies **back** along the reverse path: from the
+  section's sphere for a section page or its subpages (`/posts/*` counts as
+  Blog), from straight ahead for any other page.
+- `/about`, `/contact`, `/privacy` and `/developers` fly **right** on arrival and
+  **left** to the homepage ([Sideways flight](motion-sideways.md)).
 - Everything else, including a header link from the homepage to a section,
   keeps the root fade.
 
-Over 900ms, eased in and out on a cubic curve, the camera's sideways offset runs
-ahead of its depth, so it curves out and then flies in head-on, passing the
-homepage's content and sphere until the eye rests inside the destination
-sphere.
+Forward and back, over 900ms, on a cubic curve that is already moving at the
+first frame (`LAUNCH_SPEED`) and eases out, the camera's sideways offset runs ahead of its depth, so it curves out and then flies in
+head-on, passing the homepage's content and sphere until the eye rests inside
+the destination sphere.
 
 While the flight runs, `<main>` is the `flight-card` snapshot. `cardKeyframes`
 samples the path into Web Animations on the old and new card, which scale and
 move each card with its sphere's perspective, its content plane at the sphere
 centre's depth. The focal length follows the viewport's larger side, as the
-sphere is drawn. Each page's sphere and content share one opacity curve:
+sphere is drawn. On forward and back flights, each page's sphere and content
+share one opacity curve:
 
 - The homepage fades out as its content nears the eye, and going back fades in
   as it comes back in front.
 - A section fades in once the eye has left the homepage's sphere; going back it
   fades out as it recedes, gone when the eye re-enters the homepage's sphere.
-- Content can show only in front of the eye, so each direction leaves an empty
-  gap of 60–80ms: about 200–275ms into a flight forward, 625–700ms into one back.
+- Content can show only in front of the eye, so each forward or back flight
+  leaves an empty gap of 60–85ms: about 75–160ms into a flight forward,
+  700–785ms into one back.
 
 The persisted sphere backdrop (`site-sphere`) is drawn live below the card. Its
 `[data-sphere-leaving]` layer holds the current page's sphere and

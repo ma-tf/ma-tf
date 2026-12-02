@@ -28,10 +28,12 @@ different interfaces, and the longer values made the site feel sluggish.
   duration is declared in its own file or keyframe and may be retuned, but the
   budget does not cap it.
 - Also exempt: the sphere flight between the homepage and its sections, 900ms
-  eased in and out on a cubic curve, because a flight out of one sphere and into
+  with no ease-in and a cubic ease-out, because a flight out of one sphere and into
   another in 150ms reads as a jump cut
   ([motion-transitions](../motion-transitions.md)). It replaced the 450ms
-  rolodex turn. Every
+  rolodex turn. Its sideways form, to and from the About, Contact, Privacy and
+  Developers pages, takes 1400ms so that the pull-back, the one-second pan and
+  the push in each read ([motion-sideways](../motion-sideways.md)). Every
   other navigation keeps the 150ms root crossfade.
 
 ## Consequences

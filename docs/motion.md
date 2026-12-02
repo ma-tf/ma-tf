@@ -2,8 +2,8 @@
 
 `src/lib/parallax.ts` turns `data-parallax*` attributes into transforms, and
 `src/styles/global.css` defines the entrance and scroll-reveal utilities. This
-page covers the drivers; the attributes, utilities and call-site contracts each
-have their own file, listed at the end. For the timing rules see
+page covers the drivers; attributes, utilities and call-site contracts have
+their own files, listed at the end. For the timing rules see
 [ADR 011](adr/011-motion-timing-budget.md); for the
 skip, replay and revisit control see
 [ADR 019](adr/019-replay-motion-control.md).
@@ -67,13 +67,14 @@ visible count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 
 ## Also in this topic
 
-- [Page transitions](motion-transitions.md) — theme sweep, crossfade and sphere flight.
-- [Motion attributes](motion-attributes.md) — each `data-parallax*` attribute and its default.
+- [Page transitions](motion-transitions.md) — theme sweep, crossfade, sphere flight.
+- [Sideways flight](motion-sideways.md) — flight to and from the four side pages.
+- [Motion attributes](motion-attributes.md) — `data-parallax*` attribute and default.
 - [Glyph resolve](motion-resolve.md) — alien-font titles and fragments.
-- [Cut lines](motion-cut-lines.md) — cropped text behind the homepage titles.
-- [Still life background](motion-background.md) — the still life and footer overlap.
-- [Reduced motion and the motion control](motion-control.md) — the reduced-motion and `data-motion` gates.
-- [Animated icons](motion-icons.md) — the hand-animated Phosphor icons.
+- [Cut lines](motion-cut-lines.md) — cropped text behind homepage titles.
+- [Still life background](motion-background.md) — still life and footer overlap.
+- [Reduced motion and the motion control](motion-control.md) — reduced-motion and `data-motion` gates.
+- [Animated icons](motion-icons.md) — hand-animated Phosphor icons.
 - [Reveal trigger](motion-reveal.md) — how `animate-reveal-*` fires.
-- [CSS animation utilities](motion-utilities.md) — entrances, reveals and the delay tokens.
-- [CSS layout and driver state utilities](motion-layout-utilities.md) — layout utilities and `parallax-active`.
+- [CSS animation utilities](motion-utilities.md) — entrances, reveals, delay tokens.
+- [CSS layout and driver state utilities](motion-layout-utilities.md) — layout utilities, `parallax-active`.

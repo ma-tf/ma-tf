@@ -249,10 +249,14 @@ export function startHomeWires(): () => void {
     }
   };
 
+  const readLayout = () => ({
+    allEnds: Array.from({ length: pairCount }, (_, pair) => readPairEnds(pair)),
+    bandOpen: bandHeight() >= 1,
+    origin: frontOrigin(),
+  });
+
   const paintRest = () => {
-    const allEnds = Array.from({ length: pairCount }, (_, pair) => readPairEnds(pair));
-    const bandOpen = bandHeight() >= 1;
-    const origin = frontOrigin();
+    const { allEnds, bandOpen, origin } = readLayout();
     for (let pair = 0; pair < pairCount; pair++) {
       const ends = allEnds[pair];
       if (!ends || (linkedPairs[pair] && !bandOpen)) {
@@ -305,9 +309,7 @@ export function startHomeWires(): () => void {
     const dt = Math.min((now - last) / 1000, FRAME_CLAMP_S);
     last = now;
     const timeS = now / 1000;
-    const allEnds = Array.from({ length: pairCount }, (_, pair) => readPairEnds(pair));
-    const bandOpen = bandHeight() >= 1;
-    const origin = frontOrigin();
+    const { allEnds, bandOpen, origin } = readLayout();
     for (let pair = 0; pair < pairCount; pair++) {
       const ends = allEnds[pair];
       const motion = motions[pair];

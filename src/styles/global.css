@@ -231,9 +231,20 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
   animation-delay: var(--delay, 0s);
 }
 
+@property --depth-fog {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 @utility mask-depth-fog {
-  mask-image: radial-gradient(ellipse at center, rgb(0 0 0 / 0.3) 25%, black 70%);
-  -webkit-mask-image: radial-gradient(ellipse at center, rgb(0 0 0 / 0.3) 25%, black 70%);
+  --depth-fog: 0.3;
+  mask-image: radial-gradient(ellipse at center, rgb(0 0 0 / var(--depth-fog)) 25%, black 70%);
+  -webkit-mask-image: radial-gradient(
+    ellipse at center,
+    rgb(0 0 0 / var(--depth-fog)) 25%,
+    black 70%
+  );
 }
 
 @utility mask-mirrored-fade-l {
@@ -738,6 +749,11 @@ html[data-astro-transition]::view-transition-new(root) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html[data-flight] #mobile-menu {
+    transition: none;
+    grid-template-rows: 0fr;
+  }
+
   html[data-flight] main {
     view-transition-name: flight-card;
   }

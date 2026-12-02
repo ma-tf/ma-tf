@@ -1,15 +1,19 @@
 import {
-  FLIGHT_MS,
   cardKeyframes,
+  flightMs,
   focalPixels,
+  fogKeyframes,
   frameAt,
+  isSideways,
   sectionCentre,
+  sidewaysRoute,
   type FlightFrame,
   type FlightRole,
   type FlightRoute,
 } from "@features/home/runtime/flight-path";
+import { settleGlyphs } from "@lib/glyph-resolve";
 import { AFTER_SWAP_EVENT, BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
-import { visitPath } from "@lib/root-state";
+import { startRootState, visitPath } from "@lib/root-state";
 import { playSfx, wakeSfx } from "@lib/sfx";
 import { sectionPaths } from "@lib/site-nav";
 
@@ -18,6 +22,7 @@ type RouteRequest = {
   to: URL;
   sourceElement?: Element | null | undefined;
   reducedMotion: boolean;
+  viewport: { width: number; height: number };
 };
 
 type Preparation = Event & { from: URL; to: URL; sourceElement?: Element; signal: AbortSignal };
@@ -28,10 +33,13 @@ type Flight = {
   signal: AbortSignal;
   oldTop: number;
   transition?: ViewTransition;
-  cards: Animation[];
+  swapped?: boolean;
+  animations: Animation[];
 };
 
 const HOME_PATH = "/";
+const SIDEWAYS_PATHS = ["/about", "/contact", "/privacy", "/developers"];
+const BACKDROP_SELECTOR = "[data-grid]";
 const TITLE_SELECTOR = "[data-title]";
 const SECTION_ALIASES: Readonly<Record<string, string>> = { "/posts": "/blog" };
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -60,11 +68,16 @@ export function flightRoute({
   to,
   sourceElement,
   reducedMotion,
+  viewport: { width, height },
 }: RouteRequest): FlightRoute | undefined {
   if (reducedMotion || from.origin !== to.origin) return undefined;
   const fromPath = visitPath(from.pathname);
   const toPath = visitPath(to.pathname);
   if (fromPath === toPath) return undefined;
+  if (SIDEWAYS_PATHS.includes(toPath)) return sidewaysRoute("right", width, height);
+  if (toPath === HOME_PATH && SIDEWAYS_PATHS.includes(fromPath)) {
+    return sidewaysRoute("left", width, height);
+  }
   if (toPath === HOME_PATH) {
     return { direction: "back", section: sectionCentre(sectionTurn(fromPath)) };
   }
@@ -76,8 +89,8 @@ export function flightRoute({
 
 export function flightFrame(): FlightFrame | undefined {
   if (!flight?.transition) return undefined;
-  const elapsed = Number(flight.cards[0]?.currentTime ?? 0);
-  return frameAt(flight.route, elapsed / FLIGHT_MS);
+  const elapsed = Number(flight.animations[0]?.currentTime ?? 0);
+  return frameAt(flight.route, elapsed / flightMs(flight.route));
 }
 
 function isNativeTransition(root: Document, transition: unknown): transition is ViewTransition {
@@ -90,28 +103,37 @@ const started = new WeakSet<Document>();
 export function startFlight(root: Document = document) {
   if (started.has(root)) return;
   started.add(root);
+  startRootState();
 
   const html = root.documentElement;
   const mainTop = () => root.querySelector("main")?.getBoundingClientRect().top ?? 0;
 
   const land = () => {
-    for (const card of flight?.cards ?? []) card.cancel();
+    for (const animation of flight?.animations ?? []) animation.cancel();
     flight = undefined;
     delete html.dataset.flight;
     html.style.removeProperty(OLD_TOP);
     html.style.removeProperty(NEW_TOP);
   };
 
+  const viewport = () => ({
+    width: root.defaultView?.innerWidth ?? 0,
+    height: root.defaultView?.innerHeight ?? 0,
+  });
+
   const fly = (current: Flight) => {
-    const view = root.defaultView;
-    const focal = focalPixels(view?.innerWidth ?? 0, view?.innerHeight ?? 0);
-    current.cards = (["leaving", "arriving"] as const).map((role) =>
+    const { width, height } = viewport();
+    const focal = focalPixels(width, height);
+    const timing = { duration: flightMs(current.route), fill: "both" } as const;
+    current.animations = (["leaving", "arriving"] as const).map((role) =>
       html.animate(cardKeyframes(current.route, role, focal), {
-        duration: FLIGHT_MS,
-        fill: "both",
+        ...timing,
         pseudoElement: CARD_PSEUDO_ELEMENTS[role],
       }),
     );
+    if (!isSideways(current.route)) return;
+    const backdrop = root.querySelector(BACKDROP_SELECTOR);
+    if (backdrop) current.animations.push(backdrop.animate(fogKeyframes(), timing));
   };
 
   root.addEventListener(BEFORE_PREPARATION_EVENT, (event) => {
@@ -120,16 +142,16 @@ export function startFlight(root: Document = document) {
     land();
     if (typeof root.startViewTransition !== "function") return;
     const reducedMotion = root.defaultView?.matchMedia(REDUCED_MOTION_QUERY).matches ?? true;
-    const route = flightRoute({ from, to, sourceElement, reducedMotion });
+    const route = flightRoute({ from, to, sourceElement, reducedMotion, viewport: viewport() });
     if (!route) return;
-    flight = { route, signal, oldTop: 0, cards: [] };
+    flight = { route, signal, oldTop: 0, animations: [] };
     wakeSfx();
   });
 
   root.addEventListener(AFTER_PREPARATION_EVENT, () => {
     if (!flight) return;
-    flight.oldTop = mainTop();
     html.dataset.flight = flight.route.direction;
+    flight.oldTop = mainTop();
   });
 
   root.addEventListener(BEFORE_SWAP_EVENT, (event) => {
@@ -138,20 +160,36 @@ export function startFlight(root: Document = document) {
     if (!current || current.signal !== signal) return;
     if (!isNativeTransition(root, viewTransition)) return land();
     current.transition = viewTransition;
-    newDocument.documentElement.dataset.flight = current.route.direction;
+    const incoming = newDocument.documentElement;
+    incoming.dataset.flight = current.route.direction;
+    const finishesEntrance = isSideways(current.route) && !incoming.dataset.motion;
+    if (finishesEntrance) incoming.dataset.motion = "revisit";
     const settle = () => {
       if (flight === current) land();
+    };
+    const play = () => {
+      if (flight === current) playSfx("flight");
+    };
+    const abandon = () => {
+      if (flight !== current) return;
+      land();
+      const page = current.swapped ? html : incoming;
+      delete page.dataset.flight;
+      if (!finishesEntrance || page.dataset.motion !== "revisit") return;
+      if (current.swapped) settleGlyphs(root);
+      delete page.dataset.motion;
     };
     viewTransition.ready.then(() => {
       if (flight !== current) return;
       fly(current);
-      playSfx("flight");
-    }, settle);
+      void current.animations[0]?.ready.then(play, () => {});
+    }, abandon);
     viewTransition.finished.then(settle, settle);
   });
 
   root.addEventListener(AFTER_SWAP_EVENT, () => {
     if (!flight?.transition) return;
+    flight.swapped = true;
     html.style.setProperty(OLD_TOP, `${flight.oldTop}px`);
     html.style.setProperty(NEW_TOP, `${mainTop()}px`);
   });

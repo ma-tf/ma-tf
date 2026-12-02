@@ -1,4 +1,6 @@
 import { Header } from "@components/header";
+// @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -42,6 +44,8 @@ describe("Header chrome", () => {
   });
 });
 
+const MOTION_BLOCKS = /^@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?^\}/gm;
+
 describe("Header mobile menu", () => {
   const menuOf = (html: string) => html.slice(html.indexOf('id="mobile-menu"'));
 
@@ -62,5 +66,27 @@ describe("Header mobile menu", () => {
 
     expect(menu).not.toContain('href="/cv"');
     expect(menu).toContain('href="https://github.com/example"');
+  });
+
+  it("is collapsed without a transition for the whole of a flight", () => {
+    const style = document.createElement("style");
+    style.textContent = (
+      readFileSync("src/styles/global.css", "utf8").match(MOTION_BLOCKS) ?? []
+    ).join("\n");
+    document.head.append(style);
+    const collapseFor = (flight?: string) => {
+      if (flight) document.documentElement.dataset.flight = flight;
+      document.body.innerHTML = '<div id="mobile-menu"></div>';
+      const menu = document.getElementById("mobile-menu") as HTMLElement;
+      const { gridTemplateRows, transition } = getComputedStyle(menu);
+      delete document.documentElement.dataset.flight;
+      return { gridTemplateRows, transition };
+    };
+    const resting = collapseFor();
+    const flying = collapseFor("right");
+
+    style.remove();
+    expect(resting.gridTemplateRows).not.toBe("0fr");
+    expect(flying).toEqual({ gridTemplateRows: "0fr", transition: "none" });
   });
 });
