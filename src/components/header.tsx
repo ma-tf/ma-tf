@@ -22,7 +22,6 @@ import { useEffect, useState } from "react";
 type HeaderProps = {
   currentPath: string;
   pages: { label: string; href: string }[];
-  audioEnabled: boolean;
   email: string;
   github: string;
   linkedin: string;
@@ -213,14 +212,10 @@ function MobileHeaderMenu({ github, showCv }: { github: string; showCv: boolean 
   );
 }
 
-export function Header({ currentPath, pages, audioEnabled, email, github, linkedin }: HeaderProps) {
+export function Header({ currentPath, pages, email, github, linkedin }: HeaderProps) {
   const showCv = currentPath !== "/cv";
-  const chromeLeft = audioEnabled
-    ? "md:before:-left-41.5 md:has-data-[volume=hidden]:before:-left-57.5"
-    : "md:before:-left-70";
-  const chromeLeftCv = audioEnabled
-    ? "md:before:-left-48.5 md:has-data-[volume=hidden]:before:-left-64.5"
-    : "md:before:-left-77";
+  const chromeLeft = "md:before:-left-41.5 md:has-data-[volume=hidden]:before:-left-57.5";
+  const chromeLeftCv = "md:before:-left-48.5 md:has-data-[volume=hidden]:before:-left-64.5";
 
   return (
     <HeaderShell>
@@ -279,11 +274,9 @@ export function Header({ currentPath, pages, audioEnabled, email, github, linked
                 />
               </HeaderChip>
             </HeaderControl>
-            {audioEnabled && (
-              <HeaderControl className="w-auto min-[360px]:w-auto">
-                <HeaderAudio />
-              </HeaderControl>
-            )}
+            <HeaderControl className="w-auto min-[360px]:w-auto">
+              <HeaderAudio />
+            </HeaderControl>
           </HeaderGroup>
           <HeaderGroup className="pr-8 md:pr-0">
             <HeaderControl>

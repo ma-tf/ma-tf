@@ -9,7 +9,6 @@ const props = {
   email: "hello@example.com",
   github: "https://github.com/example",
   linkedin: "https://linkedin.com/in/example",
-  audioEnabled: true,
 };
 
 describe("Header chrome", () => {
@@ -36,28 +35,10 @@ describe("Header chrome", () => {
     expect(html).toContain('aria-label="Play music"');
   });
 
-  it("renders the sound effects toggle with or without the audio control", () => {
-    for (const audioEnabled of [true, false]) {
-      const html = renderToStaticMarkup(
-        <Header currentPath="/" {...props} audioEnabled={audioEnabled} />,
-      );
+  it("renders the sound effects toggle", () => {
+    const html = renderToStaticMarkup(<Header currentPath="/" {...props} />);
 
-      expect(html).toContain('aria-label="Mute sound effects"');
-    }
-  });
-
-  it("keeps the original chrome and omits the audio control when the flag is off", () => {
-    const html = renderToStaticMarkup(<Header currentPath="/" {...props} audioEnabled={false} />);
-    const cvHtml = renderToStaticMarkup(
-      <Header currentPath="/cv" {...props} audioEnabled={false} />,
-    );
-
-    expect(html).toContain("md:before:-left-70");
-    expect(html).not.toContain("md:before:-left-41.5");
-    expect(cvHtml).toContain("md:before:-left-77");
-    expect(cvHtml).not.toContain("md:before:-left-48.5");
-    expect(html).not.toContain('aria-label="Music volume"');
-    expect(html).not.toContain('aria-label="Play music"');
+    expect(html).toContain('aria-label="Mute sound effects"');
   });
 });
 
