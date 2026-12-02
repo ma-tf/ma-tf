@@ -13,7 +13,7 @@
 
 @theme inline {
   --color-page-accent: var(--page-accent-ink);
-  --font-sans: "Inter Variable", sans-serif;
+  --font-sans: "Inter", sans-serif;
   --font-heading: var(--font-sans);
   --font-precursor: "Precursor Alpha", var(--font-heading);
   --text-2xs: 0.625rem;
