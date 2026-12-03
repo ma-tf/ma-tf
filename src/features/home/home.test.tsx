@@ -48,14 +48,19 @@ describe("HomePage decorators", () => {
     expect(html).not.toContain('data-grid=""');
   });
 
-  it("leaves the base sphere paths to the client driver", () => {
-    const html = renderToStaticMarkup(<SphereBackdrop />);
-    const base =
-      html.match(/<svg[^>]*data-sphere-grid[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg>/)?.[0] ?? "";
+  it("leaves the sphere drawing to the client driver on two empty canvases", () => {
+    document.body.innerHTML = renderToStaticMarkup(<SphereBackdrop />);
+    const backdrop = document.querySelector("[data-grid]");
+    const canvases = Array.from(document.querySelectorAll("[data-grid] canvas[data-sphere-grid]"));
 
-    expect(base.match(/<path /g)).toHaveLength(560);
-    expect(base).not.toContain(" d=");
-    expect(html.match(/<use /g)).toHaveLength(560);
+    expect(backdrop?.getAttribute("aria-hidden")).toBe("true");
+    expect(canvases).toHaveLength(2);
+    expect(canvases.map((canvas) => canvas.childNodes.length)).toEqual([0, 0]);
+    expect(canvases[0]?.classList.contains("text-foreground/8")).toBe(true);
+    expect(canvases[1]?.classList.contains("text-foreground/20")).toBe(true);
+    expect(document.querySelector("svg, path, use")).toBeNull();
+    expect(document.body.innerHTML).not.toContain("mask-depth-fog");
+    expect(document.body.innerHTML).not.toContain("sphere-vector");
   });
 
   it("names the site in a visually hidden level-one heading", () => {

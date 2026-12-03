@@ -33,10 +33,11 @@ behind its content.
 
 ## Fog
 
-`mask-depth-fog` thins the centre of the backdrop to 30%, where the pulled-back
-sphere sits. `fogKeyframes` animates `--depth-fog` on the `[data-grid]` layer to
-100% over the pull-back, easing out, and back to 30% over the push in, on the
-cards' clock.
+The sphere driver thins the centre of the backdrop to 30%, where the pulled-back
+sphere sits, by fading each canvas through a radial gradient after it draws.
+`frameAt` returns the fog on the camera's pull-back curve: it clears to 100% over
+the pull-back on a cubic ease-out and returns to 30% over the push in on a cubic
+ease-in-out, on the cards' clock.
 
 ## Entrances
 

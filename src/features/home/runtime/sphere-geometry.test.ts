@@ -3,18 +3,99 @@ import {
   SPHERE_START_ANGLE,
   orientPoint,
   projectPoint,
-  sphereStrokes,
   swayCamera,
+  traceSphere,
+  type Vec3,
 } from "@features/home/runtime/sphere-geometry";
 import { describe, expect, it } from "vite-plus/test";
 
+type Step = readonly ["moveTo" | "lineTo", number, number];
+
+const CIRCLE_COUNT = 35;
+const POINTS_PER_CIRCLE = 91;
+const CLAMP_MIN = -800;
+const CLAMP_MAX = 1800;
+const OUTSIDE: Vec3 = [0, 0, -5];
+const PAST: Vec3 = [0, 0, 5];
+
+function traceCircles(theta: number, camera?: Vec3) {
+  const circles: Step[][] = [];
+  const penFor = () => {
+    const steps: Step[] = [];
+    circles.push(steps);
+    return {
+      moveTo: (x: number, y: number) => void steps.push(["moveTo", x, y]),
+      lineTo: (x: number, y: number) => void steps.push(["lineTo", x, y]),
+    };
+  };
+  if (camera) traceSphere(penFor, theta, camera);
+  else traceSphere(penFor, theta);
+  return circles;
+}
+
+const trace = (theta: number, camera?: Vec3) => traceCircles(theta, camera).flat();
+
+const moves = (steps: readonly Step[]) => steps.filter(([kind]) => kind === "moveTo");
+
 describe("sphere geometry", () => {
-  it("keeps a constant stroke count across a full turn", () => {
-    const base = sphereStrokes(0);
-    expect(base.length).toBeGreaterThan(0);
-    for (const theta of [0.5, 1, Math.PI, 4.2, Math.PI * 2]) {
-      expect(sphereStrokes(theta)).toHaveLength(base.length);
+  it("asks for one pen per circle, whatever the angle or camera", () => {
+    for (const theta of [0, 0.5, 1, Math.PI, 4.2, Math.PI * 2]) {
+      for (const camera of [REST_CAMERA, OUTSIDE, PAST, swayCamera(20_000)]) {
+        expect(traceCircles(theta, camera)).toHaveLength(CIRCLE_COUNT);
+      }
     }
+    expect(traceCircles(SPHERE_START_ANGLE)).toHaveLength(CIRCLE_COUNT);
+  });
+
+  it("traces each whole circle as a single unbroken run across a full turn", () => {
+    for (const theta of [0, 0.5, 1, Math.PI, 4.2, Math.PI * 2]) {
+      for (const circle of traceCircles(theta, OUTSIDE)) {
+        expect(circle).toHaveLength(POINTS_PER_CIRCLE);
+        expect(moves(circle)).toHaveLength(1);
+        expect(circle[0]?.[0]).toBe("moveTo");
+        expect(circle.at(-1)?.slice(1)).toEqual(circle[0]?.slice(1));
+      }
+    }
+  });
+
+  it("gives every circle its own shape", () => {
+    const shapes = traceCircles(SPHERE_START_ANGLE, OUTSIDE).map((circle) => circle.join(" "));
+    expect(new Set(shapes).size).toBe(CIRCLE_COUNT);
+  });
+
+  it("starts every run with a move before drawing any line", () => {
+    for (const camera of [REST_CAMERA, OUTSIDE, swayCamera(20_000)]) {
+      const circles = traceCircles(SPHERE_START_ANGLE, camera);
+      for (const circle of circles) {
+        if (circle.length > 0) expect(circle[0]?.[0]).toBe("moveTo");
+      }
+      expect(circles.flat().some(([kind]) => kind === "lineTo")).toBe(true);
+    }
+  });
+
+  it("breaks a run where the sphere passes behind the camera", () => {
+    const whole = traceCircles(SPHERE_START_ANGLE, OUTSIDE);
+    const inside = traceCircles(SPHERE_START_ANGLE);
+
+    expect(inside.flat().length).toBeGreaterThan(0);
+    expect(inside.flat().length).toBeLessThan(whole.flat().length);
+    expect(inside.some((circle) => moves(circle).length > 1)).toBe(true);
+    expect(trace(SPHERE_START_ANGLE, PAST)).toEqual([]);
+  });
+
+  it("uses the rest camera unless told otherwise", () => {
+    expect(trace(SPHERE_START_ANGLE)).toEqual(trace(SPHERE_START_ANGLE, REST_CAMERA));
+  });
+
+  it("keeps every coordinate within the clamp range, even from inside the sphere", () => {
+    const near: Vec3 = [0.4, 0.3, -0.85];
+    const coordinates = [trace(0), trace(SPHERE_START_ANGLE, near), trace(2.4, near)]
+      .flat()
+      .flatMap(([, x, y]) => [x, y]);
+
+    expect(Math.min(...coordinates)).toBeGreaterThanOrEqual(CLAMP_MIN);
+    expect(Math.max(...coordinates)).toBeLessThanOrEqual(CLAMP_MAX);
+    expect(Math.max(...coordinates)).toBe(CLAMP_MAX);
   });
 
   it("preserves unit radius under orientation", () => {
@@ -30,10 +111,8 @@ describe("sphere geometry", () => {
   });
 
   it("returns to its start after a full turn", () => {
-    expect(sphereStrokes(Math.PI * 2)).toEqual(sphereStrokes(0));
-    expect(sphereStrokes(SPHERE_START_ANGLE + Math.PI * 2)).toEqual(
-      sphereStrokes(SPHERE_START_ANGLE),
-    );
+    expect(trace(Math.PI * 2)).toEqual(trace(0));
+    expect(trace(SPHERE_START_ANGLE + Math.PI * 2)).toEqual(trace(SPHERE_START_ANGLE));
   });
 
   it("moves the camera with the sway clock", () => {
@@ -41,7 +120,7 @@ describe("sphere geometry", () => {
     const [x1, y1] = swayCamera(20_000);
     expect(x0).not.toBe(x1);
     expect(y0).not.toBe(y1);
-    expect(sphereStrokes(0, swayCamera(20_000))).not.toEqual(sphereStrokes(0, swayCamera(0)));
+    expect(trace(0, swayCamera(20_000))).not.toEqual(trace(0, swayCamera(0)));
   });
 
   it("keeps the sway camera at the rest depth", () => {
@@ -63,7 +142,6 @@ describe("sphere geometry", () => {
       expect(y).toBeCloseTo(ey, 10);
       expect(z).toBeCloseTo(ez, 10);
     }
-    const sweep = sphereStrokes(0).join(" ") === sphereStrokes(1.1).join(" ");
-    expect(sweep).toBe(false);
+    expect(trace(1.1)).not.toEqual(trace(0));
   });
 });

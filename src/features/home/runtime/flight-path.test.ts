@@ -1,8 +1,8 @@
 import {
+  DEPTH_FOG,
   MAX_CARD_SCALE,
   cardKeyframes,
   focalPixels,
-  fogKeyframes,
   frameAt,
   sectionCentre,
   sidewaysRoute,
@@ -199,7 +199,34 @@ describe("sidewaysRoute", () => {
   });
 
   it("lifts the fog for the pan and restores it on landing", () => {
-    expect(fogKeyframes().map((frame) => frame["--depth-fog"])).toEqual([0.3, 1, 1, 0.3]);
-    expect(fogKeyframes().map((frame) => frame.offset)).toEqual([0, PULLED, PUSHING, 1]);
+    for (const direction of ["right", "left"] as const) {
+      const route = sidewaysRoute(direction, 1920, 1080);
+      const fogAt = (t: number) => frameAt(route, t).fog;
+
+      expect(DEPTH_FOG).toBe(0.3);
+      expect(fogAt(0)).toBe(DEPTH_FOG);
+      expect(fogAt(PULLED)).toBeCloseTo(1, 10);
+      expect(fogAt(PUSHING)).toBeCloseTo(1, 10);
+      expect(fogAt(1)).toBeCloseTo(DEPTH_FOG, 10);
+      for (const [i, t] of TIMES.entries()) {
+        const fog = fogAt(t);
+        const before = fogAt(TIMES[i - 1] ?? 0);
+        expect(fog).toBeGreaterThanOrEqual(DEPTH_FOG - 1e-9);
+        expect(fog).toBeLessThanOrEqual(1 + 1e-9);
+        if (t <= PULLED) expect(fog).toBeGreaterThanOrEqual(before);
+        else if (t <= PUSHING) expect(fog).toBeCloseTo(1, 10);
+        else expect(fog).toBeLessThanOrEqual(before);
+      }
+      expect(fogAt(PULLED / 2)).toBeGreaterThan((1 + DEPTH_FOG) / 2);
+      expect(fogAt((1 + PUSHING) / 2)).toBeCloseTo((1 + DEPTH_FOG) / 2, 10);
+    }
+  });
+});
+
+describe("frameAt fog on a depth flight", () => {
+  it("holds the resting fog all the way forward and back", () => {
+    for (const route of routes) {
+      for (const t of TIMES) expect(frameAt(route, t).fog).toBe(DEPTH_FOG);
+    }
   });
 });

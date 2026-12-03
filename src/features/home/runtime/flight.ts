@@ -2,7 +2,6 @@ import {
   cardKeyframes,
   flightMs,
   focalPixels,
-  fogKeyframes,
   frameAt,
   isSideways,
   sectionCentre,
@@ -39,7 +38,6 @@ type Flight = {
 
 const HOME_PATH = "/";
 const SIDEWAYS_PATHS = ["/about", "/contact", "/privacy", "/developers"];
-const BACKDROP_SELECTOR = "[data-grid]";
 const TITLE_SELECTOR = "[data-title]";
 const SECTION_ALIASES: Readonly<Record<string, string>> = { "/posts": "/blog" };
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -131,9 +129,6 @@ export function startFlight(root: Document = document) {
         pseudoElement: CARD_PSEUDO_ELEMENTS[role],
       }),
     );
-    if (!isSideways(current.route)) return;
-    const backdrop = root.querySelector(BACKDROP_SELECTOR);
-    if (backdrop) current.animations.push(backdrop.animate(fogKeyframes(), timing));
   };
 
   root.addEventListener(BEFORE_PREPARATION_EVENT, (event) => {

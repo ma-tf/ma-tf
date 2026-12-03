@@ -3,11 +3,11 @@
 Three view transitions share `src/styles/global.css`. Each is scoped to its own
 attribute on `<html>`, so none inherits another's animation.
 
-| Transition    | Scoped to                     | Runs on                                                              | Motion                                         |
-| ------------- | ----------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
-| Theme sweep   | `html[data-theme-sweep]`      | `toggleTheme`                                                        | `clip-path` wipe, 150ms                        |
-| Root fade     | `html[data-astro-transition]` | every router navigation                                              | the browser crossfade, shortened to 150ms      |
-| Sphere flight | `html[data-flight]`           | homepage title clicks, any page to home, any page to a sideways page | camera flight between spheres, 900ms or 1400ms |
+| Transition    | Scoped to                     | Runs on                                                      | Motion                                         |
+| ------------- | ----------------------------- | ------------------------------------------------------------ | ---------------------------------------------- |
+| Theme sweep   | `html[data-theme-sweep]`      | `toggleTheme`                                                | `clip-path` wipe, 150ms                        |
+| Root fade     | `html[data-astro-transition]` | every router navigation                                      | the browser crossfade, shortened to 150ms      |
+| Sphere flight | `html[data-flight]`           | homepage title clicks, any page to home, any sideways flight | camera flight between spheres, 900ms or 1400ms |
 
 See [ADR 010](adr/010-theme-transitions-via-view-transitions.md) for the sweep,
 [ADR 027](adr/027-client-router-keeps-the-music-playing.md) for the router and
@@ -25,7 +25,7 @@ picks the route from where the navigation starts and ends:
 - A homepage title (`[data-title]`) opening its section flies **forward** into
   that section's sphere.
 - Any navigation from another page to the homepage, including browser Back,
-  except from a sideways page, flies **back** along the reverse path: from the
+  except on a sideways flight, flies **back** along the reverse path: from the
   section's sphere for a section page or its subpages (`/posts/*` counts as
   Blog), from straight ahead for any other page.
 - `/about`, `/contact`, `/privacy` and `/developers` fly **right** on arrival and
@@ -53,10 +53,11 @@ share one opacity curve:
   leaves an empty gap of 60–85ms: about 75–160ms into a flight forward,
   700–785ms into one back.
 
-The persisted sphere backdrop (`site-sphere`) is drawn live below the card. Its
-`[data-sphere-leaving]` layer holds the current page's sphere and
-`[data-sphere-arriving]` the destination, drawn only during a flight, when the
-sphere driver reads `flightFrame()` and redraws both every frame. The header
+The persisted sphere backdrop (`site-sphere`) is drawn live below the card. The
+sphere driver draws the current page's sphere on its canvases; during a flight
+it reads `flightFrame()` and redraws that sphere and the destination's every
+frame, drawing its lines as strands
+([ADR 034](adr/034-sphere-lines-draw-as-strands.md)). The header
 (`site-header`), footer (`site-footer`) and page scrollbar (`site-scrollbar`)
 are named too, shown at once and drawn above the card, so the chrome stays
 still. `--flight-old-top` and `--flight-new-top` keep each card's vertical

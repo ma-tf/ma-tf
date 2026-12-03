@@ -1,22 +1,10 @@
-import type { ComponentProps } from "react";
-
-import {
-  SPHERE_START_ANGLE,
-  VIEWBOX_SIZE,
-  sphereStrokes,
-} from "@features/home/runtime/sphere-geometry";
 import { cva, type VariantProps } from "class-variance-authority";
 
-const SPHERE_STROKE_ID_PREFIX = "sphere-stroke";
-const SPHERE_ARRIVING_ID_PREFIX = "sphere-arriving-stroke";
-
-const SPHERE_PATHS = sphereStrokes(SPHERE_START_ANGLE);
-
-const sphereVariants = cva("block h-full w-full fill-none sphere-vector", {
+const sphereVariants = cva("block h-full w-full", {
   variants: {
     variant: {
-      base: "stroke-foreground/8",
-      spotlight: "stroke-foreground/20",
+      base: "text-foreground/8",
+      spotlight: "text-foreground/20",
     },
   },
   defaultVariants: {
@@ -24,33 +12,8 @@ const sphereVariants = cva("block h-full w-full fill-none sphere-vector", {
   },
 });
 
-function SphereStrokes({ spotlight, prefix }: { spotlight: boolean; prefix: string }) {
-  return SPHERE_PATHS.map((_, i) =>
-    spotlight ? <use key={i} href={`#${prefix}-${i}`} /> : <path key={i} id={`${prefix}-${i}`} />,
-  );
-}
-
-function Sphere({
-  variant,
-  ...props
-}: ComponentProps<"svg"> & VariantProps<typeof sphereVariants>) {
-  return (
-    <svg
-      viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
-      preserveAspectRatio="xMidYMid slice"
-      focusable="false"
-      data-sphere-grid
-      className={sphereVariants({ variant })}
-      {...props}
-    >
-      <g data-sphere-leaving>
-        <SphereStrokes spotlight={variant === "spotlight"} prefix={SPHERE_STROKE_ID_PREFIX} />
-      </g>
-      <g data-sphere-arriving>
-        <SphereStrokes spotlight={variant === "spotlight"} prefix={SPHERE_ARRIVING_ID_PREFIX} />
-      </g>
-    </svg>
-  );
+function Sphere({ variant }: VariantProps<typeof sphereVariants>) {
+  return <canvas data-sphere-grid className={sphereVariants({ variant })} />;
 }
 
 export function SphereBackdrop() {
@@ -58,7 +21,7 @@ export function SphereBackdrop() {
     <div
       aria-hidden="true"
       data-grid
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden mask-depth-fog transition-opacity duration-150 ease-out motion-reduce:transition-none print:hidden"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden transition-opacity duration-150 ease-out motion-reduce:transition-none print:hidden"
     >
       <div className="absolute inset-0">
         <Sphere variant="base" />

@@ -11,6 +11,20 @@ discovery surface for agents. This glossary names the concepts of that surface.
 An HTML document written for a human reader.
 _Avoid_: resource, route
 
+**Homepage**:
+The page at `/`, whose titles open the sections.
+_Avoid_: index, landing page
+
+**Section page**:
+The top page of one of the six sections the homepage titles open; posts, tag pages
+and single vignettes are its subpages.
+_Avoid_: title page, category
+
+**Supplementary page**:
+A page about the site or its owner, outside the sections: About, CV, Contact,
+Privacy or Developers.
+_Avoid_: side page, sideways page
+
 **Page inventory**:
 The single list of the site's pages and their kinds that the agent guide, the
 sitemap and the decision gate derive their page lists from.

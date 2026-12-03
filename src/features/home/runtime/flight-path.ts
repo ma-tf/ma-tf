@@ -11,7 +11,7 @@ type SidewaysRoute = { direction: "right" | "left"; destination: Vec3; eyeDistan
 export type FlightRoute = DepthRoute | SidewaysRoute;
 export type FlightRole = "leaving" | "arriving";
 type SphereView = { camera: Vec3; opacity: number };
-export type FlightFrame = Record<FlightRole, SphereView>;
+export type FlightFrame = Record<FlightRole, SphereView> & { fog: number };
 
 const DEPTH_FLIGHT_MS = 900;
 const LAUNCH_SPEED = 0.3;
@@ -24,7 +24,7 @@ const PUSH_MS = 400;
 const SPHERE_FILL = 0.85;
 const SPACING_MARGIN = 0.1;
 const SAMPLE_MS = 10;
-const DEPTH_FOG = 0.3;
+export const DEPTH_FOG = 0.3;
 export const MAX_CARD_SCALE = 20;
 const SECTION_DEPTH = 14;
 const SECTION_SPREAD = 3.4;
@@ -73,14 +73,17 @@ export const isSideways = (route: FlightRoute): route is SidewaysRoute =>
 export const flightMs = (route: FlightRoute) =>
   isSideways(route) ? SIDEWAYS_FLIGHT_MS : DEPTH_FLIGHT_MS;
 
+const phase = (t: number, start: number, duration: number) =>
+  clamp((clamp(t) * SIDEWAYS_FLIGHT_MS - start) / duration);
+
+const pulledBack = (t: number) =>
+  easeOut(phase(t, 0, PULL_MS)) - ease(phase(t, PUSH_START_MS, PUSH_MS));
+
 function sidewaysCameraAt({ destination, eyeDistance }: SidewaysRoute, t: number): Vec3 {
-  const ms = clamp(t) * SIDEWAYS_FLIGHT_MS;
-  const progress = (start: number, duration: number) => clamp((ms - start) / duration);
-  const pulled = easeOut(progress(0, PULL_MS)) - ease(progress(PUSH_START_MS, PUSH_MS));
   return [
-    destination[0] * ease(progress(PAN_START_MS, PAN_MS)),
+    destination[0] * ease(phase(t, PAN_START_MS, PAN_MS)),
     0,
-    (REST_DEPTH - eyeDistance) * pulled,
+    (REST_DEPTH - eyeDistance) * pulledBack(t),
   ];
 }
 
@@ -131,7 +134,8 @@ export function frameAt(route: FlightRoute, t: number): FlightFrame {
     camera: relative(camera, centreOf(route, role)),
     opacity: pageOpacity(route, role, camera),
   });
-  return { leaving: view("leaving"), arriving: view("arriving") };
+  const fog = isSideways(route) ? DEPTH_FOG + (1 - DEPTH_FOG) * pulledBack(t) : DEPTH_FOG;
+  return { leaving: view("leaving"), arriving: view("arriving"), fog };
 }
 
 export const focalPixels = (width: number, height: number) =>
@@ -152,10 +156,3 @@ export function cardKeyframes(route: FlightRoute, role: FlightRole, focal: numbe
     };
   });
 }
-
-export const fogKeyframes = (): Keyframe[] => [
-  { "--depth-fog": DEPTH_FOG, offset: 0, easing: "ease-out" },
-  { "--depth-fog": 1, offset: PULL_MS / SIDEWAYS_FLIGHT_MS },
-  { "--depth-fog": 1, offset: PUSH_START_MS / SIDEWAYS_FLIGHT_MS, easing: "ease-in-out" },
-  { "--depth-fog": DEPTH_FOG, offset: 1 },
-];

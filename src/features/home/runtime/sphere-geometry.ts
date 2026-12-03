@@ -1,4 +1,5 @@
 export type Vec3 = readonly [number, number, number];
+export type Pen = Pick<CanvasRenderingContext2D, "moveTo" | "lineTo">;
 
 export const VIEWBOX_SIZE = 1000;
 const VIEW = VIEWBOX_SIZE / 2;
@@ -31,7 +32,6 @@ const MERIDIAN_CENTER_DEGREES = 90;
 const PARALLEL_MIN_DEGREES = -75;
 const PARALLEL_MAX_DEGREES = 75;
 const PARALLEL_STEP_DEGREES = 10;
-const CHUNKS_PER_CIRCLE = 8;
 const COORDINATE_PRECISION = 10;
 
 function clamp(v: number) {
@@ -42,20 +42,20 @@ function quantize(v: number) {
   return Math.round(v * COORDINATE_PRECISION) / COORDINATE_PRECISION;
 }
 
-function tiltPoint([x, y, z]: Vec3): Vec3 {
-  const cos = Math.cos(TILT);
-  const sin = Math.sin(TILT);
-  return [x * cos - y * sin, x * sin + y * cos, z];
+const TILT_COS = Math.cos(TILT);
+const TILT_SIN = Math.sin(TILT);
+
+function orienter(theta: number) {
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+  return ([x, y, z]: Vec3): Vec3 => {
+    const yawed = x * cos + z * sin;
+    return [yawed * TILT_COS - y * TILT_SIN, yawed * TILT_SIN + y * TILT_COS, z * cos - x * sin];
+  };
 }
 
 export function orientPoint(point: Vec3, theta: number): Vec3 {
-  return tiltPoint(yawPoint(point, theta));
-}
-
-function yawPoint([x, y, z]: Vec3, theta: number): Vec3 {
-  const cos = Math.cos(theta);
-  const sin = Math.sin(theta);
-  return [x * cos + z * sin, y, z * cos - x * sin];
+  return orienter(theta)(point);
 }
 
 export function projectPoint(
@@ -103,45 +103,33 @@ function parallelCircle(lat: number): Vec3[] {
   return points;
 }
 
-function split(points: Vec3[], parts: number): Vec3[][] {
-  const out: Vec3[][] = [];
-  for (let i = 0; i < parts; i++) {
-    const start = Math.round((i * (points.length - 1)) / parts);
-    const end = Math.round(((i + 1) * (points.length - 1)) / parts);
-    out.push(points.slice(start, end + 1));
-  }
-  return out;
-}
-
-const STROKES: Vec3[][] = (() => {
-  const strokes: Vec3[][] = [];
+const CIRCLES: Vec3[][] = (() => {
+  const circles: Vec3[][] = [];
   for (let k = -MERIDIANS_EACH_SIDE; k <= MERIDIANS_EACH_SIDE; k++) {
-    const circle = meridianCircle(
-      (MERIDIAN_CENTER_DEGREES + k * MERIDIAN_STEP_DEGREES) * DEG_TO_RAD,
+    circles.push(
+      meridianCircle((MERIDIAN_CENTER_DEGREES + k * MERIDIAN_STEP_DEGREES) * DEG_TO_RAD),
     );
-    strokes.push(...split(circle, CHUNKS_PER_CIRCLE));
   }
   for (let lat = PARALLEL_MIN_DEGREES; lat <= PARALLEL_MAX_DEGREES; lat += PARALLEL_STEP_DEGREES) {
-    const circle = parallelCircle(lat);
-    strokes.push(...split(circle, CHUNKS_PER_CIRCLE));
+    circles.push(parallelCircle(lat));
   }
-  return strokes;
+  return circles;
 })();
 
-export function sphereStrokes(theta: number, camera: Vec3 = REST_CAMERA): string[] {
-  return STROKES.map((stroke) => {
-    const runs: string[] = [];
-    let current: string[] = [];
-    for (const point of stroke) {
-      const projected = projectPoint(orientPoint(point, theta), camera);
+export function traceSphere(penFor: () => Pen, theta: number, camera: Vec3 = REST_CAMERA) {
+  const orient = orienter(theta);
+  for (const circle of CIRCLES) {
+    const pen = penFor();
+    let drawing = false;
+    for (const point of circle) {
+      const projected = projectPoint(orient(point), camera);
       if (projected === null) {
-        if (current.length > 1) runs.push(`M ${current.join(" L ")}`);
-        current = [];
+        drawing = false;
         continue;
       }
-      current.push(`${projected[0]} ${projected[1]}`);
+      if (drawing) pen.lineTo(projected[0], projected[1]);
+      else pen.moveTo(projected[0], projected[1]);
+      drawing = true;
     }
-    if (current.length > 1) runs.push(`M ${current.join(" L ")}`);
-    return runs.join(" ");
-  });
+  }
 }

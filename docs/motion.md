@@ -14,11 +14,11 @@ Three independent drivers run on every page. Two are started once by
 `startParallax()` from `Layout.astro`, and each disables itself when its
 breakpoint or motion condition stops holding.
 
-| Driver  | Runs when     | Reads input | Moves                                                                                                       |
-| ------- | ------------- | ----------- | ----------------------------------------------------------------------------------------------------------- |
-| Pointer | width ≥ 768px | `mousemove` | every `[data-parallax]` layer in `document`                                                                 |
-| Scroll  | width ≤ 767px | `scroll`    | `[data-parallax*]` layers inside every `[data-parallax-scroll]` frame, plus `[data-parallax-push]`          |
-| Sphere  | always        | `rAF` clock | every `svg[data-sphere-grid]` path `d`; spin (one turn per 960s) and sway at 15fps, every frame in a flight |
+| Driver  | Runs when     | Reads input | Moves                                                                                                 |
+| ------- | ------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| Pointer | width ≥ 768px | `mousemove` | every `[data-parallax]` layer in `document`                                                           |
+| Scroll  | width ≤ 767px | `scroll`    | `[data-parallax*]` layers inside every `[data-parallax-scroll]` frame, plus `[data-parallax-push]`    |
+| Sphere  | always        | `rAF` clock | every `canvas[data-sphere-grid]`; spin (one turn per 960s) and sway at 15fps, every frame in a flight |
 
 - The breakpoint is `(max-width: 767px)`; the pointer driver is the inverse.
 - All three drivers stand down while `(prefers-reduced-motion: reduce)` matches.
@@ -68,7 +68,7 @@ visible count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 ## Also in this topic
 
 - [Page transitions](motion-transitions.md) — theme sweep, crossfade, sphere flight.
-- [Sideways flight](motion-sideways.md) — flight to and from the four side pages.
+- [Sideways flight](motion-sideways.md) — flight for four supplementary pages.
 - [Motion attributes](motion-attributes.md) — `data-parallax*` attribute and default.
 - [Glyph resolve](motion-resolve.md) — alien-font titles and fragments.
 - [Cut lines](motion-cut-lines.md) — cropped text behind homepage titles.

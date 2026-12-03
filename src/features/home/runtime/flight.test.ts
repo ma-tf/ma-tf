@@ -1,11 +1,6 @@
 // @vitest-environment happy-dom
 import { flightFrame, flightRoute, startFlight } from "@features/home/runtime/flight";
-import {
-  fogKeyframes,
-  frameAt,
-  sectionCentre,
-  sidewaysRoute,
-} from "@features/home/runtime/flight-path";
+import { frameAt, sectionCentre, sidewaysRoute } from "@features/home/runtime/flight-path";
 import { recordVisit, startRootState } from "@lib/root-state";
 import { sectionPaths } from "@lib/site-nav";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -334,12 +329,11 @@ describe("startFlight", () => {
     expectLanded();
   });
 
-  it("flies sideways with the fog lifted and the destination's entrances finished", async () => {
+  it("flies sideways with the fog left to the sphere and the destination's entrances finished", async () => {
     document.body.innerHTML = "<div data-grid></div><main></main>";
-    const fog = { cancel: vi.fn(), currentTime: 0 };
-    const animateFog = vi.fn(() => fog);
-    const backdrop = document.querySelector("[data-grid]") as Element;
-    backdrop.animate = animateFog as unknown as Element["animate"];
+    const animateBackdrop = vi.fn();
+    const backdrop = document.querySelector("[data-grid]") as HTMLElement;
+    backdrop.animate = animateBackdrop as unknown as Element["animate"];
     const transition = new FakeViewTransition();
     const newDocument = swap(prepare("/blog", "/about"), transition);
 
@@ -350,14 +344,15 @@ describe("startFlight", () => {
     await settle();
 
     expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([1400, 1400]);
-    expect(animateFog).toHaveBeenCalledExactlyOnceWith(fogKeyframes(), {
-      duration: 1400,
-      fill: "both",
-    });
+    expect(cards).toHaveLength(2);
+    expect(animateBackdrop).not.toHaveBeenCalled();
+    expect(backdrop.style.getPropertyValue("--depth-fog")).toBe("");
+    expect(flightFrame()?.fog).toBe(0.3);
     for (const card of cards) card.currentTime = 700;
     expect(flightFrame()).toEqual(
       frameAt(sidewaysRoute("right", view().innerWidth, view().innerHeight), 700 / 1400),
     );
+    expect(flightFrame()?.fog).toBeCloseTo(1, 10);
     cards[0]?.resolveReady();
     await settle();
     expect(sfx.playSfx.mock.calls).toEqual([["flight"]]);
@@ -365,7 +360,7 @@ describe("startFlight", () => {
     transition.resolveFinished();
     await settle();
 
-    expect(fog.cancel).toHaveBeenCalled();
+    expect(animateBackdrop).not.toHaveBeenCalled();
     expectLanded();
   });
 

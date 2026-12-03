@@ -32,7 +32,8 @@ backdrop's
 below the card, and the sphere driver draws two spheres in it: the current
 page's and the destination's. At rest it draws only the current page's. The
 cards are not filled, so the spheres show between the content. A sideways flight
-also lifts the layer's depth fog, so the pulled-back spheres show
+also clears the depth fog the sphere driver paints on its canvases, so the
+pulled-back spheres show
 ([motion-sideways](../motion-sideways.md)). The
 sphere is named only for the flight: in the ordinary crossfade `<main>` has no
 name, so a named sphere would draw above the content.
@@ -48,8 +49,9 @@ no longer feeds the spotlight, only the wires.
 
 - The sphere reads as the space every page sits in, and the flight moves
   through it.
-- One SVG pair on every page instead of one per page, and no restart at each
-  navigation.
+- One backdrop on every page instead of one per page, and no restart at each
+  navigation. It now draws on canvas, its lines as strands
+  ([ADR 034](034-sphere-lines-draw-as-strands.md)).
 
 ### Negative
 
