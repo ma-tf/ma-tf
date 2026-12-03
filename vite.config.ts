@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite-plus";
+import { configDefaults, defineConfig } from "vite-plus";
 
 export default defineConfig({
   fmt: {
@@ -135,6 +135,7 @@ export default defineConfig({
     "*.astro": "vpx astro check",
   },
   test: {
+    exclude: [...configDefaults.exclude, ".scratch/**"],
     alias: {
       "astro:middleware": "astro/virtual-modules/middleware.js",
       "astro:transitions/client": "astro/virtual-modules/transitions-router.js",
