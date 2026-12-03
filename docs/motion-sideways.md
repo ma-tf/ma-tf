@@ -25,9 +25,11 @@ the cards move visibly from the first frames:
 | Pan       | 200–1200ms  | sideways to the destination's sphere               |
 | Push in   | 1000–1400ms | into the destination's sphere, to its resting view |
 
-The pull-back distance makes the sphere's radius 85% of half the viewport's
+The pull-back distance makes the sphere's radius 85% of half the sphere canvas's
 shorter side, and the spacing starts the destination's sphere just off-screen, so
-both follow the viewport. Content stays ahead of the eye throughout, so neither
+both follow the canvas `sphereBounds` measures at launch
+([Flight card](motion-flight-card.md)), not the window. Content stays ahead of
+the eye throughout, so neither
 page fades. Cards draw above the whole backdrop, so a sphere's front wires pass
 behind its content.
 
