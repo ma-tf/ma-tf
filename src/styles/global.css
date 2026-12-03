@@ -781,18 +781,18 @@ html[data-astro-transition]::view-transition-new(root) {
 
   html[data-flight]::view-transition-old(flight-card) {
     top: calc(var(--flight-old-top, 0px) - var(--flight-new-top, 0px));
-    transform-origin: 50% calc(50vh - var(--flight-old-top, 0px));
+    transform-origin: 50% calc(var(--flight-centre, 50vh) - var(--flight-old-top, 0px));
     clip-path: inset(
       max(0px, calc(0px - var(--flight-old-top, 0px))) 0
-        max(0px, calc(100% - 100vh + var(--flight-old-top, 0px))) 0
+        max(0px, calc(100% - var(--flight-bottom, 100vh) + var(--flight-old-top, 0px))) 0
     );
   }
 
   html[data-flight]::view-transition-new(flight-card) {
-    transform-origin: 50% calc(50vh - var(--flight-new-top, 0px));
+    transform-origin: 50% calc(var(--flight-centre, 50vh) - var(--flight-new-top, 0px));
     clip-path: inset(
       max(0px, calc(0px - var(--flight-new-top, 0px))) 0
-        max(0px, calc(100% - 100vh + var(--flight-new-top, 0px))) 0
+        max(0px, calc(100% - var(--flight-bottom, 100vh) + var(--flight-new-top, 0px))) 0
     );
   }
 }

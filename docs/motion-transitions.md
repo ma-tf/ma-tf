@@ -38,12 +38,9 @@ first frame (`LAUNCH_SPEED`) and eases out, the camera's sideways offset runs ah
 head-on, passing the homepage's content and sphere until the eye rests inside
 the destination sphere.
 
-While the flight runs, `<main>` is the `flight-card` snapshot. `cardKeyframes`
-samples the path into Web Animations on the old and new card, which scale and
-move each card with its sphere's perspective, its content plane at the sphere
-centre's depth. The focal length follows the viewport's larger side, as the
-sphere is drawn. On forward and back flights, each page's sphere and content
-share one opacity curve:
+While the flight runs, `<main>` is the `flight-card` snapshot, moved with its
+sphere's perspective ([Flight card](motion-flight-card.md)). On forward and back
+flights, each page's sphere and content share one opacity curve:
 
 - The homepage fades out as its content nears the eye, and going back fades in
   as it comes back in front.
@@ -60,11 +57,7 @@ frame, drawing its lines as strands
 ([ADR 034](adr/034-sphere-lines-draw-as-strands.md)). The header
 (`site-header`), footer (`site-footer`) and page scrollbar (`site-scrollbar`)
 are named too, shown at once and drawn above the card, so the chrome stays
-still. `--flight-old-top` and `--flight-new-top` keep each card's vertical
-placement and centre the scaling on the viewport whatever the scroll position.
-They also place the `clip-path` that crops each card to the viewport, so a tall
-page flies as one screen rather than its full height.
-The duration is an [ADR 011](adr/011-motion-timing-budget.md) exemption.
+still. The duration is an [ADR 011](adr/011-motion-timing-budget.md) exemption.
 
 ## Gates
 

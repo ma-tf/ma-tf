@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
-import { flightFrame, flightRoute, startFlight } from "@features/home/runtime/flight";
-import { frameAt, sectionCentre, sidewaysRoute } from "@features/home/runtime/flight-path";
+import { flightFrame, flightRoute, sphereBounds, startFlight } from "@features/home/runtime/flight";
+import {
+  cardKeyframes,
+  focalPixels,
+  frameAt,
+  sectionCentre,
+  sidewaysRoute,
+} from "@features/home/runtime/flight-path";
 import { recordVisit, startRootState } from "@lib/root-state";
 import { sectionPaths } from "@lib/site-nav";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -44,6 +50,8 @@ class FakeCard {
     this.rejectReady = reject;
   });
   cancel = vi.fn(() => this.rejectReady(new Error("cancelled")));
+  pause = vi.fn();
+  finish = vi.fn();
 
   constructor() {
     this.ready.catch(() => {});
@@ -149,8 +157,17 @@ describe("startFlight", () => {
   let cards: FakeCard[];
   let reduced = false;
   let destination = url("/");
+  let clock = 0;
+  let frames: FrameRequestCallback[] = [];
 
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  function advance(ms: number) {
+    clock += ms;
+    const due = frames;
+    frames = [];
+    for (const frame of due) frame(clock);
+  }
 
   function prepare(from: string, to: string, sourceElement?: Element) {
     const navigation = new AbortController();
@@ -197,6 +214,8 @@ describe("startFlight", () => {
     expect(html().dataset.flight).toBeUndefined();
     expect(html().style.getPropertyValue("--flight-old-top")).toBe("");
     expect(html().style.getPropertyValue("--flight-new-top")).toBe("");
+    expect(html().style.getPropertyValue("--flight-centre")).toBe("");
+    expect(html().style.getPropertyValue("--flight-bottom")).toBe("");
     expect(flightFrame()).toBeUndefined();
   }
 
@@ -218,9 +237,20 @@ describe("startFlight", () => {
       return card;
     });
     html().animate = animate as unknown as HTMLElement["animate"];
+    clock = 0;
+    frames = [];
+    Object.defineProperty(document, "timeline", {
+      configurable: true,
+      value: {
+        get currentTime() {
+          return clock;
+        },
+      },
+    });
     Object.assign(view(), {
       ViewTransition: FakeViewTransition,
       matchMedia: () => ({ matches: reduced }),
+      requestAnimationFrame: (frame: FrameRequestCallback) => frames.push(frame),
     });
     Object.assign(document, { startViewTransition: () => new FakeViewTransition() });
   });
@@ -314,6 +344,52 @@ describe("startFlight", () => {
     expect(html().style.getPropertyValue("--flight-old-top")).toBe("14px");
   });
 
+  it("centres the cards on the sphere's canvas, not the layout viewport", async () => {
+    document.body.innerHTML = "<canvas data-sphere-grid></canvas><main></main>";
+    const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => new DOMRect(0, 0, 390, 664);
+    Object.assign(view(), { innerWidth: 390, innerHeight: 844 });
+    const transition = new FakeViewTransition();
+    swap(prepare("/", "/about"), transition);
+
+    expect(html().style.getPropertyValue("--flight-centre")).toBe("332px");
+    expect(html().style.getPropertyValue("--flight-bottom")).toBe("664px");
+
+    transition.resolveReady();
+    await settle();
+
+    const [keyframes] = animate.mock.calls[1] as [Keyframe[]];
+    const canvasRoute = sidewaysRoute("right", 390, 664);
+    expect(keyframes).toEqual(cardKeyframes(canvasRoute, "arriving", focalPixels(390, 664)));
+  });
+
+  it("steps both cards on the frame clock the sphere reads, then finishes them", async () => {
+    const transition = new FakeViewTransition();
+    swap(prepare("/", "/blog", titleLink("/blog")), transition);
+    clock = 5000;
+    transition.resolveReady();
+    await settle();
+
+    for (const card of cards) expect(card.pause).toHaveBeenCalled();
+    advance(450);
+
+    expect(cards.map((card) => card.currentTime)).toEqual([450, 450]);
+    expect(flightFrame()).toEqual(frameAt({ direction: "forward", section: centreOf(0) }, 0.5));
+
+    advance(600);
+
+    for (const card of cards) expect(card.finish).toHaveBeenCalledTimes(1);
+    expect(frames).toHaveLength(0);
+    expect(flightFrame()).toEqual(frameAt({ direction: "forward", section: centreOf(0) }, 1));
+  });
+
+  it("falls back to the window when the sphere's canvas has no box", () => {
+    document.body.innerHTML = "<main></main>";
+    Object.assign(view(), { innerWidth: 390, innerHeight: 844 });
+
+    expect(sphereBounds(document)).toEqual({ width: 390, height: 844, centre: 422, bottom: 844 });
+  });
+
   it("marks a flight back home on both documents", () => {
     const signal = prepare("/posts/hello", "/");
     expect(html().dataset.flight).toBe("back");
@@ -348,7 +424,7 @@ describe("startFlight", () => {
     expect(animateBackdrop).not.toHaveBeenCalled();
     expect(backdrop.style.getPropertyValue("--depth-fog")).toBe("");
     expect(flightFrame()?.fog).toBe(0.3);
-    for (const card of cards) card.currentTime = 700;
+    advance(700);
     expect(flightFrame()).toEqual(
       frameAt(sidewaysRoute("right", view().innerWidth, view().innerHeight), 700 / 1400),
     );
