@@ -48,6 +48,17 @@ the shadcn rules, so each class must be a complete string: compose conditional
 classes with `cn()` (the `cn` package) in TSX, and with `class:list` in Astro.
 Static templates, bare variables and `class:list` arrays remain allowed.
 
+## Single-use helpers
+
+`functions/no-single-use-helper` warns when a function that isn't exported is
+called from exactly one place. Recursive calls, PascalCase components and
+`use*` hooks don't count, and neither does passing the function by name, such
+as `onClick={handler}`. It is a warning, not an error: a helper that names an
+expression (`easeOut`, `separatesHeading`) often reads better than the inlined
+form, so inline only where the name adds nothing. The optional
+`maxStatements` option limits it to helpers with bodies of that size or
+smaller.
+
 ## Static quality gate
 
 `vpx fallow` exits 0 when clean and 1 on findings. The pre-push hook

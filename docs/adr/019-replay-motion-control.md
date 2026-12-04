@@ -39,10 +39,10 @@ until it lands. The store is scoped to the tab session, so a new tab replays the
 entrance once.
 
 `global.css` disables the page-load entrances (`animate-fade-up-*`,
-`animate-fade-in`) while `data-motion` carries either value, and disables the
-scroll reveals (`animate-fade-in-scroll`, `animate-reveal`) and the typewriter
-only for `skipped`: a revisit skips the load motion while the reveals, which
-respond to the reader's own scrolling, still play. `startTypewriter` declines
+`animate-fade-in`) for `skipped` and ends them at once for `revisit`, so
+[the fold](../motion-reveal.md#the-fold) still sees them. It disables the scroll reveals (`animate-fade-in-scroll`, `animate-reveal`)
+and the typewriter only for `skipped`: a revisit skips the load motion while the
+reveals, which respond to the reader's own scrolling, still play. `startTypewriter` declines
 while any `data-motion` value is present. The reduced-motion off-switches stay,
 so a visitor whose OS reduces motion is covered without JavaScript.
 

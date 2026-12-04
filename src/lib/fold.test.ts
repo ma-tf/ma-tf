@@ -1,4 +1,4 @@
-import { entranceStagger, foldPlace, settleFold } from "@lib/fold";
+import { foldPlace, settleFold } from "@lib/fold";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -63,25 +63,23 @@ describe("settleFold", () => {
     const second = node({ top: 800, bottom: 1000 }, { animations: ["flickerIn"] });
     const third = node({ top: 1200, bottom: 1400 }, { animations: ["fadeUpFade"] });
 
-    const result = settleFold(page([first, second, third]));
+    settleFold(page([first, second, third]));
 
     expect([first, second, third].map((candidate) => candidate.dataset.fold)).toEqual([
       "above",
       "above",
       "below",
     ]);
-    expect(result).toEqual({ above: 2, below: 1 });
   });
 
   it("leaves a candidate with no running entrance alone", () => {
     const still = node({ top: 1200, bottom: 1400 }, { animations: ["iconCrossfade"] });
     const gated = node({ top: 1200, bottom: 1400 });
 
-    const result = settleFold(page([still, gated]));
+    settleFold(page([still, gated]));
 
     expect(still.dataset.fold).toBe("");
     expect(gated.dataset.fold).toBe("");
-    expect(result).toEqual({ above: 0, below: 0 });
   });
 
   it("counts a descendant's entrance through a subtree query", () => {
@@ -125,7 +123,8 @@ describe("settleFold", () => {
   it("does nothing where the browser cannot list animations", () => {
     const { getAnimations: _, ...candidate } = node({ top: 1200, bottom: 1400 });
 
-    expect(settleFold(page([candidate]))).toEqual({ above: 0, below: 0 });
+    settleFold(page([candidate]));
+
     expect(candidate.dataset.fold).toBe("");
   });
 });
@@ -133,9 +132,7 @@ describe("settleFold", () => {
 describe("entrances under the motion control", () => {
   const css = readFileSync("src/styles/global.css", "utf8");
   const entranceRule = (motion: string) =>
-    new RegExp(
-      `html\\[data-motion="${motion}"\\]\\s*:is\\(\\s*\\[class\\*="animate-fade-up"\\][^{]*\\{([^}]*)\\}`,
-    ).exec(css)?.[1] ?? "";
+    new RegExp(`html\\[data-motion="${motion}"\\] &[^{]*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
 
   it("finish at once on a revisit, so the fold still sees them", () => {
     const rule = entranceRule("revisit");
@@ -147,20 +144,5 @@ describe("entrances under the motion control", () => {
 
   it("stay off after a skip, so the fold is inert", () => {
     expect(entranceRule("skipped")).toMatch(/animation:\s*none/);
-  });
-});
-
-describe("entranceStagger", () => {
-  it("offsets each place by the step", () => {
-    expect(entranceStagger(0, 100)).toBe("0ms");
-    expect(entranceStagger(3, 100)).toBe("300ms");
-  });
-
-  it("holds the offset at the cap so a long list stays bounded", () => {
-    expect(entranceStagger(40, 100)).toBe(entranceStagger(8, 100));
-  });
-
-  it("takes a longer cap for a list of many short steps", () => {
-    expect(entranceStagger(40, 50, 15)).toBe("750ms");
   });
 });

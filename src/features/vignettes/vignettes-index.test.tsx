@@ -1,4 +1,4 @@
-import { VignettesIndex } from "@features/vignettes/vignettes-menu";
+import { VignettesIndex } from "@features/vignettes/vignettes-index";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -33,7 +33,7 @@ describe("VignettesIndex", () => {
   it("holds the thumbnail stagger at its last offset", () => {
     const html = render();
 
-    expect(html.match(/--entrance-stagger:400ms/g)).toHaveLength(2);
+    expect(html.match(/animation-stagger-400/g)).toHaveLength(2);
   });
 
   it("staggers the section navigation", () => {

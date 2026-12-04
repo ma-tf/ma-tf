@@ -1,9 +1,8 @@
-import type { ComponentProps, CSSProperties } from "react";
+import type { ComponentProps } from "react";
 
 import { Link } from "@components/link";
 import { NavButton } from "@components/nav-button";
 import { TitleStop } from "@components/title-stop";
-import { entranceStagger } from "@lib/fold";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -12,6 +11,18 @@ const PROJECTS_NAVIGATION_LINKS = [
   { href: "/blog", label: "Blog" },
   { href: "/photography", label: "Photography" },
   { href: "/music", label: "Music" },
+] as const;
+
+const PROJECT_ROW_STAGGERS = [
+  "animation-stagger-0",
+  "animation-stagger-100",
+  "animation-stagger-200",
+  "animation-stagger-300",
+  "animation-stagger-400",
+  "animation-stagger-500",
+  "animation-stagger-600",
+  "animation-stagger-700",
+  "animation-stagger-800",
 ] as const;
 
 const PROJECT_TOPIC_DELAYS = [
@@ -96,9 +107,9 @@ export function ProjectRow({
   return (
     <article
       data-fold=""
-      style={{ "--entrance-stagger": entranceStagger(index, 100) } as CSSProperties}
       className={cn(
         "flex animate-fade-in flex-col gap-2 border-b border-border py-12 animation-delay-150 md:flex-row md:items-center md:gap-8",
+        PROJECT_ROW_STAGGERS[Math.min(index, PROJECT_ROW_STAGGERS.length - 1)],
         className,
       )}
       {...props}

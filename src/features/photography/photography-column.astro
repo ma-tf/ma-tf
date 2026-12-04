@@ -4,7 +4,6 @@ import {
 } from "@features/photography/photography-column-item";
 import { type PhotographyDialogPhoto } from "@features/photography/photography-column-item-context";
 import { render, type CollectionEntry } from "astro:content";
-import { entranceStagger } from "@lib/fold";
 
 interface Props {
 	items: {
@@ -17,6 +16,25 @@ interface Props {
 const { items, orientation } = Astro.props;
 const rowSpan = orientation === "portrait" ? "md:row-span-3" : "md:row-span-2";
 
+const PHOTOGRAPHY_STAGGERS = [
+	"md:animation-stagger-0",
+	"md:animation-stagger-100",
+	"md:animation-stagger-200",
+	"md:animation-stagger-300",
+	"md:animation-stagger-400",
+	"md:animation-stagger-500",
+	"md:animation-stagger-600",
+	"md:animation-stagger-700",
+	"md:animation-stagger-800",
+];
+
+const PHOTOGRAPHY_MOBILE_STAGGERS = [
+	"animation-stagger-0",
+	"animation-stagger-50",
+	"animation-stagger-100",
+	"animation-stagger-150",
+];
+
 const renderedItems = await Promise.all(
 	items.map(async (item) => ({
 		...item,
@@ -28,13 +46,17 @@ const renderedItems = await Promise.all(
 <div class="grid grid-cols-1 gap-4">
 	{
 		renderedItems.map(({ photography, photo, Content }, row) => {
+			const place = Math.min(row * 4 + photography.data.column - 1, PHOTOGRAPHY_STAGGERS.length - 1);
+			const mobilePlace = Math.min(row, PHOTOGRAPHY_MOBILE_STAGGERS.length - 1);
 			return (
 				<div
 					data-fold=""
-					style={{
-						"--entrance-stagger": entranceStagger(row * 4 + photography.data.column - 1, 100),
-					}}
-					class:list={[rowSpan, "grid animation-delay-900 md:animate-fade-in"]}
+					class:list={[
+						rowSpan,
+						"grid animate-fade-in animation-delay-1500 md:animation-delay-900",
+						PHOTOGRAPHY_MOBILE_STAGGERS[mobilePlace],
+						PHOTOGRAPHY_STAGGERS[place],
+					]}
 				>
 					<PhotographyColumnItem photo={photo} orientation={orientation} client:load>
 						<Content />

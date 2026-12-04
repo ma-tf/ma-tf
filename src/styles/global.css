@@ -119,18 +119,6 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
   }
 }
 
-:is([data-fold="below"], [data-fold="revealed"]):is(
-  [class*="animate-fade-up"],
-  [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
-),
-:is([data-fold="below"], [data-fold="revealed"])
-  :is(
-    [class*="animate-fade-up"],
-    [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
-  ) {
-  animation: none;
-}
-
 :is([data-fold="below"], [data-fold="revealed"]) {
   transition:
     opacity 500ms var(--ease-out-expo),
@@ -469,35 +457,32 @@ html[data-motion="skipped"] [data-fold="below"] {
   );
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"]) {
+:is([class*="animate-fade-up"], [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])) {
+  html[data-motion="skipped"] &,
+  &:is([data-fold="below"], [data-fold="revealed"]),
+  :is([data-fold="below"], [data-fold="revealed"]) & {
     animation: none;
   }
-}
 
-html[data-motion="skipped"]
-  :is(
-    [class*="animate-fade-up"],
-    [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
-  ) {
-  animation: none;
-}
+  html[data-motion="revisit"] & {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
 
-html[data-motion="revisit"]
-  :is(
-    [class*="animate-fade-up"],
-    [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
-  ) {
-  animation-duration: 0s;
-  animation-delay: 0s;
-}
+  html[data-flight] & {
+    animation-play-state: paused;
+  }
 
-html[data-flight]
-  :is(
-    [class*="animate-fade-up"],
-    [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
-  ) {
-  animation-play-state: paused;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  @media print {
+    opacity: 1;
+    transform: none;
+    animation: none;
+    transition: none;
+  }
 }
 
 html[data-motion="skipped"] .animate-fade-in-scroll {
@@ -1033,6 +1018,10 @@ body {
   --delay: calc(--value(integer) * 1ms);
 }
 
+@utility animation-stagger-* {
+  --entrance-stagger: calc(--value(integer) * 1ms);
+}
+
 @utility -animation-delay-* {
   --delay: calc(--value(integer) * -1ms);
 }
@@ -1401,9 +1390,7 @@ html.dark pre[data-language] {
   }
 
   [data-fold],
-  [class*="animate-reveal"],
-  [class*="animate-fade-up"],
-  [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"]) {
+  [class*="animate-reveal"] {
     opacity: 1;
     transform: none;
     animation: none;
