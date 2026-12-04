@@ -1,3 +1,5 @@
+import { afterFlight } from "@lib/page-lifecycle";
+
 const SELECTOR = "[data-typewriter]";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const CHAR_INTERVAL = 6;
@@ -82,10 +84,12 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   let index = 0;
   let timer = 0;
   let finished = false;
+  let stopWaiting = () => {};
 
   const finish = () => {
     if (finished) return;
     finished = true;
+    stopWaiting();
     window.clearTimeout(timer);
     for (let remaining = index; remaining < chars.length; remaining += 1) {
       chars[remaining]?.classList.add(TYPED_CLASS);
@@ -97,6 +101,7 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   const cancel = () => {
     if (finished) return;
     finished = true;
+    stopWaiting();
     window.clearTimeout(timer);
     caretNode?.remove();
   };
@@ -113,7 +118,9 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
     timer = window.setTimeout(reveal, interval);
   };
 
-  timer = window.setTimeout(reveal, options.startDelay ?? 0);
+  stopWaiting = afterFlight(() => {
+    timer = window.setTimeout(reveal, options.startDelay ?? 0);
+  });
   return { finish, cancel };
 }
 

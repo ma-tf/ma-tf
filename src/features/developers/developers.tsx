@@ -70,8 +70,9 @@ export function DevelopersContent({ className, ...props }: ComponentProps<"div">
 export function DevelopersCard({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
+      data-fold=""
       className={cn(
-        "w-full max-w-none animate-reveal corner-brackets-8 corner-thickness-1 md:w-auto md:max-w-card md:transform-none md:animate-fade-in md:corner-brackets-4 md:opacity-100",
+        "w-full max-w-none animate-fade-in corner-brackets-8 corner-thickness-1 md:w-auto md:max-w-card md:corner-brackets-4",
         className,
       )}
       {...props}

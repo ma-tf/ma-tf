@@ -14,28 +14,28 @@ export function ParallaxBackgrounds() {
           alt=""
           fetchPriority="high"
           decoding="async"
-          className="absolute top-0 left-0 max-w-none"
+          className="absolute top-0 left-0 max-w-none animate-fade-in animation-delay-100"
         />
         <img
           data-parallax={12}
           src="/tags-bg-2.avif"
           alt=""
           decoding="async"
-          className="absolute top-0 left-0 max-w-none"
+          className="absolute top-0 left-0 max-w-none animate-fade-in animation-delay-300"
         />
         <img
           data-parallax={18}
           src="/tags-bg-3.avif"
           alt=""
           decoding="async"
-          className="absolute top-1 left-1.25 max-w-none dark:invert"
+          className="absolute top-1 left-1.25 max-w-none animate-fade-in animation-delay-500 dark:invert"
         />
         <img
           data-parallax={24}
           src="/tags-bg-4.avif"
           alt=""
           decoding="async"
-          className="absolute top-0 left-0 max-w-none dark:invert"
+          className="absolute top-0 left-0 max-w-none animate-fade-in animation-delay-700 dark:invert"
         />
       </div>
       <img
@@ -43,7 +43,7 @@ export function ParallaxBackgrounds() {
         src="/tags-bg-5.avif"
         alt=""
         decoding="async"
-        className="absolute -top-2.5 right-5.25 hidden max-w-none md:block dark:invert"
+        className="absolute -top-2.5 right-5.25 hidden max-w-none animate-fade-in animation-delay-900 md:block dark:invert"
       />
     </div>
   );

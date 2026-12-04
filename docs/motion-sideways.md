@@ -56,14 +56,16 @@ ease-in-out, on the cards' clock.
 
 ## Entrances
 
-A sideways flight in either direction, including one left to the homepage,
-and a section pan set `data-motion="revisit"` on the incoming document, so its page-load
-entrances and the `/developers` typewriter are finished before its card shows;
-scroll reveals still play. The visit is recorded as usual, and the motion
-control offers reset, which replays the entrance without a flight. A navigation
-that cannot fly, by the gates in [Page transitions](motion-transitions.md),
-keeps its entrance. If `ready` rejects, the flight removes only a `revisit` it
-introduced itself. Before the swap the entrance plays in full. After the swap
-the CSS entrances play, but the homepage's titles are settled readable (no glyph
-resolve), and if the page scripts have already run, the `/developers` typewriter
-doesn't type and the motion control stays on reset.
+Every sphere flight, in any direction or form, brings a page on its first visit
+in the tab as an empty card and plays its entrance once it lands. While
+`html[data-flight]` is present, `global.css` pauses the page-load entrances on
+their first keyframe, so the card flies in with its content hidden; landing
+removes the attribute and they run from the start. The scripted parts count
+their delays from the landing through `afterFlight` (`src/lib/page-lifecycle.ts`):
+the `/developers` typewriter, the homepage's glyph resolve and fragment loop,
+and the scroll reveals, which start observing only then; the fold is measured
+before landing ([The fold](motion-reveal.md#the-fold)). A revisit keeps
+`data-motion="revisit"` from the visit history and shows its content at once. A
+skip during the flight finishes everything, as on any load. A navigation that
+cannot fly, by the gates in [Page transitions](motion-transitions.md), or a
+flight whose `ready` rejects, lands at once and plays the entrance in place.

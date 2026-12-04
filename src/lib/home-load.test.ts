@@ -25,6 +25,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   delete document.documentElement.dataset.motion;
+  delete document.documentElement.dataset.flight;
 });
 
 describe("home load", () => {
@@ -55,6 +56,22 @@ describe("home load", () => {
     vi.advanceTimersByTime(HOME_LOAD_MS - 1);
     expect(start).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it("counts the sequence from the flight's landing", async () => {
+    mockReduced(false);
+    vi.useFakeTimers();
+    document.documentElement.dataset.flight = "back";
+    const start = vi.fn();
+    startAfterHomeLoad(start);
+    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
+    expect(start).not.toHaveBeenCalled();
+
+    delete document.documentElement.dataset.flight;
+    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS - 1);
+    expect(start).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     expect(start).toHaveBeenCalledOnce();
   });
 

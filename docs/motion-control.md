@@ -5,12 +5,13 @@
 - The mobile `Back to top` button (`src/lib/scroll-to-top.ts`) scrolls smoothly
   by default and jumps when the media query matches.
 - The `data-motion` control is separate. `data-motion="skipped"` and
-  `data-motion="revisit"` (ADR 019) disable only the page-load entrances;
-  `skipped` also disables the scroll reveals. The parallax drivers are not
+  `data-motion="revisit"` (ADR 019) disable only the page-load entrances
+  (`revisit` finishes them at once so [the fold](motion-reveal.md#the-fold)
+  still applies); `skipped` also disables the scroll reveals. The parallax drivers are not
   gated by `data-motion` — the control is scoped to entrances and reveals,
   leaving parallax to its own reduced-motion handling.
-- A [sideways flight or section pan](motion-sideways.md) sets `revisit` on the page it arrives
-  at, visited or not.
+- A [sphere flight](motion-sideways.md#entrances) holds a first visit's entrance
+  until it lands, then plays it; a revisit stays a revisit.
 - The typewriter on `/developers` is treated as an entrance: `startTypewriter`
   declines under reduced motion or any `data-motion` value, and the control can
   finish it at once (ADR 019).

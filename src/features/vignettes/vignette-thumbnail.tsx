@@ -1,7 +1,8 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 
 import { useVignetteThumbnail } from "@features/vignettes/vignette-thumbnail-context";
 import { CDN_BASE } from "@lib/cdn";
+import { entranceStagger } from "@lib/fold";
 import { CaretRightIcon, PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -124,11 +125,13 @@ export function VignetteThumbnail() {
   return (
     <VignetteThumbnailButton
       href={`/vignettes/${vignette.slug}`}
+      data-fold=""
+      style={{ "--entrance-stagger": entranceStagger(index, 50) } as CSSProperties}
       className={VIGNETTE_DESKTOP_OFFSET_CLASSES[rowIndex]}
       aria-label={`Show vignette ${vignette.order}`}
       aria-current={isActive ? "page" : undefined}
     >
-      <VignetteThumbnailMedia>
+      <VignetteThumbnailMedia className="animate-fade-in animation-delay-1200">
         <span className="block overflow-hidden cut-corner">
           <img
             src={vignetteImageUrl(vignette.slug, "thumb")}
@@ -138,7 +141,7 @@ export function VignetteThumbnail() {
           />
         </span>
       </VignetteThumbnailMedia>
-      <VignetteThumbnailDetails>
+      <VignetteThumbnailDetails className="animate-fade-up animation-delay-1450">
         <VignetteThumbnailHeader>
           <VignetteThumbnailTitle>{vignette.id}</VignetteThumbnailTitle>
           <VignetteThumbnailIcon>

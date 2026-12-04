@@ -89,7 +89,7 @@ export function panRoute(from: Vec3, to: Vec3, width: number, height: number): L
   return lateralRoute("pan", [x / length, y / length], SECTION_PAN_MS, width, height);
 }
 
-export const isLateral = (route: FlightRoute): route is LateralRoute => "destination" in route;
+const isLateral = (route: FlightRoute): route is LateralRoute => "destination" in route;
 
 export const flightMs = (route: FlightRoute) => (isLateral(route) ? route.ms : DEPTH_FLIGHT_MS);
 

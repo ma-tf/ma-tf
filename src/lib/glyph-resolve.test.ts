@@ -66,6 +66,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   delete document.documentElement.dataset.motion;
+  delete document.documentElement.dataset.flight;
 });
 
 describe("randomGlyph", () => {
@@ -205,6 +206,37 @@ describe("startTitleResolve", () => {
     startTitleResolve();
 
     finishResolve();
+
+    expect(resolved(chars)).toEqual(chars);
+    expect(isResolveRunning()).toBe(false);
+  });
+
+  it("counts its start from the flight's landing", async () => {
+    mockReduced();
+    const chars = renderTitles();
+    document.documentElement.dataset.flight = "left";
+    startTitleResolve();
+
+    expect(isResolveRunning()).toBe(true);
+    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
+    expect(resolved(chars)).toHaveLength(0);
+
+    delete document.documentElement.dataset.flight;
+    await vi.advanceTimersByTimeAsync(HOME_RESOLVE_START_MS + HOME_RESOLVE_MS - 1);
+    expect(resolved(chars)).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(resolved(chars)).toEqual(chars.slice(0, 1));
+  });
+
+  it("finishes the sweep when the motion control skips during the flight", async () => {
+    mockReduced();
+    const chars = renderTitles();
+    document.documentElement.dataset.flight = "left";
+    startTitleResolve();
+
+    finishResolve();
+    delete document.documentElement.dataset.flight;
+    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
 
     expect(resolved(chars)).toEqual(chars);
     expect(isResolveRunning()).toBe(false);

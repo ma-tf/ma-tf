@@ -1,8 +1,9 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 
 import { Link } from "@components/link";
 import { NavButton } from "@components/nav-button";
 import { TitleStop } from "@components/title-stop";
+import { entranceStagger } from "@lib/fold";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -11,6 +12,14 @@ const PROJECTS_NAVIGATION_LINKS = [
   { href: "/blog", label: "Blog" },
   { href: "/photography", label: "Photography" },
   { href: "/music", label: "Music" },
+] as const;
+
+const PROJECT_TOPIC_DELAYS = [
+  "animation-delay-950",
+  "animation-delay-1000",
+  "animation-delay-1050",
+  "animation-delay-1100",
+  "animation-delay-1150",
 ] as const;
 
 export function Projects({ children, className, ...props }: ComponentProps<"div">) {
@@ -67,7 +76,10 @@ export function ProjectsContent({ children, className, ...props }: ComponentProp
   return (
     <div
       data-parallax={20}
-      className={cn("flex flex-col border-t border-border", className)}
+      className={cn(
+        "flex animate-fade-in flex-col border-t border-border animation-delay-100",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -75,11 +87,18 @@ export function ProjectsContent({ children, className, ...props }: ComponentProp
   );
 }
 
-export function ProjectRow({ children, className, ...props }: ComponentProps<"article">) {
+export function ProjectRow({
+  children,
+  className,
+  index,
+  ...props
+}: ComponentProps<"article"> & { index: number }) {
   return (
     <article
+      data-fold=""
+      style={{ "--entrance-stagger": entranceStagger(index, 100) } as CSSProperties}
       className={cn(
-        "flex flex-col gap-2 border-b border-border py-12 md:flex-row md:items-center md:gap-8",
+        "flex animate-fade-in flex-col gap-2 border-b border-border py-12 animation-delay-150 md:flex-row md:items-center md:gap-8",
         className,
       )}
       {...props}
@@ -91,7 +110,13 @@ export function ProjectRow({ children, className, ...props }: ComponentProps<"ar
 
 export function ProjectRowNumber({ children, className, ...props }: ComponentProps<"span">) {
   return (
-    <span className={cn("shrink-0 text-sm text-page-accent", className)} {...props}>
+    <span
+      className={cn(
+        "shrink-0 animate-fade-in text-sm text-page-accent animation-delay-500",
+        className,
+      )}
+      {...props}
+    >
       {children}
     </span>
   );
@@ -104,7 +129,13 @@ export function ProjectRowTitle({
   ...props
 }: ComponentProps<"h3"> & { href: string }) {
   return (
-    <h3 className={cn("font-heading text-8xl font-medium md:flex-1", className)} {...props}>
+    <h3
+      className={cn(
+        "animate-fade-up-24 font-heading text-8xl font-medium animation-delay-550 md:flex-1",
+        className,
+      )}
+      {...props}
+    >
       <Link
         href={href}
         className="inline-flex items-center gap-1 font-bold text-foreground hover:text-page-accent dark:text-foreground dark:hover:text-page-accent"
@@ -118,7 +149,10 @@ export function ProjectRowTitle({
 
 export function ProjectRowBody({ children, className, ...props }: ComponentProps<"p">) {
   return (
-    <p className={cn("text-sm text-muted-foreground", className)} {...props}>
+    <p
+      className={cn("animate-fade-up text-sm text-muted-foreground animation-delay-900", className)}
+      {...props}
+    >
       {children}
     </p>
   );
@@ -140,11 +174,18 @@ export function ProjectRowTopics({ children, className, ...props }: ComponentPro
   );
 }
 
-export function ProjectRowTopic({ children, className, ...props }: ComponentProps<"li">) {
+export function ProjectRowTopic({
+  children,
+  className,
+  index,
+  ...props
+}: ComponentProps<"li"> & { index: number }) {
   return (
     <li
       data-sfx="hover"
       className={cn(
+        "animate-fade-in",
+        PROJECT_TOPIC_DELAYS[Math.min(index, PROJECT_TOPIC_DELAYS.length - 1)],
         "inline-flex cursor-default items-center border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none",
         className,
       )}

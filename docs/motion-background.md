@@ -20,7 +20,7 @@ preset from `still-life-hero.tsx` (`scrollDistance: 1.5`, `scrollDrift: 0.4`,
 
 `about.astro`, `contact.astro` and `privacy.astro` carry no scroll parallax of
 their own: the still life is the only scroll frame on those pages, and the cards
-animate only through the reveal. Their `<section>` stays a plain container so the
+animate only through their entrance or, below the fold, the reveal. Their `<section>` stays a plain container so the
 card copy and corner brackets never drift apart.
 
 ## Drip

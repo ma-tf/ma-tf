@@ -1,3 +1,5 @@
+import { afterFlight } from "@lib/page-lifecycle";
+
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 export const HOME_TITLE_COUNT = 6;
@@ -38,10 +40,14 @@ export function startAfterHomeLoad(start: () => (() => void) | void): () => void
     cleanup = start();
     return () => cleanup?.();
   }
-  const timer = window.setTimeout(() => {
-    cleanup = start();
-  }, delay);
+  let timer = 0;
+  const stopWaiting = afterFlight(() => {
+    timer = window.setTimeout(() => {
+      cleanup = start();
+    }, delay);
+  });
   return () => {
+    stopWaiting();
     window.clearTimeout(timer);
     cleanup?.();
   };

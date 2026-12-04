@@ -34,9 +34,9 @@ deferred module that runs before React hydration. The control has three states:
 A pre-paint inline script in `Layout.astro` records visited pathnames in
 `sessionStorage` under `visited-pages`, setting `data-motion="revisit"` on
 `<html>` before the body is parsed when the pathname is already recorded. A
-[sideways flight or section pan](../motion-sideways.md) sets it too, even on a first visit, so
-the entrance is finished before the flight. The store is scoped to the tab
-session, so a new tab replays the entrance once.
+[sphere flight](../motion-sideways.md#entrances) holds a first visit's entrance
+until it lands. The store is scoped to the tab session, so a new tab replays the
+entrance once.
 
 `global.css` disables the page-load entrances (`animate-fade-up-*`,
 `animate-fade-in`) while `data-motion` carries either value, and disables the
@@ -68,7 +68,7 @@ the tag orbit.
   suppressed, without opening a new tab, and the skip affordance no longer
   vanishes when wanted.
 - Entrances play once per page per tab without a visitor pressing anything (a
-  sideways flight finishes them first), then the control remains as a reset
+  flight plays them once it lands), then the control remains as a reset
   affordance.
 - The control is static HTML plus a small module, deciding skip/reset from the
   same pre-paint script that decides the entrance, with no React in the header,

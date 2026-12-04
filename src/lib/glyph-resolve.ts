@@ -5,6 +5,7 @@ import {
   HOME_RESOLVE_STEP_MS,
   homeMotionDeclined,
 } from "@lib/home-load";
+import { afterFlight } from "@lib/page-lifecycle";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const LETTER = /^[A-Za-z]$/;
@@ -92,17 +93,21 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
     );
   };
 
+  const stopWaiting = afterFlight(() => {
+    chars.forEach((char, index) => {
+      if (!remaining.has(char)) return;
+      timers.set(
+        char,
+        window.setTimeout(() => scramble(char, 0), startDelay + index * step),
+      );
+    });
+  });
+
   const stop = () => {
+    stopWaiting();
     for (const timer of timers.values()) window.clearTimeout(timer);
     timers.clear();
   };
-
-  chars.forEach((char, index) => {
-    timers.set(
-      char,
-      window.setTimeout(() => scramble(char, 0), startDelay + index * step),
-    );
-  });
 
   if (chars.length === 0) complete();
 

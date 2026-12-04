@@ -75,6 +75,6 @@ visible count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 - [Still life background](motion-background.md) — still life and footer overlap.
 - [Reduced motion and the motion control](motion-control.md) — reduced-motion and `data-motion` gates.
 - [Animated icons](motion-icons.md) — hand-animated Phosphor icons.
-- [Reveal trigger](motion-reveal.md) — how `animate-reveal-*` fires.
+- [Reveal trigger](motion-reveal.md) — the reveal and the fold.
 - [CSS animation utilities](motion-utilities.md) — entrances, reveals, delay tokens.
 - [CSS layout and driver state utilities](motion-layout-utilities.md) — layout utilities, `parallax-active`.

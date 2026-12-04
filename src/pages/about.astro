@@ -19,7 +19,7 @@ import { CDN_BASE } from "@lib/cdn";
         <Fragment slot="header-aside">
           <StillLifeCard
             data-parallax={30}
-            className="hidden animate-reveal ml-16 md:col-span-3 md:col-start-7 md:row-start-1 md:block md:self-center md:opacity-100 md:transform-none md:animate-fade-in md:animation-delay-2300"
+            className="hidden ml-16 md:col-span-3 md:col-start-7 md:row-start-1 md:block md:self-center md:animate-fade-in md:animation-delay-2300"
           >
             <div
               data-parallax={10}
@@ -38,11 +38,12 @@ import { CDN_BASE } from "@lib/cdn";
     }
     <StillLifeCard
       data-parallax={10}
-      className="animate-reveal md:opacity-100 md:transform-none md:animate-fade-in md:animation-delay-2000"
+      data-fold=""
+      className="animate-fade-in animation-delay-2000"
     >
       <p
         data-parallax={5}
-        class="p-4 md:p-2 md:animate-fade-up md:animation-delay-2300"
+        class="animate-fade-up p-4 animation-delay-2300 md:p-2"
       >
         I'm {siteIdentity.name}, a full-stack developer. I started programming
         in 2013 and began working professionally in 2018. My experience spans
@@ -51,11 +52,12 @@ import { CDN_BASE } from "@lib/cdn";
     </StillLifeCard>
     <StillLifeCard
       data-parallax={15}
-      className="animate-reveal md:opacity-100 md:transform-none md:animate-fade-in md:animation-delay-2150"
+      data-fold=""
+      className="animate-fade-in animation-delay-2150"
     >
       <p
         data-parallax={10}
-        class="p-4 md:p-2 md:animate-fade-up md:animation-delay-2450"
+        class="animate-fade-up p-4 animation-delay-2450 md:p-2"
       >
         This site is a record of the things I make and learn. Alongside software
         projects and writing, it includes photography, graphics, music, and
@@ -64,11 +66,12 @@ import { CDN_BASE } from "@lib/cdn";
     </StillLifeCard>
     <StillLifeCard
       data-parallax={20}
-      className="animate-reveal md:opacity-100 md:transform-none md:animate-fade-in md:animation-delay-2300"
+      data-fold=""
+      className="animate-fade-in animation-delay-2300"
     >
       <p
         data-parallax={15}
-        class="p-4 md:p-2 md:animate-fade-up md:animation-delay-2600"
+        class="animate-fade-up p-4 animation-delay-2600 md:p-2"
       >
         You can read about my professional experience on the <Link
           href="/cv"
@@ -81,7 +84,11 @@ import { CDN_BASE } from "@lib/cdn";
     </StillLifeCard>
     {
       askEnabled && (
-        <StillLifeCard data-parallax={25} className="animate-reveal md:hidden">
+        <StillLifeCard
+          data-parallax={25}
+          data-fold=""
+          className="animate-fade-in animation-delay-2450 md:hidden"
+        >
           <div data-parallax={20} class="relative flex flex-col px-4 pt-6 pb-4">
             <h2 class="absolute top-0 left-4 -mt-2 text-xs font-semibold tracking-wider uppercase">
               Questions

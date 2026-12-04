@@ -4,6 +4,7 @@ import {
 } from "@features/photography/photography-column-item";
 import { type PhotographyDialogPhoto } from "@features/photography/photography-column-item-context";
 import { render, type CollectionEntry } from "astro:content";
+import { entranceStagger } from "@lib/fold";
 
 interface Props {
 	items: {
@@ -26,9 +27,15 @@ const renderedItems = await Promise.all(
 
 <div class="grid grid-cols-1 gap-4">
 	{
-		renderedItems.map(({ photo, Content }) => {
+		renderedItems.map(({ photography, photo, Content }, row) => {
 			return (
-				<div class:list={[rowSpan, "grid md:animate-reveal"]}>
+				<div
+					data-fold=""
+					style={{
+						"--entrance-stagger": entranceStagger(row * 4 + photography.data.column - 1, 100),
+					}}
+					class:list={[rowSpan, "grid animation-delay-900 md:animate-fade-in"]}
+				>
 					<PhotographyColumnItem photo={photo} orientation={orientation} client:load>
 						<Content />
 					</PhotographyColumnItem>

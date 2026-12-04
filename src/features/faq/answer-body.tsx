@@ -44,7 +44,7 @@ function Sources({ sources }: { sources: AskSource[] }) {
 function Answer({ answer, sources }: { answer: string; sources: AskSource[] }) {
   return (
     <>
-      <div className="answer-content text-base leading-relaxed text-foreground md:text-xs">
+      <div className="text-base leading-relaxed text-foreground md:text-xs">
         <Markdown components={proseComponents} remarkPlugins={[remarkGfm]}>
           {answer}
         </Markdown>

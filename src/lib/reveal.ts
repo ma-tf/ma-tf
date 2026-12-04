@@ -1,14 +1,46 @@
-const REVEAL_SELECTOR = '[class*="animate-reveal"]';
+import { BELOW_FOLD_SELECTOR, settleFold } from "@lib/fold";
+import { afterFlight } from "@lib/page-lifecycle";
+
+const REVEAL_SELECTOR = `[class*="animate-reveal"], ${BELOW_FOLD_SELECTOR}`;
 const REVEALED_CLASS = "is-revealed";
 const REVEAL_MARGIN = "0px 0px 10% 0px";
 const REVEAL_THRESHOLD = 0.4;
 
 export function startReveal() {
-  const elements = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));
-  if (elements.length === 0) return;
+  let stopped = false;
+  let stopWaiting: (() => void) | undefined;
+  let stopObserving: (() => void) | undefined;
 
+  void fontsReady().then(() => {
+    if (stopped) return;
+    settleFold();
+    const elements = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));
+    if (elements.length === 0) return;
+    stopWaiting = afterFlight(() => {
+      stopObserving = observeReveals(elements);
+    });
+  });
+
+  return () => {
+    stopped = true;
+    stopWaiting?.();
+    stopObserving?.();
+  };
+}
+
+function fontsReady(): Promise<unknown> {
+  return document.fonts?.ready ?? Promise.resolve();
+}
+
+function reveal(element: Element) {
+  const target = element as HTMLElement;
+  if (target.dataset?.fold === "below") target.dataset.fold = "revealed";
+  else target.classList.add(REVEALED_CLASS);
+}
+
+function observeReveals(elements: HTMLElement[]) {
   if (!("IntersectionObserver" in window)) {
-    for (const element of elements) element.classList.add(REVEALED_CLASS);
+    for (const element of elements) reveal(element);
     return;
   }
 
@@ -16,7 +48,7 @@ export function startReveal() {
     (entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.classList.add(REVEALED_CLASS);
+        reveal(entry.target);
         observer.unobserve(entry.target);
       }
     },

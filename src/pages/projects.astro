@@ -34,14 +34,14 @@ const projects = entries.map((entry) => ({
     <ProjectsContent>
       {
         projects.map((project, index) => (
-          <ProjectRow>
+          <ProjectRow index={index}>
             <ProjectRowNumber>{String(index + 1).padStart(2, "0")}</ProjectRowNumber>
             <ProjectRowTitle href={project.url}>{project.title}</ProjectRowTitle>
             <ProjectRowContent>
               <ProjectRowBody>{project.body}</ProjectRowBody>
               <ProjectRowTopics>
-                {project.topics.map((topic) => (
-                  <ProjectRowTopic>{topic}</ProjectRowTopic>
+                {project.topics.map((topic, topicIndex) => (
+                  <ProjectRowTopic index={topicIndex}>{topic}</ProjectRowTopic>
                 ))}
               </ProjectRowTopics>
             </ProjectRowContent>

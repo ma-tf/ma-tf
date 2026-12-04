@@ -119,16 +119,32 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
   }
 }
 
-.post-content [class*="animate-reveal"] [class*="animate-reveal"] {
-  opacity: 1;
-  transform: none;
-  transition: none;
+:is([data-fold="below"], [data-fold="revealed"]):is(
+  [class*="animate-fade-up"],
+  [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
+),
+:is([data-fold="below"], [data-fold="revealed"])
+  :is(
+    [class*="animate-fade-up"],
+    [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
+  ) {
+  animation: none;
 }
 
-.answer-content [class*="animate-reveal"] {
+:is([data-fold="below"], [data-fold="revealed"]) {
+  transition:
+    opacity 500ms var(--ease-out-expo),
+    transform 500ms var(--ease-out-expo);
+}
+
+[data-fold="below"] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+html[data-motion="skipped"] [data-fold="below"] {
   opacity: 1;
   transform: none;
-  transition: none;
 }
 
 @keyframes scrollCueFade {
@@ -185,7 +201,9 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
   animation:
     fadeUpFade var(--fade-up-duration) var(--ease-out-expo) both,
     fadeUpMove var(--fade-up-duration) var(--ease-out-expo) both;
-  animation-delay: var(--delay, 0s), calc(var(--delay, 0s) + var(--fade-move-delay, 0s));
+  animation-delay:
+    calc(var(--delay, 0s) + var(--entrance-stagger, 0s)),
+    calc(var(--delay, 0s) + var(--entrance-stagger, 0s) + var(--fade-move-delay, 0s));
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -228,7 +246,7 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
 
 @utility animate-fade-in {
   animation: flickerIn 1s linear both;
-  animation-delay: var(--delay, 0s);
+  animation-delay: calc(var(--delay, 0s) + var(--entrance-stagger, 0s));
 }
 
 @utility mask-mirrored-fade-l {
@@ -457,12 +475,29 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
   }
 }
 
-html:is([data-motion="skipped"], [data-motion="revisit"])
+html[data-motion="skipped"]
   :is(
     [class*="animate-fade-up"],
     [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
   ) {
   animation: none;
+}
+
+html[data-motion="revisit"]
+  :is(
+    [class*="animate-fade-up"],
+    [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
+  ) {
+  animation-duration: 0s;
+  animation-delay: 0s;
+}
+
+html[data-flight]
+  :is(
+    [class*="animate-fade-up"],
+    [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])
+  ) {
+  animation-play-state: paused;
 }
 
 html[data-motion="skipped"] .animate-fade-in-scroll {
@@ -1365,8 +1400,10 @@ html.dark pre[data-language] {
     min-height: 0;
   }
 
+  [data-fold],
   [class*="animate-reveal"],
-  [class*="animate-fade-up"] {
+  [class*="animate-fade-up"],
+  [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"]) {
     opacity: 1;
     transform: none;
     animation: none;

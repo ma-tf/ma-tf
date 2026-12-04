@@ -1,19 +1,16 @@
 import type { CollectionEntry } from "astro:content";
 
-import { NavButton } from "@components/nav-button";
 import { ScrollbarRail } from "@components/scrollbar-rail";
 import { Spinner } from "@components/ui/spinner";
 import { VideoPlayer } from "@features/vignettes/mux-player";
-import { VignetteThumbnail, vignetteImageUrl } from "@features/vignettes/vignette-thumbnail";
-import { VignetteThumbnailProvider } from "@features/vignettes/vignette-thumbnail-context";
-import { VIGNETTE_NAVIGATION_LINKS } from "@features/vignettes/vignettes-menu";
+import { vignetteImageUrl } from "@features/vignettes/vignette-thumbnail";
 import { bindScrollbar } from "@lib/page-scrollbar";
 import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
 function VignetteBackground({ slug }: { slug: string }) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-vignettes-video">
+    <div className="pointer-events-none absolute inset-0 z-0 animate-fade-in overflow-hidden bg-vignettes-video animation-delay-300">
       <img
         src={vignetteImageUrl(slug, "backdrop")}
         alt=""
@@ -28,7 +25,7 @@ function VignetteVideo({ playbackId, slug }: { playbackId: string; slug: string 
   const [loading, setLoading] = useState(true);
 
   return (
-    <div className="relative w-full min-w-0 md:w-2/3">
+    <div className="relative w-full min-w-0 animate-fade-in animation-delay-700 md:w-2/3">
       <VideoPlayer
         className="w-full"
         playbackId={playbackId}
@@ -71,11 +68,11 @@ function VignetteDescription({
     >
       <p
         ref={descriptionRef}
-        className="scrollbar-hidden min-h-0 min-w-0 flex-1 overflow-y-auto text-2xl/9 whitespace-pre-line text-vignettes-video-ink page-scrollbar-scroller text-shadow-sm md:text-3xl/11"
+        className="scrollbar-hidden min-h-0 min-w-0 flex-1 animate-fade-up overflow-y-auto text-2xl/9 whitespace-pre-line text-vignettes-video-ink animation-delay-900 page-scrollbar-scroller text-shadow-sm md:text-3xl/11"
       >
         {description}
       </p>
-      <div className="relative hidden w-1 shrink-0 md:block">
+      <div className="relative hidden w-1 shrink-0 animate-fade-in animation-delay-1100 md:block">
         <ScrollbarRail
           ref={railRef}
           tone="video"
@@ -86,61 +83,23 @@ function VignetteDescription({
   );
 }
 
-function VignettesNavigation() {
-  return (
-    <nav
-      data-parallax={50}
-      className="hidden flex-col items-stretch gap-1 md:flex"
-      aria-label="Section navigation"
-    >
-      {VIGNETTE_NAVIGATION_LINKS.map(({ href, label }) => (
-        <NavButton key={href} href={href} variant="solid">
-          {label}
-        </NavButton>
-      ))}
-    </nav>
-  );
-}
-
 export function VignettesInteractive({
-  vignettes,
   activeVignette,
 }: {
-  vignettes: CollectionEntry<"vignettes">["data"][];
   activeVignette: CollectionEntry<"vignettes">["data"];
 }) {
   return (
-    <>
-      <div
-        data-parallax-y={20}
-        className="relative left-1/2 ml-(--page-scrollbar-half-gutter) w-screen -translate-x-1/2 border-y border-vignettes-video-ink"
-      >
-        <VignetteBackground slug={activeVignette.slug} />
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-8">
-          <div className="flex w-full flex-col md:aspect-2/1 md:flex-row">
-            <VignetteVideo playbackId={activeVignette.playbackId} slug={activeVignette.slug} />
-            <VignetteDescription description={activeVignette.description} />
-          </div>
+    <div
+      data-parallax-y={20}
+      className="relative left-1/2 ml-(--page-scrollbar-half-gutter) w-screen -translate-x-1/2 animate-fade-in border-y border-vignettes-video-ink animation-delay-100"
+    >
+      <VignetteBackground slug={activeVignette.slug} />
+      <div className="relative z-10 mx-auto w-full max-w-6xl px-8">
+        <div className="flex w-full flex-col md:aspect-2/1 md:flex-row">
+          <VignetteVideo playbackId={activeVignette.playbackId} slug={activeVignette.slug} />
+          <VignetteDescription description={activeVignette.description} />
         </div>
       </div>
-      <div className="flex flex-col md:flex-row md:flex-wrap md:items-start md:justify-between md:gap-4 md:px-8">
-        <div
-          data-parallax={30}
-          className="flex flex-col md:grid md:grid-cols-3 md:gap-x-8 md:gap-y-2"
-        >
-          {vignettes.map((vignette, index) => (
-            <VignetteThumbnailProvider
-              key={vignette.id}
-              vignette={vignette}
-              index={index}
-              isActive={vignette.slug === activeVignette.slug}
-            >
-              <VignetteThumbnail />
-            </VignetteThumbnailProvider>
-          ))}
-        </div>
-        <VignettesNavigation />
-      </div>
-    </>
+    </div>
   );
 }

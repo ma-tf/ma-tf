@@ -42,8 +42,8 @@ The router replaces `<html>`'s attributes with the incoming page's, and the
 inline pre-paint scripts do not re-run. `src/lib/root-state.ts` therefore writes
 the `.dark` class and the `data-motion="revisit"` decision onto the incoming
 document in `astro:before-swap`, using the same `visited-pages` store as the
-inline script ([ADR 019](019-replay-motion-control.md)). A [sideways
-flight or section pan](../motion-sideways.md) then sets `revisit` in `flight.ts`. `html[data-switching]` is cleared on swap
+inline script ([ADR 019](019-replay-motion-control.md)). A sphere flight
+holds the entrance until it lands ([Entrances](../motion-sideways.md#entrances)). `html[data-switching]` is cleared on swap
 rather than carried, since no title is open on the new page.
 
 The motion control's reset now forgets the page and replays it with

@@ -1,6 +1,7 @@
 export const BEFORE_SWAP_EVENT = "astro:before-swap";
 export const AFTER_SWAP_EVENT = "astro:after-swap";
 const PAGE_LOAD_EVENT = "astro:page-load";
+const FLIGHT_ATTRIBUTE = "data-flight";
 
 type Cleanup = () => void;
 
@@ -29,4 +30,20 @@ export function onEveryPage(start: () => Cleanup | void, root: Document = docume
     cleanup?.();
     cleanup = undefined;
   };
+}
+
+export function afterFlight(start: () => void, root: Document = document): Cleanup {
+  const html = root.documentElement;
+  if (!html.hasAttribute(FLIGHT_ATTRIBUTE)) {
+    start();
+    return () => {};
+  }
+
+  const observer = new MutationObserver(() => {
+    if (html.hasAttribute(FLIGHT_ATTRIBUTE)) return;
+    observer.disconnect();
+    start();
+  });
+  observer.observe(html, { attributes: true, attributeFilter: [FLIGHT_ATTRIBUTE] });
+  return () => observer.disconnect();
 }

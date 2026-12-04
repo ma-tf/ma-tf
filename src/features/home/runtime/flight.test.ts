@@ -436,7 +436,7 @@ describe("startFlight", () => {
     expectLanded();
   });
 
-  it("flies sideways with the fog left to the sphere and the destination's entrances finished", async () => {
+  it("flies sideways with the fog left to the sphere and the destination's entrance kept", async () => {
     document.body.innerHTML = "<div data-grid></div><main></main>";
     const animateBackdrop = vi.fn();
     const backdrop = document.querySelector("[data-grid]") as HTMLElement;
@@ -445,7 +445,7 @@ describe("startFlight", () => {
     const newDocument = swap(prepare("/blog", "/about"), transition);
 
     expect(newDocument.documentElement.dataset.flight).toBe("right");
-    expect(newDocument.documentElement.dataset.motion).toBe("revisit");
+    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
 
     transition.resolveReady();
     await settle();
@@ -471,11 +471,11 @@ describe("startFlight", () => {
     expectLanded();
   });
 
-  it("finishes the homepage's entrance on a sideways flight home, but not on a flight back", () => {
+  it("keeps the homepage's entrance on a first visit by a sideways flight or a flight back", () => {
     const left = swap(prepare("/about", "/"), new FakeViewTransition());
 
     expect(left.documentElement.dataset.flight).toBe("left");
-    expect(left.documentElement.dataset.motion).toBe("revisit");
+    expect(left.documentElement.dataset.motion).toBeUndefined();
     expect(recordVisit("/")).toBe(true);
 
     sessionStorage.clear();
@@ -485,13 +485,13 @@ describe("startFlight", () => {
     expect(back.documentElement.dataset.motion).toBeUndefined();
   });
 
-  it("pans between sections over 900ms with the destination's entrances finished", async () => {
+  it("pans between sections over 900ms with the destination's entrance kept", async () => {
     const transition = new FakeViewTransition();
     const newDocument = swap(prepare("/blog", "/photography"), transition);
 
     expect(html().dataset.flight).toBe("pan");
     expect(newDocument.documentElement.dataset.flight).toBe("pan");
-    expect(newDocument.documentElement.dataset.motion).toBe("revisit");
+    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
 
     transition.resolveReady();
     await settle();
@@ -509,16 +509,17 @@ describe("startFlight", () => {
     expect(flightFrame()?.arriving.opacity).toBe(1);
   });
 
-  it("flies between supplementary pages by their order with the entrances finished", () => {
-    for (const [from, to, direction] of [
-      ["/about", "/cv", "right"],
-      ["/developers", "/contact", "left"],
+  it("flies between supplementary pages by their order, skipping only a revisit's entrance", () => {
+    recordVisit("/contact");
+    for (const [from, to, direction, motion] of [
+      ["/about", "/cv", "right", undefined],
+      ["/developers", "/contact", "left", "revisit"],
     ] as const) {
       const newDocument = swap(prepare(from, to), new FakeViewTransition());
 
       expect(html().dataset.flight).toBe(direction);
       expect(newDocument.documentElement.dataset.flight).toBe(direction);
-      expect(newDocument.documentElement.dataset.motion).toBe("revisit");
+      expect(newDocument.documentElement.dataset.motion).toBe(motion);
     }
   });
 
@@ -529,18 +530,18 @@ describe("startFlight", () => {
     expect(newDocument.documentElement.dataset.motion).toBeUndefined();
   });
 
-  it("keeps its revisit whichever of the flight and the root state is started first", () => {
+  it("records the visit and keeps the entrance for the landing", () => {
     const newDocument = beforeSwap(prepare("/blog", "/about"), new FakeViewTransition());
 
     expect(recordVisit("/about")).toBe(true);
-    expect(newDocument.documentElement.dataset.motion).toBe("revisit");
+    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
+    expect(newDocument.documentElement.dataset.flight).toBe("right");
   });
 
-  it("gives the entrance back when the transition was skipped before the swap", async () => {
+  it("lands at once with the entrance kept when the transition was skipped before the swap", async () => {
     const transition = new FakeViewTransition();
     transition.rejectReady(new Error("hidden"));
     const newDocument = beforeSwap(prepare("/blog", "/about"), transition);
-    expect(newDocument.documentElement.dataset.motion).toBe("revisit");
     await Promise.resolve();
     afterSwap(newDocument);
 
@@ -549,16 +550,16 @@ describe("startFlight", () => {
     expectLanded();
   });
 
-  it("gives the homepage's entrance back after the swap with its titles readable", async () => {
+  it("lands at once with the homepage's entrance kept when the flight fails after the swap", async () => {
     const transition = new FakeViewTransition();
     swap(prepare("/about", "/"), transition);
     document.body.innerHTML = `<span data-title><span data-glyph="B">B</span></span>`;
-    expect(html().dataset.motion).toBe("revisit");
+    expect(html().dataset.flight).toBe("left");
     transition.rejectReady(new Error("resized"));
     await settle();
 
     expect(html().dataset.motion).toBeUndefined();
-    expect(document.querySelector("[data-glyph]")?.hasAttribute("data-resolved")).toBe(true);
+    expect(document.querySelector("[data-glyph]")?.hasAttribute("data-resolved")).toBe(false);
     expectLanded();
   });
 
@@ -588,7 +589,8 @@ describe("startFlight", () => {
     expectLanded();
   });
 
-  it("keeps a newer navigation's revisit when an older flight fails", async () => {
+  it("keeps a newer navigation's flight and revisit when an older flight fails", async () => {
+    recordVisit("/contact");
     const stale = new FakeViewTransition();
     stale.skipTransition = vi.fn();
     swap(prepare("/blog", "/about"), stale);

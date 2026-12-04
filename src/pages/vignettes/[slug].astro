@@ -3,7 +3,10 @@ import { getCollection } from "astro:content";
 import Layout from "@layouts/Layout.astro";
 import { Vignettes, VignettesContent } from "@features/vignettes/vignettes";
 import { VignettesInteractive } from "@features/vignettes/vignettes-interactive";
-import { VignettesMenuTitle } from "@features/vignettes/vignettes-menu";
+import {
+  VignettesIndex,
+  VignettesMenuTitle,
+} from "@features/vignettes/vignettes-menu";
 
 export async function getStaticPaths() {
   const vignettes = await getCollection("vignettes");
@@ -31,11 +34,8 @@ if (!activeVignette) return new Response(null, { status: 404 });
   <Vignettes>
     <VignettesMenuTitle />
     <VignettesContent>
-      <VignettesInteractive
-        vignettes={vignettes}
-        activeVignette={activeVignette}
-        client:load
-      />
+      <VignettesInteractive activeVignette={activeVignette} client:load />
+      <VignettesIndex vignettes={vignettes} activeVignette={activeVignette} />
     </VignettesContent>
   </Vignettes>
 </Layout>

@@ -1,10 +1,12 @@
 import type { PlainPost } from "@features/blog/post-data";
 import type { Tag } from "@features/tags/tag-data";
+import type { ComponentProps } from "react";
 
 import { NavButton } from "@components/nav-button";
 import { TitleStop } from "@components/title-stop";
 import { TagPostsProvider, useTagPosts } from "@features/tags/tag-posts-context";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
 function TagPostsPagination() {
@@ -36,6 +38,77 @@ function TagPostsPagination() {
   );
 }
 
+function TagPostsTitle({ children, className, ...props }: ComponentProps<"h1">) {
+  return (
+    <h1 className={cn("text-3xl font-bold", className)} {...props}>
+      {children}
+    </h1>
+  );
+}
+
+function TagPostsList({ children, className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className={cn("flex min-h-0 min-w-0 flex-col gap-4 md:overflow-y-auto", className)}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
+function TagPostsMonth({ children, className, ...props }: ComponentProps<"section">) {
+  return (
+    <section className={cn("flex min-w-0 flex-col gap-2", className)} {...props}>
+      {children}
+    </section>
+  );
+}
+
+function TagPostsMonthLabel({ children, className, ...props }: ComponentProps<"span">) {
+  return (
+    <span
+      className={cn("text-xs font-medium text-foreground/70 md:text-muted-foreground", className)}
+      {...props}
+    >
+      {children}
+    </span>
+  );
+}
+
+function TagPostsMonthPosts({ children, className, ...props }: ComponentProps<"ul">) {
+  return (
+    <ul className={cn("flex min-w-0 flex-col gap-2", className)} {...props}>
+      {children}
+    </ul>
+  );
+}
+
+function TagPostRow({ children, className, ...props }: ComponentProps<"li">) {
+  return (
+    <li data-sfx="hover" className={cn("group relative min-w-0", className)} {...props}>
+      {children}
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-4 bg-linear-to-l from-background to-transparent md:block" />
+    </li>
+  );
+}
+
+function TagPostLink({ children, className, ...props }: ComponentProps<"a">) {
+  return (
+    <a
+      className={cn(
+        "flex min-h-11 items-center text-sm font-semibold md:block md:min-h-0 md:truncate md:text-xs",
+        className,
+      )}
+      {...props}
+    >
+      <span className="inline-block transition-[color,transform] duration-150 group-hover:translate-x-4 group-hover:text-page-accent">
+        {children}
+      </span>
+    </a>
+  );
+}
+
 function TagPosts() {
   const { tagName, groups, currentPage, totalPages } = useTagPosts();
   const listRef = useRef<HTMLDivElement>(null);
@@ -46,32 +119,24 @@ function TagPosts() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col gap-4 md:pl-4">
-      <h1 className="text-3xl font-bold">
+      <TagPostsTitle>
         {tagName}
         <TitleStop />
-      </h1>
-      <div ref={listRef} className="flex min-h-0 min-w-0 flex-col gap-4 md:overflow-y-auto">
+      </TagPostsTitle>
+      <TagPostsList ref={listRef}>
         {groups.map(({ key, posts }) => (
-          <section key={key} className="flex min-w-0 flex-col gap-2">
-            <span className="text-xs font-medium text-foreground/70 md:text-muted-foreground">{`:: ${key}`}</span>
-            <ul className="flex min-w-0 flex-col gap-2">
+          <TagPostsMonth key={key}>
+            <TagPostsMonthLabel>{`:: ${key}`}</TagPostsMonthLabel>
+            <TagPostsMonthPosts>
               {posts.map((post) => (
-                <li key={post.slug} data-sfx="hover" className="group relative min-w-0">
-                  <a
-                    href={`/posts/${post.slug}`}
-                    className="flex min-h-11 items-center text-sm font-semibold md:block md:min-h-0 md:truncate md:text-xs"
-                  >
-                    <span className="inline-block transition-[color,transform] duration-150 group-hover:translate-x-4 group-hover:text-page-accent">
-                      {post.title}
-                    </span>
-                  </a>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-4 bg-linear-to-l from-background to-transparent md:block" />
-                </li>
+                <TagPostRow key={post.slug}>
+                  <TagPostLink href={`/posts/${post.slug}`}>{post.title}</TagPostLink>
+                </TagPostRow>
               ))}
-            </ul>
-          </section>
+            </TagPostsMonthPosts>
+          </TagPostsMonth>
         ))}
-      </div>
+      </TagPostsList>
       {totalPages > 1 && <TagPostsPagination />}
     </div>
   );
@@ -98,13 +163,15 @@ function PanelNav() {
   );
 }
 
-type SelectedTagPanelProps = {
+export function SelectedTagPanel({
+  selected,
+  postsByTag,
+  allPosts,
+}: {
   selected: Tag | null;
   postsByTag: Record<string, PlainPost[]>;
   allPosts: PlainPost[];
-};
-
-export function SelectedTagPanel({ selected, postsByTag, allPosts }: SelectedTagPanelProps) {
+}) {
   return (
     <div
       data-parallax={60}

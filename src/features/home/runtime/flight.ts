@@ -3,7 +3,6 @@ import {
   flightMs,
   focalPixels,
   frameAt,
-  isLateral,
   panRoute,
   sectionCentre,
   sidewaysRoute,
@@ -11,7 +10,6 @@ import {
   type FlightRole,
   type FlightRoute,
 } from "@features/home/runtime/flight-path";
-import { settleGlyphs } from "@lib/glyph-resolve";
 import { AFTER_SWAP_EVENT, BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
 import { startRootState, visitPath } from "@lib/root-state";
 import { playSfx, wakeSfx } from "@lib/sfx";
@@ -242,8 +240,6 @@ export function startFlight(root: Document = document) {
     current.transition = viewTransition;
     const incoming = newDocument.documentElement;
     incoming.dataset.flight = current.route.direction;
-    const finishesEntrance = isLateral(current.route) && !incoming.dataset.motion;
-    if (finishesEntrance) incoming.dataset.motion = "revisit";
     const settle = () => {
       if (flight === current) land();
     };
@@ -255,9 +251,6 @@ export function startFlight(root: Document = document) {
       land();
       const page = current.swapped ? html : incoming;
       delete page.dataset.flight;
-      if (!finishesEntrance || page.dataset.motion !== "revisit") return;
-      if (current.swapped) settleGlyphs(root);
-      delete page.dataset.motion;
     };
     viewTransition.ready.then(() => {
       if (flight !== current) return;

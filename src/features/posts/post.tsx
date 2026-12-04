@@ -19,7 +19,7 @@ function PostHeader({ children, className, ...props }: ComponentProps<"header">)
 
 function PostTitle({ children, className, ...props }: ComponentProps<"h1">) {
   return (
-    <h1 className={cn("mb-2 animate-fade-up text-4xl font-bold", className)} {...props}>
+    <h1 className={cn("mb-2 text-4xl font-bold", className)} {...props}>
       {children}
     </h1>
   );
@@ -39,10 +39,7 @@ function PostDate({ className, ...props }: ComponentProps<"time">) {
 
 function PostContent({ children, className, ...props }: ComponentProps<"div">) {
   return (
-    <div
-      className={cn("post-content relative flex flex-col gap-5 wrap-anywhere", className)}
-      {...props}
-    >
+    <div className={cn("relative flex flex-col gap-5 wrap-anywhere", className)} {...props}>
       {children}
     </div>
   );
@@ -99,14 +96,14 @@ export function Post({
         />
       </div>
       <PostHeader>
-        <div className="mb-4 flex animate-fade-up items-center gap-1">
+        <div className="mb-4 flex items-center gap-1">
           <NavButton href="/blog" variant="outline">
             Blog
           </NavButton>
           <PostRssLink />
         </div>
-        <PostTitle className="animation-delay-50">{title}</PostTitle>
-        <div className="mb-4 flex animate-fade-up flex-wrap items-center gap-2 text-sm text-muted-foreground animation-delay-100">
+        <PostTitle>{title}</PostTitle>
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <PostDate dateTime={publicationDate.toISOString()}>
             {publicationDate.toISOString().split("T")[0]}
           </PostDate>
@@ -122,7 +119,7 @@ export function Post({
           </span>
         </div>
         {tags.length > 0 && (
-          <ul className="flex animate-fade-up flex-wrap gap-2 animation-delay-150">
+          <ul className="flex flex-wrap gap-2">
             {tags.map((tag) => (
               <li key={tag}>
                 <Pill href={`/blog/${tag}`}>

@@ -73,7 +73,13 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
       )}
       {...props}
     >
-      <ShakeButton sound={CAMERA_SOUND} playbackRate={0.96} aria-label="Shake the Canon EOS-1V">
+      <ShakeButton
+        sound={CAMERA_SOUND}
+        playbackRate={0.96}
+        aria-label="Shake the Canon EOS-1V"
+        data-fold=""
+        className="animate-fade-up-16/300 animation-delay-1350"
+      >
         <img
           src={`${CDN_BASE}/photography/canoneos1v.png`}
           width={554}
@@ -81,10 +87,15 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
           alt="Canon EOS-1V"
           loading="lazy"
           decoding="async"
-          className="h-auto w-32 animate-reveal drop-shadow-chrome"
+          className="h-auto w-32 drop-shadow-chrome"
         />
       </ShakeButton>
-      <ShakeButton sound={CAMERA_SOUND} aria-label="Shake the Olympus mju mini Digital">
+      <ShakeButton
+        sound={CAMERA_SOUND}
+        aria-label="Shake the Olympus mju mini Digital"
+        data-fold=""
+        className="animate-fade-up-16/300 animation-delay-1400"
+      >
         <img
           src={`${CDN_BASE}/photography/olympusmjumini.png`}
           width={554}
@@ -92,10 +103,16 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
           alt="Olympus mju mini Digital"
           loading="lazy"
           decoding="async"
-          className="h-auto w-32 animate-reveal drop-shadow-chrome"
+          className="h-auto w-32 drop-shadow-chrome"
         />
       </ShakeButton>
-      <ShakeButton sound={CAMERA_SOUND} playbackRate={1.04} aria-label="Shake the Ricoh Mirai">
+      <ShakeButton
+        sound={CAMERA_SOUND}
+        playbackRate={1.04}
+        aria-label="Shake the Ricoh Mirai"
+        data-fold=""
+        className="animate-fade-up-16/300 animation-delay-1450"
+      >
         <img
           src={`${CDN_BASE}/photography/ricohmirai.png`}
           width={554}
@@ -103,7 +120,7 @@ export function PhotographyCameras({ className, ...props }: ComponentProps<"div"
           alt="Ricoh Mirai"
           loading="lazy"
           decoding="async"
-          className="h-auto w-32 animate-reveal drop-shadow-chrome"
+          className="h-auto w-32 drop-shadow-chrome"
         />
       </ShakeButton>
     </div>
