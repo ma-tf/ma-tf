@@ -402,6 +402,7 @@ describe("startFlight", () => {
     await settle();
 
     for (const card of cards) expect(card.pause).toHaveBeenCalled();
+    advance(0);
     advance(450);
 
     expect(cards.map((card) => card.currentTime)).toEqual([450, 450]);
@@ -412,6 +413,23 @@ describe("startFlight", () => {
     for (const card of cards) expect(card.finish).toHaveBeenCalledTimes(1);
     expect(frames).toHaveLength(0);
     expect(flightFrame()).toEqual(frameAt({ direction: "forward", section: centreOf(0) }, 1));
+  });
+
+  it("launches the cards on the first frame after ready, not the stale clock ready sees", async () => {
+    const transition = new FakeViewTransition();
+    swap(prepare("/", "/blog"), transition);
+    clock = 5000;
+    transition.resolveReady();
+    await settle();
+
+    advance(400);
+
+    expect(cards.map((card) => card.currentTime)).toEqual([0, 0]);
+    expect(flightFrame()).toEqual(frameAt({ direction: "forward", section: centreOf(0) }, 0));
+
+    advance(450);
+
+    expect(cards.map((card) => card.currentTime)).toEqual([450, 450]);
   });
 
   it("falls back to the window when the sphere's canvas has no box", () => {
@@ -455,6 +473,7 @@ describe("startFlight", () => {
     expect(animateBackdrop).not.toHaveBeenCalled();
     expect(backdrop.style.getPropertyValue("--depth-fog")).toBe("");
     expect(flightFrame()?.fog).toBe(0.3);
+    advance(0);
     advance(700);
     expect(flightFrame()).toEqual(
       frameAt(sidewaysRoute("right", view().innerWidth, view().innerHeight), 700 / 1400),
@@ -497,6 +516,7 @@ describe("startFlight", () => {
     await settle();
 
     expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([900, 900]);
+    advance(0);
     advance(450);
     const panned = panRoute(
       turnOf("/blog"),

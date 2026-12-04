@@ -221,9 +221,9 @@ export function startFlight(root: Document = document) {
         }),
       );
       for (const animation of current.animations) animation.pause();
-      current.launchedAt = current.now();
       const step = () => {
         if (flight !== current) return;
+        current.launchedAt ??= current.now();
         const elapsed = elapsedOf(current);
         const done = elapsed >= timing.duration;
         for (const animation of current.animations) {
@@ -232,7 +232,7 @@ export function startFlight(root: Document = document) {
         }
         if (!done) root.defaultView?.requestAnimationFrame(step);
       };
-      step();
+      root.defaultView?.requestAnimationFrame(step);
       void current.animations[0]?.ready.then(play, () => {});
     }, abandon);
     viewTransition.finished.then(settle, settle);
