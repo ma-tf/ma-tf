@@ -43,6 +43,7 @@ export function TagOrbit({ tags, selected }: TagOrbitProps) {
         }}
         renderItem={(tag: Tag) => (
           <TagLink
+            data-sfx="click"
             href={selected?.tag === tag.tag ? "/blog" : `/blog/${tag.tag}`}
             onClick={(e) => {
               e.preventDefault();
