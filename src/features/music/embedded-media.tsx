@@ -5,12 +5,10 @@ import { useState } from "react";
 
 export function BandcampEmbed({
   albumId,
-  href,
   title,
   className,
 }: {
   albumId: string;
-  href: string;
   title: string;
   className?: string;
 }) {
@@ -26,9 +24,7 @@ export function BandcampEmbed({
         title={title}
         seamless
         onLoad={() => setLoaded(true)}
-      >
-        <a href={href}>{title}</a>
-      </iframe>
+      />
     </div>
   );
 }

@@ -2,10 +2,7 @@ import { BandcampEmbed, MixcloudEmbed } from "@features/music/embedded-media";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-const render = () =>
-  renderToStaticMarkup(
-    <BandcampEmbed albumId="1" href="https://example.bandcamp.com/album/a" title="An album" />,
-  );
+const render = () => renderToStaticMarkup(<BandcampEmbed albumId="1" title="An album" />);
 
 describe("BandcampEmbed", () => {
   it("shows a skeleton behind the player until it loads", () => {
@@ -22,6 +19,10 @@ describe("BandcampEmbed", () => {
 
   it("plays no hover sound over the cover", () => {
     expect(render()).not.toContain("data-sfx");
+  });
+
+  it("renders the player without children so it hydrates cleanly", () => {
+    expect(render()).toMatch(/<iframe [^>]*><\/iframe>/);
   });
 });
 
