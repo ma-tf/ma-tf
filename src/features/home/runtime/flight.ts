@@ -3,7 +3,8 @@ import {
   flightMs,
   focalPixels,
   frameAt,
-  isSideways,
+  isLateral,
+  panRoute,
   sectionCentre,
   sidewaysRoute,
   type FlightFrame,
@@ -19,12 +20,11 @@ import { sectionPaths } from "@lib/site-nav";
 type RouteRequest = {
   from: URL;
   to: URL;
-  sourceElement?: Element | null | undefined;
   reducedMotion: boolean;
   viewport: { width: number; height: number };
 };
 
-type Preparation = Event & { from: URL; to: URL; sourceElement?: Element; signal: AbortSignal };
+type Preparation = Event & { from: URL; to: URL; signal: AbortSignal };
 type BeforeSwap = Event & { newDocument: Document; signal: AbortSignal; viewTransition?: unknown };
 
 type Bounds = { width: number; height: number; centre: number; bottom: number };
@@ -42,9 +42,8 @@ type Flight = {
 };
 
 const HOME_PATH = "/";
-const SIDEWAYS_PATHS = ["/about", "/contact", "/privacy", "/developers"];
-const TITLE_SELECTOR = "[data-title]";
-const SECTION_ALIASES: Readonly<Record<string, string>> = { "/posts": "/blog" };
+const SUPPLEMENTARY_PATHS = ["/about", "/cv", "/contact", "/privacy", "/developers"];
+const SUBPAGE_ROOTS: Readonly<Record<string, string>> = { "/posts": "/blog" };
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const BEFORE_PREPARATION_EVENT = "astro:before-preparation";
 const AFTER_PREPARATION_EVENT = "astro:after-preparation";
@@ -60,37 +59,88 @@ const CARD_PSEUDO_ELEMENTS: Readonly<Record<FlightRole, string>> = {
 
 let flight: Flight | undefined;
 
+type Place =
+  | { kind: "home" }
+  | { kind: "section"; turn: number; level: 0 | 1 }
+  | { kind: "supplementary"; order: number };
+
 const within = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
 
-function sectionTurn(path: string) {
-  const alias = Object.entries(SECTION_ALIASES).find(([root]) => within(path, root));
-  const owner = alias ? alias[1] : path;
-  const index = sectionPaths.findIndex((section) => within(owner, section));
-  return index < 0 ? undefined : index / sectionPaths.length;
+function sectionPlace(path: string, level: 0 | 1): Place | undefined {
+  const index = sectionPaths.findIndex((section) => within(path, section));
+  return index < 0 ? undefined : { kind: "section", turn: index / sectionPaths.length, level };
+}
+
+function placeOf(path: string): Place | undefined {
+  if (path === HOME_PATH) return { kind: "home" };
+  const order = SUPPLEMENTARY_PATHS.indexOf(path);
+  if (order >= 0) return { kind: "supplementary", order };
+  const subpage = Object.entries(SUBPAGE_ROOTS).find(([root]) => path.startsWith(`${root}/`));
+  return subpage ? sectionPlace(subpage[1], 1) : sectionPlace(path, 0);
+}
+
+type Viewport = RouteRequest["viewport"];
+type SectionPlace = Extract<Place, { kind: "section" }>;
+
+const isSupplementary = (place?: Place) => place?.kind === "supplementary";
+
+function supplementaryRoute(from: Place | undefined, to: Place | undefined, viewport: Viewport) {
+  if (!isSupplementary(to) && !isSupplementary(from)) return undefined;
+  const earlier = to?.kind === "supplementary" && from?.kind === "supplementary";
+  const leftward = earlier ? to.order < from.order : !isSupplementary(to);
+  return sidewaysRoute(leftward ? "left" : "right", viewport.width, viewport.height);
+}
+
+function homeRoute(from: Place | undefined): FlightRoute {
+  const turn = from?.kind === "section" ? from.turn : undefined;
+  return { direction: "back", section: sectionCentre(turn) };
+}
+
+function sectionRoute(
+  from: SectionPlace,
+  to: SectionPlace,
+  viewport: Viewport,
+): FlightRoute | undefined {
+  if (from.turn !== to.turn) {
+    const [start, end] = [sectionCentre(from.turn), sectionCentre(to.turn)];
+    return panRoute(start, end, viewport.width, viewport.height);
+  }
+  if (from.level === to.level) return undefined;
+  const direction = to.level > from.level ? "forward" : "back";
+  return { direction, section: sectionCentre() };
+}
+
+function intoSection(
+  from: Place | undefined,
+  to: SectionPlace,
+  viewport: Viewport,
+): FlightRoute | undefined {
+  if (from?.kind === "home") return { direction: "forward", section: sectionCentre(to.turn) };
+  return from?.kind === "section" ? sectionRoute(from, to, viewport) : undefined;
+}
+
+function placeRoute(
+  from: Place | undefined,
+  to: Place | undefined,
+  viewport: Viewport,
+): FlightRoute | undefined {
+  const sideways = supplementaryRoute(from, to, viewport);
+  if (sideways) return sideways;
+  if (to?.kind === "home") return homeRoute(from);
+  return to?.kind === "section" ? intoSection(from, to, viewport) : undefined;
 }
 
 export function flightRoute({
   from,
   to,
-  sourceElement,
   reducedMotion,
-  viewport: { width, height },
+  viewport,
 }: RouteRequest): FlightRoute | undefined {
   if (reducedMotion || from.origin !== to.origin) return undefined;
   const fromPath = visitPath(from.pathname);
   const toPath = visitPath(to.pathname);
   if (fromPath === toPath) return undefined;
-  if (SIDEWAYS_PATHS.includes(toPath)) return sidewaysRoute("right", width, height);
-  if (toPath === HOME_PATH && SIDEWAYS_PATHS.includes(fromPath)) {
-    return sidewaysRoute("left", width, height);
-  }
-  if (toPath === HOME_PATH) {
-    return { direction: "back", section: sectionCentre(sectionTurn(fromPath)) };
-  }
-  const turn = sectionTurn(toPath);
-  const fromTitle = fromPath === HOME_PATH && Boolean(sourceElement?.closest(TITLE_SELECTOR));
-  if (!fromTitle || turn === undefined) return undefined;
-  return { direction: "forward", section: sectionCentre(turn) };
+  return placeRoute(placeOf(fromPath), placeOf(toPath), viewport);
 }
 
 export function sphereBounds(root: Document): Bounds {
@@ -166,13 +216,13 @@ export function startFlight(root: Document = document) {
   const now = () => Number(root.timeline.currentTime ?? root.defaultView?.performance.now() ?? 0);
 
   root.addEventListener(BEFORE_PREPARATION_EVENT, (event) => {
-    const { from, to, sourceElement, signal } = event as Preparation;
+    const { from, to, signal } = event as Preparation;
     flight?.transition?.skipTransition();
     land();
     if (typeof root.startViewTransition !== "function") return;
     const reducedMotion = root.defaultView?.matchMedia(REDUCED_MOTION_QUERY).matches ?? true;
     const bounds = sphereBounds(root);
-    const route = flightRoute({ from, to, sourceElement, reducedMotion, viewport: bounds });
+    const route = flightRoute({ from, to, reducedMotion, viewport: bounds });
     if (!route) return;
     flight = { route, signal, bounds, oldTop: 0, animations: [], now };
     wakeSfx();
@@ -192,7 +242,7 @@ export function startFlight(root: Document = document) {
     current.transition = viewTransition;
     const incoming = newDocument.documentElement;
     incoming.dataset.flight = current.route.direction;
-    const finishesEntrance = isSideways(current.route) && !incoming.dataset.motion;
+    const finishesEntrance = isLateral(current.route) && !incoming.dataset.motion;
     if (finishesEntrance) incoming.dataset.motion = "revisit";
     const settle = () => {
       if (flight === current) land();

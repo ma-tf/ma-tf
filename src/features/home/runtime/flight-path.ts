@@ -7,8 +7,14 @@ import {
 } from "@features/home/runtime/sphere-geometry";
 
 type DepthRoute = { direction: "forward" | "back"; section: Vec3 };
-type SidewaysRoute = { direction: "right" | "left"; destination: Vec3; eyeDistance: number };
-export type FlightRoute = DepthRoute | SidewaysRoute;
+type Heading = readonly [number, number];
+type LateralRoute = {
+  direction: "right" | "left" | "pan";
+  destination: Vec3;
+  eyeDistance: number;
+  ms: number;
+};
+export type FlightRoute = DepthRoute | LateralRoute;
 export type FlightRole = "leaving" | "arriving";
 type SphereView = { camera: Vec3; opacity: number };
 export type FlightFrame = Record<FlightRole, SphereView> & { fog: number };
@@ -16,11 +22,14 @@ export type FlightFrame = Record<FlightRole, SphereView> & { fog: number };
 const DEPTH_FLIGHT_MS = 900;
 const LAUNCH_SPEED = 0.3;
 const SIDEWAYS_FLIGHT_MS = 1400;
-const PULL_MS = 400;
-const PAN_START_MS = 200;
-const PAN_MS = 1000;
-const PUSH_START_MS = 1000;
-const PUSH_MS = 400;
+const SECTION_PAN_MS = 900;
+const HEADINGS: Readonly<Record<"right" | "left", Heading>> = { right: [1, 0], left: [-1, 0] };
+const PHASE_REFERENCE_MS = SIDEWAYS_FLIGHT_MS;
+const PULL_PHASE_MS = 400;
+const PAN_PHASE_START_MS = 200;
+const PAN_PHASE_MS = 1000;
+const PUSH_PHASE_START_MS = 1000;
+const PUSH_PHASE_MS = 400;
 const SPHERE_FILL = 0.85;
 const SPACING_MARGIN = 0.1;
 const SAMPLE_MS = 10;
@@ -47,42 +56,54 @@ export function sectionCentre(turn?: number): Vec3 {
   return [SECTION_SPREAD * Math.sin(angle), SECTION_SPREAD * Math.cos(angle), SECTION_DEPTH];
 }
 
-export function sidewaysRoute(
-  direction: SidewaysRoute["direction"],
+function lateralRoute(
+  direction: LateralRoute["direction"],
+  [dx, dy]: Heading,
+  ms: number,
   width: number,
   height: number,
-): SidewaysRoute {
+): LateralRoute {
   const longest = Math.max(width, height);
   const visible = (side: number) => (VIEWBOX_SIZE / 2) * (side / longest);
   const eyeDistance = Math.hypot(
     SPHERE_RADIUS,
     (SPHERE_RADIUS * FOCAL) / (SPHERE_FILL * visible(Math.min(width, height))),
   );
-  const slope = visible(width) / FOCAL;
-  const spacing = eyeDistance * slope + SPHERE_RADIUS * Math.hypot(1, slope) + SPACING_MARGIN;
-  return {
-    direction,
-    destination: [direction === "right" ? spacing : -spacing, 0, 0],
-    eyeDistance,
+  const offScreen = (side: number, along: number) => {
+    if (along === 0) return Infinity;
+    const slope = visible(side) / FOCAL;
+    const clear = eyeDistance * slope + SPHERE_RADIUS * Math.hypot(1, slope) + SPACING_MARGIN;
+    return clear / Math.abs(along);
   };
+  const spacing = Math.min(offScreen(width, dx), offScreen(height, dy));
+  return { direction, destination: [dx * spacing, dy * spacing, 0], eyeDistance, ms };
 }
 
-export const isSideways = (route: FlightRoute): route is SidewaysRoute =>
-  route.direction === "right" || route.direction === "left";
+export const sidewaysRoute = (direction: "right" | "left", width: number, height: number) =>
+  lateralRoute(direction, HEADINGS[direction], SIDEWAYS_FLIGHT_MS, width, height);
 
-export const flightMs = (route: FlightRoute) =>
-  isSideways(route) ? SIDEWAYS_FLIGHT_MS : DEPTH_FLIGHT_MS;
+export function panRoute(from: Vec3, to: Vec3, width: number, height: number): LateralRoute {
+  const x = to[0] - from[0];
+  const y = to[1] - from[1];
+  const length = Math.hypot(x, y);
+  return lateralRoute("pan", [x / length, y / length], SECTION_PAN_MS, width, height);
+}
+
+export const isLateral = (route: FlightRoute): route is LateralRoute => "destination" in route;
+
+export const flightMs = (route: FlightRoute) => (isLateral(route) ? route.ms : DEPTH_FLIGHT_MS);
 
 const phase = (t: number, start: number, duration: number) =>
-  clamp((clamp(t) * SIDEWAYS_FLIGHT_MS - start) / duration);
+  clamp((clamp(t) * PHASE_REFERENCE_MS - start) / duration);
 
 const pulledBack = (t: number) =>
-  easeOut(phase(t, 0, PULL_MS)) - ease(phase(t, PUSH_START_MS, PUSH_MS));
+  easeOut(phase(t, 0, PULL_PHASE_MS)) - ease(phase(t, PUSH_PHASE_START_MS, PUSH_PHASE_MS));
 
-function sidewaysCameraAt({ destination, eyeDistance }: SidewaysRoute, t: number): Vec3 {
+function lateralCameraAt({ destination, eyeDistance }: LateralRoute, t: number): Vec3 {
+  const panned = ease(phase(t, PAN_PHASE_START_MS, PAN_PHASE_MS));
   return [
-    destination[0] * ease(phase(t, PAN_START_MS, PAN_MS)),
-    0,
+    destination[0] * panned,
+    destination[1] * panned,
     (REST_DEPTH - eyeDistance) * pulledBack(t),
   ];
 }
@@ -95,14 +116,14 @@ function depthCameraAt({ direction, section }: DepthRoute, t: number): Vec3 {
 }
 
 const cameraAt = (route: FlightRoute, t: number) =>
-  isSideways(route) ? sidewaysCameraAt(route, t) : depthCameraAt(route, t);
+  isLateral(route) ? lateralCameraAt(route, t) : depthCameraAt(route, t);
 
 const isAtOrigin = ({ direction }: FlightRoute, role: FlightRole) =>
   (direction !== "back") === (role === "leaving");
 
 function centreOf(route: FlightRoute, role: FlightRole) {
   if (isAtOrigin(route, role)) return ORIGIN;
-  return isSideways(route) ? route.destination : route.section;
+  return isLateral(route) ? route.destination : route.section;
 }
 
 const contentRatio = (centre: Vec3, camera: Vec3) =>
@@ -124,7 +145,7 @@ const sectionOpacity = ({ direction, section }: DepthRoute, camera: Vec3) =>
     : clamp(outsideOrigin(camera) / outsideOrigin(section));
 
 function pageOpacity(route: FlightRoute, role: FlightRole, camera: Vec3) {
-  if (isSideways(route)) return 1;
+  if (isLateral(route)) return 1;
   return isAtOrigin(route, role) ? originOpacity(camera) : sectionOpacity(route, camera);
 }
 
@@ -134,7 +155,7 @@ export function frameAt(route: FlightRoute, t: number): FlightFrame {
     camera: relative(camera, centreOf(route, role)),
     opacity: pageOpacity(route, role, camera),
   });
-  const fog = isSideways(route) ? DEPTH_FOG + (1 - DEPTH_FOG) * pulledBack(t) : DEPTH_FOG;
+  const fog = isLateral(route) ? DEPTH_FOG + (1 - DEPTH_FOG) * pulledBack(t) : DEPTH_FOG;
   return { leaving: view("leaving"), arriving: view("arriving"), fog };
 }
 

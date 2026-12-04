@@ -4,6 +4,7 @@ import {
   cardKeyframes,
   focalPixels,
   frameAt,
+  panRoute,
   sectionCentre,
   sidewaysRoute,
 } from "@features/home/runtime/flight-path";
@@ -18,11 +19,25 @@ vi.mock("@lib/sfx", () => sfx);
 const SITE = "https://m4t.tf";
 const url = (path: string) => new URL(path, SITE);
 const ahead = sectionCentre();
-const SIDEWAYS_PATHS = ["/about", "/contact", "/privacy", "/developers"];
+const SUPPLEMENTARY_PATHS = ["/about", "/cv", "/contact", "/privacy", "/developers"];
 const viewport = { width: 1920, height: 1080 };
 const sideways = (direction: "right" | "left") =>
   sidewaysRoute(direction, viewport.width, viewport.height);
 const centreOf = (index: number) => sectionCentre(index / sectionPaths.length);
+const turnOf = (path: string) => centreOf(sectionPaths.indexOf(path));
+const pan = (from: string, to: string) =>
+  panRoute(turnOf(from), turnOf(to), viewport.width, viewport.height);
+const SECTION_PLACES = [
+  ["/blog", "/blog"],
+  ["/blog/design", "/blog"],
+  ["/posts/hello", "/blog"],
+  ["/projects", "/projects"],
+  ["/photography", "/photography"],
+  ["/vignettes", "/vignettes"],
+  ["/vignettes/first", "/vignettes"],
+  ["/graphics", "/graphics"],
+  ["/music", "/music"],
+] as const;
 
 class FakeViewTransition {
   resolveReady = () => {};
@@ -58,87 +73,104 @@ class FakeCard {
   }
 }
 
-function titleLink(href: string) {
-  document.body.innerHTML = `<main></main><span data-title><a href="${href}"><span id="glyph">B</span></a></span><a id="plain" href="${href}">x</a>`;
-  return document.getElementById("glyph") as Element;
-}
-
-const route = (from: string, to: string, sourceElement?: Element | null, reducedMotion = false) =>
-  flightRoute({ from: url(from), to: url(to), sourceElement, reducedMotion, viewport });
+const route = (from: string, to: string, reducedMotion = false) =>
+  flightRoute({ from: url(from), to: url(to), reducedMotion, viewport });
 
 describe("flightRoute", () => {
-  it("flies forward to every section from its homepage title, at its own sphere", () => {
-    for (const [index, path] of sectionPaths.entries()) {
-      expect(route("/", path, titleLink(path))).toEqual({
-        direction: "forward",
-        section: centreOf(index),
-      });
+  it("flies forward from the homepage into every section's sphere, whatever the link", () => {
+    for (const [path, section] of SECTION_PLACES) {
+      expect(route("/", path)).toEqual({ direction: "forward", section: turnOf(section) });
     }
   });
 
-  it("keeps the crossfade for a homepage link that is not a title", () => {
-    titleLink("/blog");
-    expect(route("/", "/blog", document.getElementById("plain"))).toBeUndefined();
-    expect(route("/", "/blog")).toBeUndefined();
-    expect(route("/about", "/blog", titleLink("/blog"))).toBeUndefined();
-  });
-
-  it("flies back home from every section and its subpages, from that section's sphere", () => {
-    for (const [index, path] of sectionPaths.entries()) {
-      const back = { direction: "back", section: centreOf(index) };
-      expect(route(path, "/")).toEqual(back);
-      expect(route(`${path}/anything`, "/", document.createElement("a"))).toEqual(back);
+  it("flies back home from every section place, from that section's sphere", () => {
+    for (const [path, section] of SECTION_PLACES) {
+      expect(route(path, "/")).toEqual({ direction: "back", section: turnOf(section) });
+      expect(route(`${path}/`, "/")).toEqual({ direction: "back", section: turnOf(section) });
     }
   });
 
-  it("flies a blog post back home from the blog sphere", () => {
-    const blog = centreOf(sectionPaths.indexOf("/blog"));
-    expect(route("/posts/hello-world", "/")).toEqual({ direction: "back", section: blog });
-    expect(route("/vignettes/first/", "/")).toEqual({
-      direction: "back",
-      section: centreOf(sectionPaths.indexOf("/vignettes")),
-    });
-  });
-
-  it("flies any other page back home from straight ahead", () => {
-    for (const path of ["/cv", "/postscript", "/about/nothing"]) {
+  it("flies a page with no place back home from straight ahead", () => {
+    for (const path of ["/postscript", "/about/nothing", "/posts"]) {
       expect(route(path, "/")).toEqual({ direction: "back", section: ahead });
     }
   });
 
-  it("flies right to every sideways page from any other page, whatever the link", () => {
-    for (const path of SIDEWAYS_PATHS) {
-      for (const from of ["/", "/blog", "/posts/hello", "/cv", ...SIDEWAYS_PATHS]) {
-        if (from === path) continue;
-        expect(route(from, path)).toEqual(sideways("right"));
-        expect(route(from, `${path}/`, titleLink(path))).toEqual(sideways("right"));
-      }
-      expect(route(path, `${path}/`)).toBeUndefined();
-      expect(route("/", path, null, true)).toBeUndefined();
+  it("flies between a section page and its subpage straight ahead, forward and back", () => {
+    for (const parent of ["/blog", "/blog/design"]) {
+      expect(route(parent, "/posts/hello")).toEqual({ direction: "forward", section: ahead });
+      expect(route("/posts/hello", parent)).toEqual({ direction: "back", section: ahead });
     }
   });
 
-  it("flies left home from every sideways page", () => {
-    for (const path of SIDEWAYS_PATHS) expect(route(path, "/")).toEqual(sideways("left"));
-  });
-
-  it("keeps the crossfade from a sideways page to a section or the CV", () => {
-    for (const path of SIDEWAYS_PATHS) {
-      for (const to of ["/cv", "/posts/hello", ...sectionPaths]) {
-        expect(route(path, to)).toBeUndefined();
-      }
+  it("keeps the root fade within one section at one level", () => {
+    for (const [from, to] of [
+      ["/blog", "/blog/design"],
+      ["/blog/design", "/blog"],
+      ["/blog/design", "/blog/code"],
+      ["/vignettes", "/vignettes/first"],
+      ["/vignettes/first", "/vignettes/second"],
+      ["/posts/hello", "/posts/world"],
+    ] as const) {
+      expect(route(from, to)).toBeUndefined();
     }
   });
 
-  it("leaves navigations that neither leave nor reach the homepage alone", () => {
-    expect(route("/blog", "/music")).toBeUndefined();
+  it("pans between sections at any level, the reverse along the negated heading", () => {
+    for (const [from, fromSection] of SECTION_PLACES) {
+      for (const [to, toSection] of SECTION_PLACES) {
+        if (fromSection === toSection) continue;
+        expect(route(from, to)).toEqual(pan(fromSection, toSection));
+      }
+    }
+    const there = pan("/blog", "/photography");
+    const back = pan("/photography", "/blog");
+    expect(there.direction).toBe("pan");
+    expect(back.destination[0]).toBeCloseTo(-there.destination[0], 10);
+    expect(back.destination[1]).toBeCloseTo(-there.destination[1], 10);
+  });
+
+  it("flies right from any place to a supplementary page", () => {
+    for (const to of SUPPLEMENTARY_PATHS) {
+      for (const from of ["/", "/blog", "/posts/hello", "/vignettes/first", "/postscript"]) {
+        expect(route(from, to)).toEqual(sideways("right"));
+        expect(route(from, `${to}/`)).toEqual(sideways("right"));
+      }
+      expect(route(to, `${to}/`)).toBeUndefined();
+    }
+  });
+
+  it("flies between supplementary pages right to a later one and left to an earlier one", () => {
+    for (const [i, from] of SUPPLEMENTARY_PATHS.entries()) {
+      for (const [j, to] of SUPPLEMENTARY_PATHS.entries()) {
+        if (i === j) continue;
+        expect(route(from, to)).toEqual(sideways(j > i ? "right" : "left"));
+      }
+    }
+    expect(route("/about", "/cv")).toEqual(sideways("right"));
+    expect(route("/cv", "/about")).toEqual(sideways("left"));
+  });
+
+  it("flies left from a supplementary page to anything else, the CV home included", () => {
+    for (const from of SUPPLEMENTARY_PATHS) {
+      for (const to of ["/", "/postscript", ...SECTION_PLACES.map(([path]) => path)]) {
+        expect(route(from, to)).toEqual(sideways("left"));
+      }
+    }
+    expect(route("/cv", "/")).toEqual(sideways("left"));
+  });
+
+  it("keeps the root fade from a page with no place to a section", () => {
+    expect(route("/postscript", "/blog")).toBeUndefined();
+    expect(route("/postscript", "/posts/hello")).toBeUndefined();
     expect(route("/", "/")).toBeUndefined();
-    expect(route("/", "/cv", titleLink("/cv"))).toBeUndefined();
   });
 
   it("declines under reduced motion and across origins", () => {
-    expect(route("/", "/blog", titleLink("/blog"), true)).toBeUndefined();
-    expect(route("/music", "/", null, true)).toBeUndefined();
+    expect(route("/", "/blog", true)).toBeUndefined();
+    expect(route("/music", "/", true)).toBeUndefined();
+    expect(route("/blog", "/music", true)).toBeUndefined();
+    expect(route("/", "/about", true)).toBeUndefined();
     expect(
       flightRoute({
         from: url("/music"),
@@ -169,14 +201,13 @@ describe("startFlight", () => {
     for (const frame of due) frame(clock);
   }
 
-  function prepare(from: string, to: string, sourceElement?: Element) {
+  function prepare(from: string, to: string) {
     const navigation = new AbortController();
     destination = url(to);
     document.dispatchEvent(
       Object.assign(new Event("astro:before-preparation"), {
         from: url(from),
         to: url(to),
-        sourceElement,
         signal: navigation.signal,
       }),
     );
@@ -256,11 +287,11 @@ describe("startFlight", () => {
   });
 
   afterEach(() => {
-    prepare("/about", "/cv");
+    prepare("/", "/");
   });
 
   it("flies forward, plays both cards on ready and clears everything once finished", async () => {
-    const signal = prepare("/", "/photography", titleLink("/photography"));
+    const signal = prepare("/", "/photography");
 
     expect(html().dataset.flight).toBe("forward");
     expect(flightFrame()).toBeUndefined();
@@ -289,15 +320,15 @@ describe("startFlight", () => {
   });
 
   it("wakes the sound when a flight is planned and plays it once the first card is ready", async () => {
-    for (const [from, to, source] of [
-      ["/", "/music", titleLink("/music")],
-      ["/music", "/", undefined],
+    for (const [from, to] of [
+      ["/", "/music"],
+      ["/music", "/"],
     ] as const) {
       cards = [];
       sfx.playSfx.mockClear();
       sfx.wakeSfx.mockClear();
       const transition = new FakeViewTransition();
-      const signal = prepare(from, to, source);
+      const signal = prepare(from, to);
 
       expect(sfx.wakeSfx).toHaveBeenCalledTimes(1);
 
@@ -323,7 +354,7 @@ describe("startFlight", () => {
     ["just as its first card is ready", true],
   ])("stays silent when a flight is interrupted %s", async (_moment, ready) => {
     const transition = new FakeViewTransition();
-    swap(prepare("/", "/blog", titleLink("/blog")), transition);
+    swap(prepare("/", "/blog"), transition);
     transition.resolveReady();
     await settle();
 
@@ -365,7 +396,7 @@ describe("startFlight", () => {
 
   it("steps both cards on the frame clock the sphere reads, then finishes them", async () => {
     const transition = new FakeViewTransition();
-    swap(prepare("/", "/blog", titleLink("/blog")), transition);
+    swap(prepare("/", "/blog"), transition);
     clock = 5000;
     transition.resolveReady();
     await settle();
@@ -397,7 +428,7 @@ describe("startFlight", () => {
   });
 
   it("sets nothing for a navigation outside its scope", () => {
-    const signal = prepare("/", "/cv");
+    const signal = prepare("/postscript", "/blog");
     const newDocument = swap(signal, new FakeViewTransition());
 
     expect(newDocument.documentElement.dataset.flight).toBeUndefined();
@@ -452,6 +483,50 @@ describe("startFlight", () => {
 
     expect(back.documentElement.dataset.flight).toBe("back");
     expect(back.documentElement.dataset.motion).toBeUndefined();
+  });
+
+  it("pans between sections over 900ms with the destination's entrances finished", async () => {
+    const transition = new FakeViewTransition();
+    const newDocument = swap(prepare("/blog", "/photography"), transition);
+
+    expect(html().dataset.flight).toBe("pan");
+    expect(newDocument.documentElement.dataset.flight).toBe("pan");
+    expect(newDocument.documentElement.dataset.motion).toBe("revisit");
+
+    transition.resolveReady();
+    await settle();
+
+    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([900, 900]);
+    advance(450);
+    const panned = panRoute(
+      turnOf("/blog"),
+      turnOf("/photography"),
+      view().innerWidth,
+      view().innerHeight,
+    );
+    expect(flightFrame()).toEqual(frameAt(panned, 0.5));
+    expect(flightFrame()?.leaving.opacity).toBe(1);
+    expect(flightFrame()?.arriving.opacity).toBe(1);
+  });
+
+  it("flies between supplementary pages by their order with the entrances finished", () => {
+    for (const [from, to, direction] of [
+      ["/about", "/cv", "right"],
+      ["/developers", "/contact", "left"],
+    ] as const) {
+      const newDocument = swap(prepare(from, to), new FakeViewTransition());
+
+      expect(html().dataset.flight).toBe(direction);
+      expect(newDocument.documentElement.dataset.flight).toBe(direction);
+      expect(newDocument.documentElement.dataset.motion).toBe("revisit");
+    }
+  });
+
+  it("keeps the entrance on a flight from Blog into a post", () => {
+    const newDocument = swap(prepare("/blog", "/posts/hello"), new FakeViewTransition());
+
+    expect(newDocument.documentElement.dataset.flight).toBe("forward");
+    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
   });
 
   it("keeps its revisit whichever of the flight and the root state is started first", () => {
@@ -534,7 +609,7 @@ describe("startFlight", () => {
 
   it("does not fly without native view transitions", async () => {
     Object.assign(document, { startViewTransition: undefined });
-    const signal = prepare("/", "/music", titleLink("/music"));
+    const signal = prepare("/", "/music");
 
     expect(html().dataset.flight).toBeUndefined();
 
@@ -549,7 +624,7 @@ describe("startFlight", () => {
 
   it("does not fly under reduced motion", () => {
     reduced = true;
-    prepare("/", "/music", titleLink("/music"));
+    prepare("/", "/music");
     expect(html().dataset.flight).toBeUndefined();
     expect(sfx.wakeSfx).not.toHaveBeenCalled();
   });
@@ -580,7 +655,7 @@ describe("startFlight", () => {
 
   it("skips a running flight before an interrupting navigation clears it", async () => {
     const first = new FakeViewTransition();
-    swap(prepare("/", "/blog", titleLink("/blog")), first);
+    swap(prepare("/", "/blog"), first);
     first.resolveReady();
     await settle();
 
@@ -601,7 +676,7 @@ describe("startFlight", () => {
   it("never lets a stale ready or swap touch the navigation that replaced it", async () => {
     const stale = new FakeViewTransition();
     stale.skipTransition = vi.fn();
-    const staleSignal = prepare("/", "/blog", titleLink("/blog"));
+    const staleSignal = prepare("/", "/blog");
     swap(staleSignal, stale);
 
     const signal = prepare("/blog", "/");
