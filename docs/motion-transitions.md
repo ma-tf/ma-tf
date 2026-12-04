@@ -3,11 +3,11 @@
 Three view transitions share `src/styles/global.css`. Each is scoped to its own
 attribute on `<html>`, so none inherits another's animation.
 
-| Transition    | Scoped to                     | Runs on                                              | Motion                                         |
-| ------------- | ----------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
-| Theme sweep   | `html[data-theme-sweep]`      | `toggleTheme`                                        | `clip-path` wipe, 150ms                        |
-| Root fade     | `html[data-astro-transition]` | every router navigation                              | the browser crossfade, shortened to 150ms      |
-| Sphere flight | `html[data-flight]`           | a navigation whose two places have a route (ADR 035) | camera flight between spheres, 900ms or 1400ms |
+| Transition    | Scoped to                     | Runs on                                    | Motion                                         |
+| ------------- | ----------------------------- | ------------------------------------------ | ---------------------------------------------- |
+| Theme sweep   | `html[data-theme-sweep]`      | `toggleTheme`                              | `clip-path` wipe, 150ms                        |
+| Root fade     | `html[data-astro-transition]` | every router navigation                    | the browser crossfade, shortened to 150ms      |
+| Sphere flight | `html[data-flight]`           | a navigation whose two places have a route | camera flight between spheres, 900ms or 1400ms |
 
 See [ADR 010](adr/010-theme-transitions-via-view-transitions.md) for the sweep,
 [ADR 027](adr/027-client-router-keeps-the-music-playing.md) for the router and
@@ -20,8 +20,8 @@ Each section has a section sphere, placed by `flight-path.ts` on an
 upright circle of radius 3.4, 14 units ahead of the homepage's sphere (radius
 1): Blog at the top, the rest clockwise in `sectionPaths` order
 (`src/lib/site-nav.ts`). `flightRoute` in `src/features/home/runtime/flight.ts`
-picks the route from the places of the two pages alone, whatever the link
-([ADR 035](adr/035-page-places-decide-the-flight.md)). Section pages and views
+picks the route from the places of the two pages alone, whatever the link.
+Section pages and views
 sit on their section's sphere, posts one sphere deeper ahead of Blog's, and
 supplementary pages to the right of every other page. In order:
 

@@ -27,9 +27,8 @@ different interfaces, and the longer values made the site feel sluggish.
   glass that sweeps in 150ms reads as a glitch, not a gesture. Each icon's
   duration is declared in its own file or keyframe and may be retuned, but the
   budget does not cap it.
-- Also exempt: the sphere flight, whose route the two pages' places decide
-  ([ADR 035](035-page-places-decide-the-flight.md)), because a flight out of one
-  sphere and into another in 150ms reads as a jump cut
+- Also exempt: the sphere flight, whose route the two pages' places decide,
+  because a flight out of one sphere and into another in 150ms reads as a jump cut
   ([motion-transitions](../motion-transitions.md)). It replaced the 450ms
   rolodex turn. Forward and back take 900ms with no ease-in and a cubic
   ease-out. The section pan between two sections also takes 900ms. The sideways

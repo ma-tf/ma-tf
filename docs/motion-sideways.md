@@ -1,8 +1,7 @@
 # Sideways flight and section pan
 
-Two forms of the sphere flight ([Page transitions](motion-transitions.md)) pull
-back, pan and push in. The places they connect are set out in
-[ADR 035](adr/035-page-places-decide-the-flight.md).
+Two forms of the sphere flight pull back, pan and push in; the places they
+connect are listed in [Page transitions](motion-transitions.md).
 
 The sideways flight serves the supplementary pages, in the order About, CV,
 Contact, Privacy, Developers, listed as `SUPPLEMENTARY_PATHS` in
