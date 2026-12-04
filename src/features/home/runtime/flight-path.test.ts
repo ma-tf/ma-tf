@@ -3,7 +3,9 @@ import {
   MAX_CARD_SCALE,
   cardKeyframes,
   focalPixels,
+  flightMs,
   frameAt,
+  panRoute,
   sectionCentre,
   sidewaysRoute,
   type FlightRole,
@@ -219,6 +221,83 @@ describe("sidewaysRoute", () => {
       }
       expect(fogAt(PULLED / 2)).toBeGreaterThan((1 + DEPTH_FOG) / 2);
       expect(fogAt((1 + PUSHING) / 2)).toBeCloseTo((1 + DEPTH_FOG) / 2, 10);
+    }
+  });
+});
+
+describe("panRoute", () => {
+  const VIEWPORTS = [
+    [1920, 1080],
+    [390, 844],
+    [1024, 1024],
+  ] as const;
+  const turn = (path: number) => sectionCentre(path / SECTIONS);
+  const PAIRS = [
+    [0, 3],
+    [0, 2],
+    [1, 5],
+    [2, 4],
+    [5, 0],
+  ] as const;
+  const eye = ([x, y, z]: Vec3) => [x, y, z + REST_CAMERA[2]] as const;
+
+  it("heads from one section sphere towards the other, Blog to Vignettes from below", () => {
+    const down = panRoute(turn(0), turn(3), 1920, 1080);
+    expect(down.direction).toBe("pan");
+    expect(down.destination[0]).toBeCloseTo(0, 10);
+    expect(down.destination[1]).toBeLessThan(0);
+    const last = String(cardKeyframes(down, "leaving", FOCAL).at(-1)?.transform);
+    const [, y] = /translate\(([^p]+)px, ([^p]+)px\)/.exec(last)?.slice(1).map(Number) ?? [];
+    expect(y).toBeLessThan(0);
+    for (const [from, to] of PAIRS) {
+      const route = panRoute(turn(from), turn(to), 1920, 1080);
+      const reverse = panRoute(turn(to), turn(from), 1920, 1080);
+      const [dx, dy] = route.destination;
+      const [ex, ey] = [turn(to)[0] - turn(from)[0], turn(to)[1] - turn(from)[1]];
+      expect(dx * ey - dy * ex).toBeCloseTo(0, 10);
+      expect(dx * ex + dy * ey).toBeGreaterThan(0);
+      expect(reverse.destination[0]).toBeCloseTo(-dx, 10);
+      expect(reverse.destination[1]).toBeCloseTo(-dy, 10);
+    }
+  });
+
+  it("lasts 900ms with the sideways phases scaled to it", () => {
+    const route = panRoute(turn(0), turn(2), 1920, 1080);
+    expect(flightMs(route)).toBe(900);
+    expect(cardKeyframes(route, "leaving", FOCAL)).toHaveLength(91);
+    expect(frameAt(route, 400 / 1400).fog).toBeCloseTo(1, 10);
+    expect(frameAt(route, 0).fog).toBe(DEPTH_FOG);
+    expect(frameAt(route, 1).fog).toBeCloseTo(DEPTH_FOG, 10);
+    for (const t of TIMES) {
+      const frame = frameAt(route, t);
+      expect([frame.leaving.opacity, frame.arriving.opacity]).toEqual([1, 1]);
+    }
+    expect(cardKeyframes(route, "arriving", FOCAL).at(-1)?.transform).toBe(
+      "translate(0px, 0px) scale(1)",
+    );
+  });
+
+  it("starts the destination just off-screen along its heading on every viewport", () => {
+    for (const [width, height] of VIEWPORTS) {
+      const longest = Math.max(width, height);
+      const slope = (side: number) => (500 * side) / longest / SPHERE_FOCAL;
+      const overhang = (offset: number, depth: number, side: number) =>
+        Math.abs(offset) - depth * slope(side) - SPHERE_RADIUS * Math.hypot(1, slope(side));
+      const outside = (camera: Vec3) => {
+        const [x, y, z] = eye(camera);
+        return Math.max(overhang(x, -z, width), overhang(y, -z, height));
+      };
+      for (const [from, to] of PAIRS) {
+        const route = panRoute(turn(from), turn(to), width, height);
+        expect(outside(frameAt(route, 200 / 1400).arriving.camera)).toBeGreaterThan(0);
+        expect(outside(frameAt(route, 1200 / 1400).leaving.camera)).toBeGreaterThan(0);
+        const [x, y] = route.destination;
+        const margin = Math.max(
+          overhang(x, route.eyeDistance, width),
+          overhang(y, route.eyeDistance, height),
+        );
+        expect(margin).toBeCloseTo(0.1, 10);
+      }
     }
   });
 });

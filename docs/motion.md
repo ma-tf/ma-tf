@@ -68,7 +68,7 @@ visible count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 ## Also in this topic
 
 - [Page transitions](motion-transitions.md) — theme sweep, crossfade, sphere flight.
-- [Sideways flight](motion-sideways.md) — flight for four supplementary pages.
+- [Sideways flight and section pan](motion-sideways.md) — supplementary pages; between sections.
 - [Motion attributes](motion-attributes.md) — `data-parallax*` attribute and default.
 - [Glyph resolve](motion-resolve.md) — alien-font titles and fragments.
 - [Cut lines](motion-cut-lines.md) — cropped text behind homepage titles.

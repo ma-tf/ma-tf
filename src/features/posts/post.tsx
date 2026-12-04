@@ -86,7 +86,7 @@ export function Post({
 }) {
   return (
     <article
-      className={cn("relative mx-auto w-full max-w-prose px-8 py-24 pt-6 md:pt-20", className)}
+      className={cn("relative mx-auto w-full max-w-prose px-8 py-24 pt-16 md:pt-20", className)}
     >
       <div className="mb-8 h-30 w-full overflow-hidden border border-foreground bg-muted">
         <img

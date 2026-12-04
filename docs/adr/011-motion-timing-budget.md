@@ -27,14 +27,16 @@ different interfaces, and the longer values made the site feel sluggish.
   glass that sweeps in 150ms reads as a glitch, not a gesture. Each icon's
   duration is declared in its own file or keyframe and may be retuned, but the
   budget does not cap it.
-- Also exempt: the sphere flight between the homepage and its sections, 900ms
-  with no ease-in and a cubic ease-out, because a flight out of one sphere and into
-  another in 150ms reads as a jump cut
+- Also exempt: the sphere flight, whose route the two pages' places decide,
+  because a flight out of one sphere and into another in 150ms reads as a jump cut
   ([motion-transitions](../motion-transitions.md)). It replaced the 450ms
-  rolodex turn. Its sideways form, to and from the About, Contact, Privacy and
-  Developers pages, takes 1400ms so that the pull-back, the one-second pan and
-  the push in each read ([motion-sideways](../motion-sideways.md)). Every
-  other navigation keeps the 150ms root crossfade.
+  rolodex turn. Forward and back take 900ms with no ease-in and a cubic
+  ease-out. The section pan between two sections also takes 900ms. The sideways
+  flight, to a supplementary page (About, CV, Contact, Privacy, Developers),
+  between two of them, and from one to any other page, takes 1400ms so that the
+  pull-back, the one-second pan and the push in each read
+  ([motion-sideways](../motion-sideways.md)). Every other navigation keeps the
+  150ms root crossfade.
 
 ## Consequences
 
