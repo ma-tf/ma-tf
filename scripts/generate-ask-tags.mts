@@ -170,79 +170,8 @@ try {
 const apiKey = process.env.OPENAI_API_KEY;
 if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((entry) => typeof entry === "string");
-}
-
-function isTag(value: unknown): value is Tag {
-  if (typeof value !== "object" || value === null) return false;
-
-  const candidate = value as { short?: unknown; keywords?: unknown };
-  return typeof candidate.short === "string" && isStringArray(candidate.keywords);
-}
-
-function hashInput(seed: unknown): string {
-  return createHash("sha256").update(JSON.stringify(seed)).digest("hex");
-}
-
-function photoUrl(image: string): string {
-  return `${encodeURI(`${CDN_BASE}/${image}`)}_thumb.webp`;
-}
-
-function readLimit(): number | undefined {
-  const index = process.argv.indexOf("--limit");
-  if (index === -1) return undefined;
-
-  const limit = Number(process.argv[index + 1]);
-  if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit needs a positive integer");
-
-  return limit;
-}
-
 function cap<T>(items: T[], limit: number | undefined): T[] {
   return limit === undefined ? items : items.slice(0, limit);
-}
-
-function photoWork(image: string): WorkItem {
-  const url = photoUrl(image);
-
-  return {
-    target: "/photography",
-    key: image,
-    hashSeed: { kind: "photo", model, prompt: VISION_PROMPT, url },
-    run: (client) =>
-      requestTag(client, VISION_PROMPT, [
-        { type: "input_text", text: "Describe this photograph." },
-        { type: "input_image", image_url: url, detail: "auto" },
-      ]),
-  };
-}
-
-function knowledgeWork(item: KnowledgeItem): WorkItem {
-  const text = item.context ? `${item.key}\n${item.context}` : item.key;
-
-  return {
-    target: item.target,
-    key: item.key,
-    hashSeed: {
-      kind: "knowledge",
-      model,
-      prompt: KNOWLEDGE_PROMPT,
-      name: item.key,
-      context: item.context ?? "",
-    },
-    run: (client) => requestTag(client, KNOWLEDGE_PROMPT, [{ type: "input_text", text }]),
-  };
-}
-
-function readTag(text: string): Tag {
-  const parsed: unknown = JSON.parse(text);
-  if (!isTag(parsed)) throw new Error(`Model returned an invalid tag: ${text}`);
-
-  return {
-    short: parsed.short.trim(),
-    keywords: parsed.keywords.map((keyword) => keyword.trim()),
-  };
 }
 
 function readTokens(value: number | undefined): number {
@@ -264,64 +193,88 @@ async function requestTag(
     },
   });
 
+  const parsed: unknown = JSON.parse(response.output_text);
+  const { short, keywords } = Object(parsed) as { short?: unknown; keywords?: unknown };
+  const entries: unknown[] = Array.isArray(keywords) ? keywords : [undefined];
+  if (
+    typeof short !== "string" ||
+    !entries.every((entry): entry is string => typeof entry === "string")
+  ) {
+    throw new Error(`Model returned an invalid tag: ${response.output_text}`);
+  }
+
+  const usage = Object(response.usage) as { input_tokens?: number; output_tokens?: number };
+
   return {
-    tag: readTag(response.output_text),
-    inputTokens: readTokens(response.usage?.input_tokens),
-    outputTokens: readTokens(response.usage?.output_tokens),
+    tag: { short: short.trim(), keywords: entries.map((keyword) => keyword.trim()) },
+    inputTokens: readTokens(usage.input_tokens),
+    outputTokens: readTokens(usage.output_tokens),
   };
 }
 
-async function discoverPhotos(): Promise<WorkItem[]> {
-  const directory = `${root}src/content/photography`;
-  const files = (await readdir(directory)).filter((file) => file.endsWith(".md")).sort();
-  const images = await Promise.all(
-    files.map(async (file) => {
-      const source = await readFile(`${directory}/${file}`, "utf8");
-      const match = source.match(/^image:\s*"((?:\\.|[^"\\])*)"$/m)?.[1];
-      if (match === undefined) throw new Error(`No image frontmatter in ${file}`);
-
-      return JSON.parse(`"${match}"`) as string;
-    }),
-  );
-
-  return images.map((image) => photoWork(image));
+const limitIndex = process.argv.indexOf("--limit");
+const limit = limitIndex === -1 ? undefined : Number(process.argv[limitIndex + 1]);
+if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+  throw new Error("--limit needs a positive integer");
 }
 
-async function loadCache(): Promise<Cache> {
-  try {
-    return JSON.parse(await readFile(cachePath, "utf8")) as Cache;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+const photoDirectory = `${root}src/content/photography`;
+const photoFiles = (await readdir(photoDirectory)).filter((file) => file.endsWith(".md")).sort();
+const images = await Promise.all(
+  photoFiles.map(async (file) => {
+    const source = await readFile(`${photoDirectory}/${file}`, "utf8");
+    const match = source.match(/^image:\s*"((?:\\.|[^"\\])*)"$/m)?.[1];
+    if (match === undefined) throw new Error(`No image frontmatter in ${file}`);
 
-    throw error;
-  }
+    return JSON.parse(`"${match}"`) as string;
+  }),
+);
+const photoItems = images.map((image): WorkItem => {
+  const url = `${encodeURI(`${CDN_BASE}/${image}`)}_thumb.webp`;
+
+  return {
+    target: "/photography",
+    key: image,
+    hashSeed: { kind: "photo", model, prompt: VISION_PROMPT, url },
+    run: (client) =>
+      requestTag(client, VISION_PROMPT, [
+        { type: "input_text", text: "Describe this photograph." },
+        { type: "input_image", image_url: url, detail: "auto" },
+      ]),
+  };
+});
+const knowledgeItems = KNOWLEDGE_ITEMS.map((item): WorkItem => {
+  const text = item.context ? `${item.key}\n${item.context}` : item.key;
+
+  return {
+    target: item.target,
+    key: item.key,
+    hashSeed: {
+      kind: "knowledge",
+      model,
+      prompt: KNOWLEDGE_PROMPT,
+      name: item.key,
+      context: item.context ?? "",
+    },
+    run: (client) => requestTag(client, KNOWLEDGE_PROMPT, [{ type: "input_text", text }]),
+  };
+});
+const items = [...cap(photoItems, limit), ...cap(knowledgeItems, limit)];
+
+let cache: Cache = {};
+try {
+  cache = JSON.parse(await readFile(cachePath, "utf8")) as Cache;
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 }
 
-async function serialise(value: unknown): Promise<string> {
-  const result = await format("ask-tags.json", JSON.stringify(value, null, 2));
-  if (result.errors.length > 0) {
-    throw new Error(`Could not format ask-tags.json: ${JSON.stringify(result.errors)}`);
-  }
-
-  return result.code;
-}
-
-const limit = readLimit();
-const items = [
-  ...cap(await discoverPhotos(), limit),
-  ...cap(
-    KNOWLEDGE_ITEMS.map((item) => knowledgeWork(item)),
-    limit,
-  ),
-];
-const cache = await loadCache();
 const client = new OpenAI({ apiKey });
 const startedAt = Date.now();
 let inputTokens = 0;
 let outputTokens = 0;
 
 for (const item of items) {
-  const inputHash = hashInput(item.hashSeed);
+  const inputHash = createHash("sha256").update(JSON.stringify(item.hashSeed)).digest("hex");
   const cached = cache[item.target]?.[item.key];
 
   if (cached?.inputHash === inputHash) {
@@ -364,6 +317,11 @@ for (const target of [...grouped.keys()].sort()) {
   output[target] = sorted;
 }
 
-await writeFile(outputPath, await serialise(output));
+const formatted = await format("ask-tags.json", JSON.stringify(output, null, 2));
+if (formatted.errors.length > 0) {
+  throw new Error(`Could not format ask-tags.json: ${JSON.stringify(formatted.errors)}`);
+}
+
+await writeFile(outputPath, formatted.code);
 console.log("Wrote", items.length, "tags in", `${Date.now() - startedAt}ms`);
 console.log("Total tokens", `${inputTokens} in / ${outputTokens} out`);

@@ -138,35 +138,45 @@ function problemJsonResponse(
   });
 }
 
-function problemMarkdownResponse(status: number, pathname: string): Response {
-  const problem = problemFor(status);
+export function problemResponse(
+  response: Response,
+  accept: string | null,
+  pathname: string,
+): Response {
+  if (prefersJson(accept)) return problemJsonResponse(response.status, pathname);
 
-  const body = [
-    `# ${problem.title}`,
-    "",
-    problem.detail,
-    "",
-    `Resolution: ${problem.resolution}`,
-    "",
-    `- Status: ${problem.status}`,
-    `- Code: ${problem.code}`,
-    `- Instance: ${pathname}`,
-    `- Documentation: ${problem.documentation_url}`,
-    `- Site guide: ${siteUrl}/llms.txt`,
-    `- Sitemap: ${siteUrl}/sitemap.xml`,
-    "",
-  ].join("\n");
+  if (prefersMarkdown(accept)) {
+    const problem = problemFor(response.status);
 
-  return new Response(body, {
-    status: problem.status,
-    headers: {
-      "Content-Type": "text/markdown; charset=utf-8",
-      Vary: "Accept",
-    },
-  });
-}
+    const body = [
+      `# ${problem.title}`,
+      "",
+      problem.detail,
+      "",
+      `Resolution: ${problem.resolution}`,
+      "",
+      `- Status: ${problem.status}`,
+      `- Code: ${problem.code}`,
+      `- Instance: ${pathname}`,
+      `- Documentation: ${problem.documentation_url}`,
+      `- Site guide: ${siteUrl}/llms.txt`,
+      `- Sitemap: ${siteUrl}/sitemap.xml`,
+      "",
+    ].join("\n");
 
-function passthroughError(response: Response): Response {
+    return new Response(body, {
+      status: problem.status,
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        Vary: "Accept",
+      },
+    });
+  }
+
+  if (isResourcePath(pathname) || !prefersHtml(accept)) {
+    return problemJsonResponse(response.status, pathname);
+  }
+
   const headers = new Headers(response.headers);
   appendVaryValue(headers, "Accept");
 
@@ -177,37 +187,18 @@ function passthroughError(response: Response): Response {
   });
 }
 
-export function problemResponse(
-  response: Response,
-  accept: string | null,
-  pathname: string,
-): Response {
-  if (prefersJson(accept)) return problemJsonResponse(response.status, pathname);
-  if (prefersMarkdown(accept)) return problemMarkdownResponse(response.status, pathname);
-
-  const asJson = isResourcePath(pathname) || !prefersHtml(accept);
-
-  return asJson ? problemJsonResponse(response.status, pathname) : passthroughError(response);
-}
-
-function methodNotAllowedResponse(request: Request, pathname: string): Response | undefined {
-  if (!isResourcePath(pathname)) return undefined;
-  if (request.method === "GET" || request.method === "HEAD") return undefined;
-
-  return problemJsonResponse(405, pathname, { Allow: "GET, HEAD" });
-}
-
-function notAcceptableResponse(accept: string | null, pathname: string): Response | undefined {
-  if (!accept) return undefined;
-  if (acceptsSupportedRepresentation(accept)) return undefined;
-
-  return problemJsonResponse(406, pathname);
-}
-
 export function preflightResponse(
   request: Request,
   accept: string | null,
   pathname: string,
 ): Response | undefined {
-  return methodNotAllowedResponse(request, pathname) ?? notAcceptableResponse(accept, pathname);
+  if (isResourcePath(pathname) && request.method !== "GET" && request.method !== "HEAD") {
+    return problemJsonResponse(405, pathname, { Allow: "GET, HEAD" });
+  }
+
+  if (accept && !acceptsSupportedRepresentation(accept)) {
+    return problemJsonResponse(406, pathname);
+  }
+
+  return undefined;
 }

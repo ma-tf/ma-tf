@@ -25,31 +25,18 @@ function isFile(path) {
   }
 }
 
-function firstMatch(candidates) {
-  return candidates.find((candidate) => isFile(candidate));
-}
-
-function withExtensions(base) {
-  return extensions.map((extension) => `${base}${extension}`);
-}
-
-function indexFiles(base) {
-  return extensions.map((extension) => join(base, `index${extension}`));
-}
-
-function probe(base) {
-  if (isFile(base)) return base;
-
-  return firstMatch(withExtensions(base)) ?? firstMatch(indexFiles(base));
-}
-
 registerHooks({
   resolve(specifier, context, nextResolve) {
     for (const [prefix, target] of aliases) {
       if (!specifier.startsWith(prefix)) continue;
 
       const rest = specifier.slice(prefix.length);
-      const file = probe(resolve(root, target, rest));
+      const base = resolve(root, target, rest);
+      const file = [
+        base,
+        ...extensions.map((extension) => `${base}${extension}`),
+        ...extensions.map((extension) => join(base, `index${extension}`)),
+      ].find(isFile);
 
       if (file) return { url: pathToFileURL(file).href, shortCircuit: true };
     }

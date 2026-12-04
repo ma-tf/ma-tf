@@ -8,41 +8,6 @@ const DEFAULT_LIMIT = 5000;
 const ROOT_FILES = ["AGENTS.md", "README.md"];
 const GENERATED = new Set([path.join(ROOT, "docs", "vite-plus.md")]);
 
-function markdownFiles(dir) {
-  return fs
-    .readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
-    .map((entry) => path.join(entry.parentPath, entry.name));
-}
-
-function relative(file) {
-  return path.relative(ROOT, file).split(path.sep).join("/");
-}
-
-function limitFrom(options) {
-  const limit = options[0]?.limit;
-
-  return typeof limit === "number" && limit > 0 ? limit : DEFAULT_LIMIT;
-}
-
-function oversized(limit) {
-  const files = markdownFiles(path.join(ROOT, "docs")).concat(
-    ROOT_FILES.map((name) => path.join(ROOT, name)),
-  );
-
-  return files
-    .filter((file) => !GENERATED.has(file))
-    .map((file) => ({ file, chars: fs.readFileSync(file, "utf8").length }))
-    .filter(({ chars }) => chars > limit)
-    .sort((a, b) => b.chars - a.chars)
-    .map(({ file, chars }) => ({
-      file: relative(file),
-      chars,
-      over: chars - limit,
-      limit,
-    }));
-}
-
 const maxChars = {
   meta: {
     type: "problem",
@@ -61,7 +26,8 @@ const maxChars = {
     ],
   },
   create(context) {
-    const limit = limitFrom(context.options ?? []);
+    const option = (context.options ?? [])[0]?.limit;
+    const limit = typeof option === "number" && option > 0 ? option : DEFAULT_LIMIT;
 
     return {
       Program(node) {
@@ -71,7 +37,24 @@ const maxChars = {
 
         if (filename !== SELF) return;
 
-        for (const finding of oversized(limit)) {
+        const files = fs
+          .readdirSync(path.join(ROOT, "docs"), { withFileTypes: true, recursive: true })
+          .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+          .map((entry) => path.join(entry.parentPath, entry.name))
+          .concat(ROOT_FILES.map((name) => path.join(ROOT, name)));
+        const findings = files
+          .filter((file) => !GENERATED.has(file))
+          .map((file) => ({ file, chars: fs.readFileSync(file, "utf8").length }))
+          .filter(({ chars }) => chars > limit)
+          .sort((a, b) => b.chars - a.chars)
+          .map(({ file, chars }) => ({
+            file: path.relative(ROOT, file).split(path.sep).join("/"),
+            chars,
+            over: chars - limit,
+            limit,
+          }));
+
+        for (const finding of findings) {
           context.report({ node, messageId: "maxChars", data: finding });
         }
       },

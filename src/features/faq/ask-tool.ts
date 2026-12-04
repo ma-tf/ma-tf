@@ -35,45 +35,39 @@ type ModelContext = {
   registerTool: (tool: ModelContextTool) => Promise<void>;
 };
 
-function getModelContext(): ModelContext | undefined {
-  return (document as Document & { modelContext?: ModelContext }).modelContext;
-}
-
-function makeTool(): ModelContextTool {
-  return {
-    name: "ask_site",
-    description: DESCRIPTION,
-    inputSchema: INPUT_SCHEMA,
-    annotations: {
-      readOnlyHint: true,
-      openWorldHint: false,
-      untrustedContentHint: false,
-    },
-    async execute(input, { signal }) {
-      const question = input.question;
-
-      if (typeof question !== "string" || question.trim().length === 0) {
-        return { error: "Provide a non-empty 'question'." };
-      }
-
-      try {
-        return await askSite(question, signal);
-      } catch {
-        signal.throwIfAborted();
-
-        return { error: "Couldn't reach the site agent. Try again." };
-      }
-    },
-  };
-}
-
 export function registerAskTool(): void {
-  const modelContext = getModelContext();
+  const modelContext = (document as Document & { modelContext?: ModelContext }).modelContext;
 
   if (!modelContext || typeof modelContext.registerTool !== "function") {
     console.info("WebMCP is unavailable; ask_site was not registered.");
     return;
   }
 
-  void modelContext.registerTool(makeTool()).catch(() => undefined);
+  void modelContext
+    .registerTool({
+      name: "ask_site",
+      description: DESCRIPTION,
+      inputSchema: INPUT_SCHEMA,
+      annotations: {
+        readOnlyHint: true,
+        openWorldHint: false,
+        untrustedContentHint: false,
+      },
+      async execute(input, { signal }) {
+        const question = input.question;
+
+        if (typeof question !== "string" || question.trim().length === 0) {
+          return { error: "Provide a non-empty 'question'." };
+        }
+
+        try {
+          return await askSite(question, signal);
+        } catch {
+          signal.throwIfAborted();
+
+          return { error: "Couldn't reach the site agent. Try again." };
+        }
+      },
+    })
+    .catch(() => undefined);
 }

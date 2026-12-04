@@ -5,15 +5,11 @@ const sharedCacheControl = "public, durable, s-maxage=3600, stale-while-revalida
 const uncachedCacheControl = "no-store";
 const netlifyVary = "query=none";
 
-function isCacheableDocument(request: Request, response: Response): boolean {
-  return (request.method === "GET" || request.method === "HEAD") && response.status === 200;
-}
-
 export function applyCacheHeaders(response: Response, request: Request): Response {
   const headers = new Headers(response.headers);
   headers.set("Netlify-Vary", netlifyVary);
 
-  if (isCacheableDocument(request, response)) {
+  if ((request.method === "GET" || request.method === "HEAD") && response.status === 200) {
     headers.set("Cache-Control", browserCacheControl);
     headers.set("Netlify-CDN-Cache-Control", sharedCacheControl);
     appendVaryValue(headers, "Accept");

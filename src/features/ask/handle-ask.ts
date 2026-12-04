@@ -31,56 +31,44 @@ export async function handleAsk(request: Request): Promise<Response> {
     },
   });
 
-  const respondJson = async (): Promise<Response> => {
-    if (!supported) {
-      enrich({ outcome: "unsupported_format" });
-      return Response.json(failureResponses.UNSUPPORTED_FORMAT, {
-        headers: { Vary: "Accept" },
-      });
-    }
+  if (!supported) {
+    enrich({ outcome: "unsupported_format" });
+    return streaming
+      ? sseResponse(failureStream("UNSUPPORTED_FORMAT"))
+      : Response.json(failureResponses.UNSUPPORTED_FORMAT, { headers: { Vary: "Accept" } });
+  }
 
-    if (summarize === undefined) {
-      enrich({ outcome: "unsupported_mode" });
-      return Response.json(failureResponses.UNSUPPORTED_MODE, { headers: { Vary: "Accept" } });
-    }
+  if (summarize === undefined) {
+    enrich({ outcome: "unsupported_mode" });
+    return streaming
+      ? sseResponse(failureStream("UNSUPPORTED_MODE"))
+      : Response.json(failureResponses.UNSUPPORTED_MODE, { headers: { Vary: "Accept" } });
+  }
 
-    let answer: AskAnswer | null;
-
-    try {
-      answer = await ask(parsed.query.text, summarize, request.signal);
-    } catch (error) {
-      captureError(error, { phase: "ask" });
-      enrich({ outcome: "internal_error" });
-
-      return Response.json(failureResponses.INTERNAL_ERROR, { headers: { Vary: "Accept" } });
-    }
-
-    if (answer === null) {
-      enrich({ outcome: "no_results" });
-      return Response.json(failureResponses.NO_RESULTS, { headers: { Vary: "Accept" } });
-    }
-
-    enrich({ outcome: "success" });
-    return Response.json(answerResponse(answer), { headers: { Vary: "Accept" } });
-  };
-
-  const respondSse = (): Response => {
-    if (!supported) {
-      enrich({ outcome: "unsupported_format" });
-      return sseResponse(failureStream("UNSUPPORTED_FORMAT"));
-    }
-
-    if (summarize === undefined) {
-      enrich({ outcome: "unsupported_mode" });
-      return sseResponse(failureStream("UNSUPPORTED_MODE"));
-    }
-
+  if (streaming) {
     deferEmission();
 
     return sseResponse(
       runStream(summarize, streamAsk(parsed.query.text, summarize, request.signal)),
     );
-  };
+  }
 
-  return streaming ? respondSse() : await respondJson();
+  let answer: AskAnswer | null;
+
+  try {
+    answer = await ask(parsed.query.text, summarize, request.signal);
+  } catch (error) {
+    captureError(error, { phase: "ask" });
+    enrich({ outcome: "internal_error" });
+
+    return Response.json(failureResponses.INTERNAL_ERROR, { headers: { Vary: "Accept" } });
+  }
+
+  if (answer === null) {
+    enrich({ outcome: "no_results" });
+    return Response.json(failureResponses.NO_RESULTS, { headers: { Vary: "Accept" } });
+  }
+
+  enrich({ outcome: "success" });
+  return Response.json(answerResponse(answer), { headers: { Vary: "Accept" } });
 }

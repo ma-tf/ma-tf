@@ -35,33 +35,6 @@ export function availablePort(): Promise<number> {
   });
 }
 
-async function fetchSitemapOnce(url: URL): Promise<string | undefined> {
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(2_000) });
-
-    return response.ok ? await response.text() : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-async function loadSitemap(server: Server, url: URL): Promise<string> {
-  const deadline = Date.now() + 60_000;
-
-  while (Date.now() < deadline) {
-    if (hasExited(server)) {
-      throw new Error("Astro dev server exited before the sitemap was available");
-    }
-
-    const sitemap = await fetchSitemapOnce(url);
-    if (sitemap !== undefined) return sitemap;
-
-    await delay(250);
-  }
-
-  throw new Error(`Timed out waiting for the Astro sitemap at ${url}`);
-}
-
 export async function stopServer(server: Server, graceMs = 5_000): Promise<void> {
   if (hasExited(server)) return;
 
@@ -89,7 +62,29 @@ export async function startDevServer(): Promise<DevServer> {
 
   return {
     origin,
-    sitemap: () => loadSitemap(server, new URL("/sitemap.xml", origin)),
+    sitemap: async () => {
+      const url = new URL("/sitemap.xml", origin);
+      const deadline = Date.now() + 60_000;
+
+      while (Date.now() < deadline) {
+        if (hasExited(server)) {
+          throw new Error("Astro dev server exited before the sitemap was available");
+        }
+
+        let sitemap: string | undefined;
+        try {
+          const response = await fetch(url, { signal: AbortSignal.timeout(2_000) });
+          sitemap = response.ok ? await response.text() : undefined;
+        } catch {
+          sitemap = undefined;
+        }
+        if (sitemap !== undefined) return sitemap;
+
+        await delay(250);
+      }
+
+      throw new Error(`Timed out waiting for the Astro sitemap at ${url}`);
+    },
     stop: () => stopServer(server),
   };
 }

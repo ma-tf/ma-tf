@@ -34,7 +34,7 @@ export function startShakeButtons(root: ParentNode = document): () => void {
       const target = button.querySelector<HTMLElement>(":scope > *");
       if (!target) return;
       target.classList.remove(SHAKE_CLASS);
-      void target.offsetWidth;
+      void target.getBoundingClientRect();
       target.classList.add(SHAKE_CLASS);
     });
   }

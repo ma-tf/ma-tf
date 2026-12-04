@@ -633,21 +633,20 @@ describe("startFlight", () => {
 
   it("lands at once when the router simulates the transition, as on a swipe back", async () => {
     const signal = prepare("/music", "/");
-    let finish = () => {};
-    let ready = () => {};
+    const settlers = { finish: () => {}, ready: () => {} };
     const simulated = {
       ready: new Promise<void>((resolve) => {
-        ready = resolve;
+        settlers.ready = resolve;
       }),
       finished: new Promise<void>((resolve) => {
-        finish = resolve;
+        settlers.finish = resolve;
       }),
       skipTransition: () => {},
     };
     const newDocument = swap(signal, simulated);
-    finish();
+    settlers.finish();
     await settle();
-    ready();
+    settlers.ready();
     await settle();
 
     expect(newDocument.documentElement.dataset.flight).toBeUndefined();

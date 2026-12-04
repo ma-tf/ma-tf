@@ -22,43 +22,6 @@ export type OrbitEngine = {
   destroy(): void;
 };
 
-function transitionSnapping(
-  state: Extract<OrbitState, { mode: "snapping" }>,
-  now: number,
-): OrbitState {
-  const progress = Math.min(1, (now - state.snapStartTime) / SNAP_DURATION);
-  const eased = 1 - Math.pow(1 - progress, 3);
-  const rotation = state.snapFrom + (state.snapTo - state.snapFrom) * eased;
-
-  return progress >= 1 || Math.abs(rotation - state.snapTo) < 0.001
-    ? { mode: "idle", rotation: state.snapTo }
-    : { ...state, rotation };
-}
-
-function transitionCoasting(
-  state: Extract<OrbitState, { mode: "coasting" }>,
-  now: number,
-  startAngle: number,
-  step: number,
-  reduced: boolean,
-): OrbitState {
-  const rotation = state.rotation + state.velocity;
-  const velocity = state.velocity * FRICTION;
-
-  if (Math.abs(velocity) >= STOP_THRESHOLD) {
-    return { mode: "coasting", rotation, velocity };
-  }
-
-  const nearest =
-    Math.round((rotation + BASE_ANGLE - startAngle) / step) * step - BASE_ANGLE + startAngle;
-  if (reduced) return { mode: "idle", rotation: nearest };
-  if (Math.abs(nearest - rotation) < 0.001) {
-    return { mode: "idle", rotation };
-  }
-
-  return { mode: "snapping", rotation, snapFrom: rotation, snapTo: nearest, snapStartTime: now };
-}
-
 export function frontItemIndex(rotation: number, step: number, count: number): number {
   const idx = Math.round(-rotation / step);
   return ((idx % count) + count) % count;
@@ -78,12 +41,36 @@ export function createOrbitEngine(config: {
   const getTime = config.now ?? (() => performance.now());
 
   const transitions = {
-    snapping: (state: Extract<OrbitState, { mode: "snapping" }>, now: number) =>
-      transitionSnapping(state, now),
-    coasting: (state: Extract<OrbitState, { mode: "coasting" }>, now: number) =>
-      transitionCoasting(state, now, startAngle, step, reduced),
-    idle: (s: OrbitState): OrbitState => s,
-  } as Record<OrbitState["mode"], (state: OrbitState, now: number) => OrbitState>;
+    snapping: (current: Extract<OrbitState, { mode: "snapping" }>, now: number): OrbitState => {
+      const progress = Math.min(1, (now - current.snapStartTime) / SNAP_DURATION);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const rotation = current.snapFrom + (current.snapTo - current.snapFrom) * eased;
+
+      return progress >= 1 || Math.abs(rotation - current.snapTo) < 0.001
+        ? { mode: "idle", rotation: current.snapTo }
+        : { ...current, rotation };
+    },
+    coasting: (current: Extract<OrbitState, { mode: "coasting" }>, now: number): OrbitState => {
+      const rotation = current.rotation + current.velocity;
+      const velocity = current.velocity * FRICTION;
+
+      if (Math.abs(velocity) >= STOP_THRESHOLD) return { mode: "coasting", rotation, velocity };
+
+      const nearest =
+        Math.round((rotation + BASE_ANGLE - startAngle) / step) * step - BASE_ANGLE + startAngle;
+      if (reduced) return { mode: "idle", rotation: nearest };
+      if (Math.abs(nearest - rotation) < 0.001) return { mode: "idle", rotation };
+
+      return {
+        mode: "snapping",
+        rotation,
+        snapFrom: rotation,
+        snapTo: nearest,
+        snapStartTime: now,
+      };
+    },
+    idle: (current: OrbitState): OrbitState => current,
+  } as Record<OrbitState["mode"], (current: OrbitState, now: number) => OrbitState>;
 
   let state: OrbitState = { mode: "idle", rotation: config.initialRotation };
   config.render(state.rotation);
@@ -92,8 +79,7 @@ export function createOrbitEngine(config: {
 
   function tick() {
     if (disposed) return;
-    const now = getTime();
-    state = transitions[state.mode](state, now);
+    state = transitions[state.mode](state, getTime());
     render(state.rotation);
     if (state.mode === "idle") {
       raf = 0;

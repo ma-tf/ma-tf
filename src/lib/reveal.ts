@@ -12,13 +12,41 @@ export function startReveal() {
   let stopWaiting: (() => void) | undefined;
   let stopObserving: (() => void) | undefined;
 
-  void fontsReady().then(() => {
+  const fontsReady: Promise<unknown> = document.fonts?.ready ?? Promise.resolve();
+  void fontsReady.then(() => {
     if (stopped) return;
     settleFold();
     const elements = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));
     if (elements.length === 0) return;
     stopWaiting = afterFlight(() => {
-      stopObserving = observeReveals(elements);
+      if (!("IntersectionObserver" in window)) {
+        for (const element of elements) reveal(element);
+        return;
+      }
+
+      const watch = (threshold: number) => {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              reveal(entry.target);
+              observer.unobserve(entry.target);
+            }
+          },
+          { rootMargin: REVEAL_MARGIN, threshold },
+        );
+        return observer;
+      };
+      const utilities = watch(REVEAL_THRESHOLD);
+      const belowFold = watch(BELOW_FOLD_THRESHOLD);
+
+      for (const element of elements) {
+        (element.dataset?.fold === "below" ? belowFold : utilities).observe(element);
+      }
+      stopObserving = () => {
+        utilities.disconnect();
+        belowFold.disconnect();
+      };
     });
   });
 
@@ -29,43 +57,8 @@ export function startReveal() {
   };
 }
 
-function fontsReady(): Promise<unknown> {
-  return document.fonts?.ready ?? Promise.resolve();
-}
-
 function reveal(element: Element) {
   const target = element as HTMLElement;
   if (target.dataset?.fold === "below") target.dataset.fold = "revealed";
   else target.classList.add(REVEALED_CLASS);
-}
-
-function observeReveals(elements: HTMLElement[]) {
-  if (!("IntersectionObserver" in window)) {
-    for (const element of elements) reveal(element);
-    return;
-  }
-
-  const watch = (threshold: number) => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          reveal(entry.target);
-          observer.unobserve(entry.target);
-        }
-      },
-      { rootMargin: REVEAL_MARGIN, threshold },
-    );
-    return observer;
-  };
-  const utilities = watch(REVEAL_THRESHOLD);
-  const belowFold = watch(BELOW_FOLD_THRESHOLD);
-
-  for (const element of elements) {
-    (element.dataset?.fold === "below" ? belowFold : utilities).observe(element);
-  }
-  return () => {
-    utilities.disconnect();
-    belowFold.disconnect();
-  };
 }

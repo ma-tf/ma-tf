@@ -41,15 +41,11 @@ const accentClass = accent ? pageAccents[accent as keyof typeof pageAccents] : u
 
 const siteUrl = Astro.site ?? new URL("https://m4t.tf");
 
-function pagePath(pathname: string): string {
-	const withoutIndex = pathname.replace(/\/index\.html$/, "/");
-	const withoutExtension = withoutIndex.replace(/\.html$/, "");
-	const trimmed = withoutExtension.replace(/\/+$/, "");
-
-	return trimmed === "" ? "/" : trimmed;
-}
-
-const pathname = pagePath(Astro.url.pathname);
+const pathname =
+	Astro.url.pathname
+		.replace(/\/index\.html$/, "/")
+		.replace(/\.html$/, "")
+		.replace(/\/+$/, "") || "/";
 const canonicalUrl = new URL(pathname, siteUrl).href;
 const markdownPath = pathname === "/" ? "/index.md" : `${pathname}.md`;
 const markdownUrl = new URL(markdownPath, siteUrl).href;
@@ -86,30 +82,20 @@ const pageDescription =
 </script>
 
 <script is:inline>
-	const readVisited = () => {
-		try {
-			const stored = JSON.parse(
-				sessionStorage.getItem("visited-pages") || "[]",
-			);
-			return Array.isArray(stored) ? stored : [];
-		} catch {
-			return [];
-		}
-	};
-	const writeVisited = (value) => {
-		try {
-			sessionStorage.setItem("visited-pages", JSON.stringify(value));
-		} catch {
-			return false;
-		}
-		return true;
-	};
 	const path = location.pathname.replace(/\/+$/, "") || "/";
-	const visited = readVisited();
+	let visited = [];
+	try {
+		const storedVisits = JSON.parse(
+			sessionStorage.getItem("visited-pages") || "[]",
+		);
+		if (Array.isArray(storedVisits)) visited = storedVisits;
+	} catch {}
 	if (visited.includes(path)) {
 		document.documentElement.dataset.motion = "revisit";
 	} else {
-		writeVisited([...visited, path]);
+		try {
+			sessionStorage.setItem("visited-pages", JSON.stringify([...visited, path]));
+		} catch {}
 		if (
 			path === "/" &&
 			matchMedia("(prefers-reduced-motion: no-preference)").matches

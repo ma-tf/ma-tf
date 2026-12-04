@@ -10,8 +10,6 @@ import { resourceJson } from "@features/discovery/resource-json";
 import { resourceMarkdownResponse } from "@features/discovery/resource-markdown";
 import { requestPipeline } from "@lib/server/request-pipeline";
 
-type Representation = ReturnType<typeof selectRepresentation>;
-
 function jsonResponse(response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set("Content-Type", "application/json; charset=utf-8");
@@ -24,48 +22,42 @@ function jsonResponse(response: Response): Response {
   });
 }
 
-async function resolveResponse(
-  next: MiddlewareNext,
-  representation: Representation,
-): Promise<Response> {
-  switch (representation.kind) {
-    case "markdown-suffix":
-      return (
-        resourceMarkdownResponse(representation.target.pathname) ??
-        formatMarkdownResponse(await next(representation.target), false)
-      );
+type Representation = ReturnType<typeof selectRepresentation>;
 
-    case "markdown-accept":
-      return formatMarkdownResponse(await next(), true);
-
-    case "json-document":
-      return jsonResponse(await next());
-
-    case "json-descriptor":
-      return jsonResponse(resourceJson(representation.resource));
-
-    default:
-      return next();
-  }
-}
-
-async function respond(context: APIContext, next: MiddlewareNext): Promise<Response> {
-  if (context.isPrerendered) return next();
-
-  const accept = context.request.headers.get("Accept");
-  const { pathname } = context.url;
-  const rejection = preflightResponse(context.request, accept, pathname);
-  if (rejection) return rejection;
-
-  const response = isAgentSkillArtifactPath(pathname)
-    ? await next()
-    : await resolveResponse(next, selectRepresentation(context.url, accept));
-
-  return response.status >= 400 ? problemResponse(response, accept, pathname) : response;
-}
+const representationResponses = {
+  "markdown-suffix": async (
+    next: MiddlewareNext,
+    representation: Extract<Representation, { kind: "markdown-suffix" }>,
+  ) =>
+    resourceMarkdownResponse(representation.target.pathname) ??
+    formatMarkdownResponse(await next(representation.target), false),
+  "markdown-accept": async (next: MiddlewareNext) => formatMarkdownResponse(await next(), true),
+  "json-document": async (next: MiddlewareNext) => jsonResponse(await next()),
+  "json-descriptor": async (
+    _next: MiddlewareNext,
+    representation: Extract<Representation, { kind: "json-descriptor" }>,
+  ) => jsonResponse(resourceJson(representation.resource)),
+  html: (next: MiddlewareNext) => next(),
+} as Record<
+  Representation["kind"],
+  (next: MiddlewareNext, representation: Representation) => Promise<Response>
+>;
 
 const discoveryMiddleware: MiddlewareHandler = async (context, next) => {
-  const response = await respond(context, next);
+  const accept = context.request.headers.get("Accept");
+  const { pathname } = context.url;
+  let response = context.isPrerendered
+    ? await next()
+    : preflightResponse(context.request, accept, pathname);
+
+  if (!response) {
+    const representation: Representation = isAgentSkillArtifactPath(pathname)
+      ? { kind: "html" }
+      : selectRepresentation(context.url, accept);
+    const resolved = await representationResponses[representation.kind](next, representation);
+    response = resolved.status >= 400 ? problemResponse(resolved, accept, pathname) : resolved;
+  }
+
   response.headers.set("Link", linkHeader);
 
   return applyCacheHeaders(response, context.request);

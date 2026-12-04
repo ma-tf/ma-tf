@@ -3,7 +3,7 @@ import { configDefaults, defineConfig } from "vite-plus";
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: [".agents", ".astro", ".opencode"],
+    ignorePatterns: [".agents", ".astro", ".claude", ".opencode"],
     sortTailwindcss: {
       functions: ["cn"],
       preserveWhitespace: false,
@@ -23,7 +23,7 @@ export default defineConfig({
     sortPackageJson: true,
   },
   lint: {
-    ignorePatterns: [".agents", ".astro", ".opencode"],
+    ignorePatterns: [".agents", ".astro", ".claude", ".opencode"],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
       { name: "shadcn", specifier: "@shadcn/lint" },
@@ -50,6 +50,10 @@ export default defineConfig({
       {
         name: "docs",
         specifier: fileURLToPath(new URL("./scripts/linter-rules/docs.mjs", import.meta.url)),
+      },
+      {
+        name: "functions",
+        specifier: fileURLToPath(new URL("./scripts/linter-rules/functions.mjs", import.meta.url)),
       },
     ],
     options: { typeAware: true, typeCheck: true },
@@ -80,6 +84,8 @@ export default defineConfig({
       "classes/no-class-interpolation": "error",
       "types/no-react-namespace": "error",
       "docs/max-chars": ["error", { limit: 5000 }],
+      "functions/no-single-use-helper": "warn",
+      "typescript/no-meaningless-void-operator": "error",
       "vite-plus/prefer-vite-plus-imports": "error",
       "no-restricted-imports": [
         "error",

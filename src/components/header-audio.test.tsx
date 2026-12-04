@@ -58,24 +58,6 @@ type FakeParam = {
   setTargetAtTime: (value: number, at: number, constant: number) => void;
 };
 
-function fakeParam(): FakeParam {
-  const param: FakeParam = {
-    value: 1,
-    events: [],
-    cancelScheduledValues: () => {},
-    setValueAtTime: (value, at) => param.events.push({ kind: "set", value, at }),
-    linearRampToValueAtTime: (value, at) => {
-      param.events.push({ kind: "ramp", value, at });
-      param.value = value;
-    },
-    setTargetAtTime: (value, at) => {
-      param.events.push({ kind: "target", value, at });
-      param.value = value;
-    },
-  };
-  return param;
-}
-
 type FakeSource = {
   buffer: unknown;
   loop: boolean;
@@ -133,7 +115,21 @@ class FakeAudioContext extends EventTarget {
   }
 
   createGain() {
-    const gain = { gain: fakeParam(), connect: () => {} };
+    const param: FakeParam = {
+      value: 1,
+      events: [],
+      cancelScheduledValues: () => {},
+      setValueAtTime: (value, at) => param.events.push({ kind: "set", value, at }),
+      linearRampToValueAtTime: (value, at) => {
+        param.events.push({ kind: "ramp", value, at });
+        param.value = value;
+      },
+      setTargetAtTime: (value, at) => {
+        param.events.push({ kind: "target", value, at });
+        param.value = value;
+      },
+    };
+    const gain = { gain: param, connect: () => {} };
     this.gains.push(gain);
     return gain;
   }

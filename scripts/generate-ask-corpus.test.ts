@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { hasResourceCatalogue } from "@/scripts/generate-ask-corpus.mts";
+import { hasResourceCatalogue, pageTitle } from "@/scripts/generate-ask-corpus.mts";
 
 const directories: string[] = [];
 
@@ -41,5 +41,27 @@ describe("hasResourceCatalogue", () => {
     const path = join(tmpdir(), "ask-corpus-missing", "catalogue.json");
 
     await expect(hasResourceCatalogue(path)).resolves.toBe(false);
+  });
+});
+
+describe("pageTitle", () => {
+  it("title-cases a vignette slug", () => {
+    expect(pageTitle("", "https://m4t.tf/vignettes/late-night-train")).toBe("Late Night Train");
+  });
+
+  it("rejects a vignette URL without a slug", () => {
+    expect(() => pageTitle("", "https://m4t.tf/vignettes/")).toThrow("Vignette URL has no slug");
+  });
+
+  it("reads the frontmatter title and drops the site suffix", () => {
+    const markdown = '---\ntitle: "About \\"me\\" | m4t.tf"\n---\nBody';
+
+    expect(pageTitle(markdown, "https://m4t.tf/about")).toBe('About "me"');
+  });
+
+  it("rejects Markdown without a title", () => {
+    expect(() => pageTitle("# Heading", "https://m4t.tf/about")).toThrow(
+      "Markdown twin has no title",
+    );
   });
 });

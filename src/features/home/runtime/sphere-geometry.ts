@@ -78,40 +78,31 @@ export function swayCamera(elapsedMs: number): Vec3 {
   ];
 }
 
-function meridianCircle(azimuth: number): Vec3[] {
-  const points: Vec3[] = [];
-  for (let a = 0; a <= FULL_CIRCLE_DEGREES; a += SAMPLE_STEP_DEGREES) {
-    const rad = a * DEG_TO_RAD;
-    points.push([
-      SPHERE_RADIUS * Math.sin(rad) * Math.cos(azimuth),
-      SPHERE_RADIUS * Math.cos(rad),
-      SPHERE_RADIUS * Math.sin(rad) * Math.sin(azimuth),
-    ]);
-  }
-  return points;
-}
-
-function parallelCircle(lat: number): Vec3[] {
-  const rad = lat * DEG_TO_RAD;
-  const r = SPHERE_RADIUS * Math.cos(rad);
-  const h = SPHERE_RADIUS * Math.sin(rad);
-  const points: Vec3[] = [];
-  for (let t = 0; t <= FULL_CIRCLE_DEGREES; t += SAMPLE_STEP_DEGREES) {
-    const angle = t * DEG_TO_RAD;
-    points.push([r * Math.cos(angle), h, r * Math.sin(angle)]);
-  }
-  return points;
-}
-
 const CIRCLES: Vec3[][] = (() => {
   const circles: Vec3[][] = [];
   for (let k = -MERIDIANS_EACH_SIDE; k <= MERIDIANS_EACH_SIDE; k++) {
-    circles.push(
-      meridianCircle((MERIDIAN_CENTER_DEGREES + k * MERIDIAN_STEP_DEGREES) * DEG_TO_RAD),
-    );
+    const azimuth = (MERIDIAN_CENTER_DEGREES + k * MERIDIAN_STEP_DEGREES) * DEG_TO_RAD;
+    const meridian: Vec3[] = [];
+    for (let a = 0; a <= FULL_CIRCLE_DEGREES; a += SAMPLE_STEP_DEGREES) {
+      const rad = a * DEG_TO_RAD;
+      meridian.push([
+        SPHERE_RADIUS * Math.sin(rad) * Math.cos(azimuth),
+        SPHERE_RADIUS * Math.cos(rad),
+        SPHERE_RADIUS * Math.sin(rad) * Math.sin(azimuth),
+      ]);
+    }
+    circles.push(meridian);
   }
   for (let lat = PARALLEL_MIN_DEGREES; lat <= PARALLEL_MAX_DEGREES; lat += PARALLEL_STEP_DEGREES) {
-    circles.push(parallelCircle(lat));
+    const rad = lat * DEG_TO_RAD;
+    const r = SPHERE_RADIUS * Math.cos(rad);
+    const h = SPHERE_RADIUS * Math.sin(rad);
+    const parallel: Vec3[] = [];
+    for (let t = 0; t <= FULL_CIRCLE_DEGREES; t += SAMPLE_STEP_DEGREES) {
+      const angle = t * DEG_TO_RAD;
+      parallel.push([r * Math.cos(angle), h, r * Math.sin(angle)]);
+    }
+    circles.push(parallel);
   }
   return circles;
 })();

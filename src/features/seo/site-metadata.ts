@@ -104,32 +104,6 @@ export function pageDescriptionFor(pathname: string): string | undefined {
   return pageSections[segment]?.description;
 }
 
-function breadcrumbList(pathname: string) {
-  const items = [
-    {
-      "@type": "ListItem",
-      position: 1,
-      name: "Home",
-      item: `${siteUrl}/`,
-    },
-  ];
-
-  const segments = pathname.split("/").filter(Boolean);
-  for (const segment of segments) {
-    const crumb = pageSections[segment];
-    if (!crumb) continue;
-
-    items.push({
-      "@type": "ListItem",
-      position: items.length + 1,
-      name: crumb.name,
-      item: `${siteUrl}${crumb.path}`,
-    });
-  }
-
-  return items;
-}
-
 export function siteJsonLd(
   imageUrl: string,
   pathname = "/",
@@ -138,6 +112,26 @@ export function siteJsonLd(
   const personId = `${siteUrl}/#person`;
   const canonicalUrl = new URL(pathname, `${siteUrl}/`).href;
   const isHome = canonicalUrl === `${siteUrl}/`;
+  const breadcrumbs = [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Home",
+      item: `${siteUrl}/`,
+    },
+  ];
+
+  for (const segment of pathname.split("/").filter(Boolean)) {
+    const crumb = pageSections[segment];
+    if (!crumb) continue;
+
+    breadcrumbs.push({
+      "@type": "ListItem",
+      position: breadcrumbs.length + 1,
+      name: crumb.name,
+      item: `${siteUrl}${crumb.path}`,
+    });
+  }
 
   return {
     "@context": "https://schema.org",
@@ -194,7 +188,7 @@ export function siteJsonLd(
       {
         "@type": "BreadcrumbList",
         "@id": `${canonicalUrl}#breadcrumb`,
-        itemListElement: breadcrumbList(pathname),
+        itemListElement: breadcrumbs,
       },
     ],
   };

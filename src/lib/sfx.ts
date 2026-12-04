@@ -27,57 +27,9 @@ const focused = new WeakSet<Element>();
 const buffers = new Map<SfxName, AudioBuffer>();
 let lastHover: { host: Element; x: number; y: number } | null = null;
 
-async function loadSound(name: SfxName) {
-  if (typeof window.OfflineAudioContext !== "function") return;
-
-  try {
-    const response = await fetch(SOUND_URLS[name]);
-    if (!response.ok) return;
-    const sampleRate = name === "flight" ? FLIGHT_SAMPLE_RATE : SAMPLE_RATE;
-    const decoder = new window.OfflineAudioContext(1, 1, sampleRate);
-    buffers.set(name, await decoder.decodeAudioData(await response.arrayBuffer()));
-  } catch {
-    return;
-  }
-}
-
 type Voice = { source: AudioBufferSourceNode; gain: GainNode };
 
 const voices: Voice[] = [];
-
-function fadeOut(current: Voice, audio: AudioContext) {
-  const at = audio.currentTime;
-  current.gain.gain.cancelScheduledValues(at);
-  current.gain.gain.setValueAtTime(current.gain.gain.value, at);
-  current.gain.gain.linearRampToValueAtTime(0, at + FADE_S);
-  current.source.stop(at + FADE_S);
-}
-
-function play(audio: AudioContext, sound: AudioBuffer, maxMs?: number) {
-  if (voices.length >= MAX_VOICES) {
-    const oldest = voices.shift();
-    if (oldest) fadeOut(oldest, audio);
-  }
-
-  const source = audio.createBufferSource();
-  source.buffer = sound;
-  const gain = audio.createGain();
-  gain.gain.value = VOLUME;
-  source.connect(gain);
-  gain.connect(audio.destination);
-  const next = { source, gain };
-  voices.push(next);
-  source.onended = () => {
-    const index = voices.indexOf(next);
-    if (index !== -1) voices.splice(index, 1);
-  };
-  source.start();
-  if (maxMs === undefined || maxMs / 1000 >= sound.duration) return;
-  const end = audio.currentTime + Math.max(maxMs / 1000, FADE_S);
-  gain.gain.setValueAtTime(VOLUME, end - FADE_S);
-  gain.gain.linearRampToValueAtTime(0, end);
-  source.stop(end);
-}
 
 export function isSfxMuted(): boolean {
   try {
@@ -123,7 +75,36 @@ export function playSfx(name: SfxName = "default", maxMs?: number) {
   if (audio?.state !== "running" || !buffer) return;
 
   try {
-    play(audio, buffer, maxMs);
+    if (voices.length >= MAX_VOICES) {
+      const oldest = voices.shift();
+      if (oldest) {
+        const at = audio.currentTime;
+        oldest.gain.gain.cancelScheduledValues(at);
+        oldest.gain.gain.setValueAtTime(oldest.gain.gain.value, at);
+        oldest.gain.gain.linearRampToValueAtTime(0, at + FADE_S);
+        oldest.source.stop(at + FADE_S);
+      }
+    }
+
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    const gain = audio.createGain();
+    gain.gain.value = VOLUME;
+    source.connect(gain);
+    gain.connect(audio.destination);
+    const next = { source, gain };
+    voices.push(next);
+    source.onended = () => {
+      const index = voices.indexOf(next);
+      if (index !== -1) voices.splice(index, 1);
+    };
+    source.start();
+    if (maxMs !== undefined && maxMs / 1000 < buffer.duration) {
+      const end = audio.currentTime + Math.max(maxMs / 1000, FADE_S);
+      gain.gain.setValueAtTime(VOLUME, end - FADE_S);
+      gain.gain.linearRampToValueAtTime(0, end);
+      source.stop(end);
+    }
     lastPlayed.set(name, now);
   } catch {
     return;
@@ -158,24 +139,20 @@ function maxDuration(host: Element): number | undefined {
   return Number.isFinite(max) && max > 0 ? max : undefined;
 }
 
-function cssTimeMs(raw: string): number {
-  const value = raw.trim();
-  const amount = Number.parseFloat(value);
-  if (!Number.isFinite(amount)) return 0;
-  return value.endsWith("ms") ? amount : value.endsWith("s") ? amount * 1000 : 0;
-}
-
-function enterDelay(host: Element): number {
-  if (!host.hasAttribute("data-sfx-settle")) return 0;
-  return cssTimeMs(
-    window.getComputedStyle(document.documentElement).getPropertyValue("--open-delay"),
-  );
-}
-
 function playEntering(host: Element) {
   const name = soundOf(host, "enter");
   const max = maxDuration(host);
-  const delay = enterDelay(host);
+  let delay = 0;
+  if (host.hasAttribute("data-sfx-settle")) {
+    const value = window
+      .getComputedStyle(document.documentElement)
+      .getPropertyValue("--open-delay")
+      .trim();
+    const amount = Number.parseFloat(value);
+    if (Number.isFinite(amount)) {
+      delay = value.endsWith("ms") ? amount : value.endsWith("s") ? amount * 1000 : 0;
+    }
+  }
   if (delay <= 0) {
     playSfx(name, max);
     return;
@@ -226,7 +203,18 @@ function onClick(event: Event) {
 export function startSfx(root: Document | HTMLElement = document) {
   if (startedRoots.has(root)) return;
   startedRoots.add(root);
-  for (const name of Object.keys(SOUND_URLS) as SfxName[]) void loadSound(name);
+  if (typeof window.OfflineAudioContext === "function") {
+    for (const name of Object.keys(SOUND_URLS) as SfxName[]) {
+      void fetch(SOUND_URLS[name])
+        .then(async (response) => {
+          if (!response.ok) return;
+          const sampleRate = name === "flight" ? FLIGHT_SAMPLE_RATE : SAMPLE_RATE;
+          const decoder = new window.OfflineAudioContext(1, 1, sampleRate);
+          buffers.set(name, await decoder.decodeAudioData(await response.arrayBuffer()));
+        })
+        .catch(() => {});
+    }
+  }
 
   root.addEventListener("pointerover", onPointerOver, true);
   root.addEventListener("pointerout", onPointerOut, true);

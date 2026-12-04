@@ -239,7 +239,6 @@ describe("panRoute", () => {
     [2, 4],
     [5, 0],
   ] as const;
-  const eye = ([x, y, z]: Vec3) => [x, y, z + REST_CAMERA[2]] as const;
 
   it("heads from one section sphere towards the other, Blog to Vignettes from below", () => {
     const down = panRoute(turn(0), turn(3), 1920, 1080);
@@ -283,8 +282,8 @@ describe("panRoute", () => {
       const slope = (side: number) => (500 * side) / longest / SPHERE_FOCAL;
       const overhang = (offset: number, depth: number, side: number) =>
         Math.abs(offset) - depth * slope(side) - SPHERE_RADIUS * Math.hypot(1, slope(side));
-      const outside = (camera: Vec3) => {
-        const [x, y, z] = eye(camera);
+      const outside = ([x, y, cameraZ]: Vec3) => {
+        const z = cameraZ + REST_CAMERA[2];
         return Math.max(overhang(x, -z, width), overhang(y, -z, height));
       };
       for (const [from, to] of PAIRS) {

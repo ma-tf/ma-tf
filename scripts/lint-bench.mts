@@ -10,13 +10,6 @@ import {
   readValues,
 } from "@/scripts/argv.mts";
 
-type Options = {
-  runs: number;
-  files: string[];
-  timings: boolean;
-  top: number;
-};
-
 type Run = {
   ms: number;
   code: number;
@@ -49,27 +42,6 @@ const HELP = formatHelp(
   OPTIONS,
 );
 
-function parseOptions(argv: string[]): Options {
-  if (argv.includes("--help")) printHelpAndExit(HELP);
-
-  const args = parseArgs(argv, OPTIONS, HELP);
-
-  return {
-    runs: parseNumericFlag(readValue(args, "--runs"), "--runs", {
-      fallback: 5,
-      minimum: 1,
-      whole: true,
-    }),
-    files: readValues(args, "--file"),
-    timings: args.flags.has("--timings"),
-    top: parseNumericFlag(readValue(args, "--top"), "--top", {
-      fallback: 15,
-      minimum: 1,
-      whole: true,
-    }),
-  };
-}
-
 function runLint(args: string[]): Promise<Run> {
   return new Promise<Run>((resolve, reject) => {
     const started = performance.now();
@@ -94,20 +66,6 @@ export function median(values: number[]): number {
   if (sorted.length % 2 === 1) return sorted[middle] ?? 0;
 
   return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
-}
-
-function report(label: string, runs: Run[]): boolean {
-  const times = runs.map((run) => Math.round(run.ms));
-  const failed = runs.map((run, index) => (run.code === 0 ? undefined : index + 1)).filter(Boolean);
-
-  console.log(`vp lint (${label})  ${runs.length} runs`);
-  console.log(
-    `  min ${Math.min(...times)} ms  median ${Math.round(median(times))} ms  max ${Math.max(...times)} ms`,
-  );
-  if (failed.length > 0)
-    console.log(`  non-zero exit on run${failed.length > 1 ? "s" : ""} ${failed.join(", ")}`);
-
-  return failed.length === 0;
 }
 
 export function formatTimings(output: string, top: number): string | undefined {
@@ -135,47 +93,55 @@ export function formatTimings(output: string, top: number): string | undefined {
   return table.join("\n");
 }
 
-function filesLabel(files: string[]): string {
-  return files.length === 0 ? "whole repo" : files.join(" ");
-}
-
-async function collectRuns(count: number, files: string[]): Promise<Run[]> {
-  const runs: Run[] = [];
-
-  for (let index = 0; index < count; index += 1) runs.push(await runLint(files));
-
-  return runs;
-}
-
-function reportTimings(run: Run, top: number): void {
-  const table = formatTimings(run.output, top);
-
-  if (table === undefined)
-    throw new Error(`vp lint printed no timings table\n\n${run.output}\n\n${HELP}`);
-
-  console.log(table);
-}
-
-async function timingsPassed(options: Options): Promise<boolean> {
-  if (!options.timings) return true;
-
-  const run = await runLint(["--format=default", "--debug=timings", ...options.files]);
-
-  console.log("");
-  console.log(`per-rule timings (one run, ${Math.round(run.ms)} ms; collection adds overhead)`);
-  reportTimings(run, options.top);
-
-  return run.code === 0;
-}
-
-async function main(): Promise<void> {
-  const options = parseOptions(process.argv.slice(2));
-  const runs = await collectRuns(options.runs, options.files);
-  const clean = report(filesLabel(options.files), runs);
-
-  if (!clean || !(await timingsPassed(options))) process.exitCode = 1;
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
+  const argv = process.argv.slice(2);
+  if (argv.includes("--help")) printHelpAndExit(HELP);
+
+  const args = parseArgs(argv, OPTIONS, HELP);
+  const runCount = parseNumericFlag(readValue(args, "--runs"), "--runs", {
+    fallback: 5,
+    minimum: 1,
+    whole: true,
+  });
+  const files = readValues(args, "--file");
+  const timings = args.flags.has("--timings");
+  const top = parseNumericFlag(readValue(args, "--top"), "--top", {
+    fallback: 15,
+    minimum: 1,
+    whole: true,
+  });
+
+  const runs: Run[] = [];
+  for (let index = 0; index < runCount; index += 1) runs.push(await runLint(files));
+
+  const times = runs.map((run) => Math.round(run.ms));
+  const failed = runs.map((run, index) => (run.code === 0 ? undefined : index + 1)).filter(Boolean);
+
+  console.log(
+    `vp lint (${files.length === 0 ? "whole repo" : files.join(" ")})  ${runs.length} runs`,
+  );
+  console.log(
+    `  min ${Math.min(...times)} ms  median ${Math.round(median(times))} ms  max ${Math.max(...times)} ms`,
+  );
+  if (failed.length > 0)
+    console.log(`  non-zero exit on run${failed.length > 1 ? "s" : ""} ${failed.join(", ")}`);
+
+  const clean = failed.length === 0;
+  let timingsClean = true;
+
+  if (clean && timings) {
+    const run = await runLint(["--format=default", "--debug=timings", ...files]);
+
+    console.log("");
+    console.log(`per-rule timings (one run, ${Math.round(run.ms)} ms; collection adds overhead)`);
+
+    const table = formatTimings(run.output, top);
+    if (table === undefined)
+      throw new Error(`vp lint printed no timings table\n\n${run.output}\n\n${HELP}`);
+
+    console.log(table);
+    timingsClean = run.code === 0;
+  }
+
+  if (!clean || !timingsClean) process.exitCode = 1;
 }

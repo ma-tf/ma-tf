@@ -9,7 +9,7 @@ function askEvent() {
 }
 
 async function collect(events: AsyncIterable<unknown>): Promise<void> {
-  for await (const event of events) void event;
+  for await (const _event of events) continue;
 }
 
 describe("runStream", () => {

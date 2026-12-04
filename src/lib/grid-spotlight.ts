@@ -11,13 +11,6 @@ export function startGridSpotlight() {
 
   let raf = 0;
 
-  const show = (x: number, y: number) => {
-    raf = 0;
-    layer.style.setProperty("--grid-x", `${x}px`);
-    layer.style.setProperty("--grid-y", `${y}px`);
-    layer.style.setProperty("--grid-o", "1");
-  };
-
   const hide = () => {
     raf = 0;
     layer.style.setProperty("--grid-o", "0");
@@ -28,7 +21,12 @@ export function startGridSpotlight() {
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
     if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => show(x, y));
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      layer.style.setProperty("--grid-x", `${x}px`);
+      layer.style.setProperty("--grid-y", `${y}px`);
+      layer.style.setProperty("--grid-o", "1");
+    });
   };
 
   const onLeave = () => {

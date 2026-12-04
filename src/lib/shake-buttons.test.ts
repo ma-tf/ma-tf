@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 function fakeImage() {
   const classes = new Set<string>();
   return {
-    offsetWidth: 128,
+    getBoundingClientRect: () => ({ width: 128, height: 128 }),
     classList: {
       add: (name: string) => {
         classes.add(name);
@@ -19,7 +19,10 @@ function fakeImage() {
 
 const SOUND = "/shutter.ogg";
 
-function fakeButton(image: { offsetWidth: number } | null, dataset: Record<string, string> = {}) {
+function fakeButton(
+  image: { getBoundingClientRect: () => unknown } | null,
+  dataset: Record<string, string> = {},
+) {
   let handler: (() => void) | undefined;
   return {
     dataset,

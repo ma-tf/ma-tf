@@ -40,13 +40,6 @@ function finishedAnimation() {
   return { playState: "finished", finished: Promise.resolve() } as unknown as Animation;
 }
 
-function runningAnimation() {
-  return {
-    playState: "running",
-    finished: new Promise<Animation>(() => {}),
-  } as unknown as Animation;
-}
-
 beforeEach(() => {
   document.body.innerHTML = "";
   document.documentElement.removeAttribute("data-motion");
@@ -113,7 +106,11 @@ describe("startMotionControl", () => {
   });
 
   it("skip click marks the visit skipped and flips to reset", () => {
-    addEntrance().getAnimations = () => [runningAnimation()];
+    const running = {
+      playState: "running",
+      finished: new Promise<Animation>(() => {}),
+    } as unknown as Animation;
+    addEntrance().getAnimations = () => [running];
     const control = renderControl();
 
     startMotionControl();

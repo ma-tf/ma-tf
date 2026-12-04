@@ -1,6 +1,6 @@
 import type { McpResource } from "@features/mcp/catalogue";
 
-export type AskTag = {
+type AskTag = {
   short: string;
   keywords: string[];
 };

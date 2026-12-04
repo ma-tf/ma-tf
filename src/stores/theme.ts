@@ -2,14 +2,11 @@ import { atom } from "nanostores";
 
 type Theme = "light" | "dark";
 
-function getInitialTheme(): Theme {
-  if (typeof localStorage !== "undefined") {
-    return localStorage.getItem("theme") === "light" ? "light" : "dark";
-  }
-  return "dark";
-}
-
-const theme = atom<Theme>(getInitialTheme());
+const theme = atom<Theme>(
+  typeof localStorage !== "undefined" && localStorage.getItem("theme") === "light"
+    ? "light"
+    : "dark",
+);
 
 function applyTheme(next: Theme) {
   theme.set(next);

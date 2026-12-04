@@ -13,18 +13,14 @@ function Composer({ onSubmit }: { onSubmit: (question: string) => void }) {
   const [draft, setDraft] = useState("");
   const arrow = useRef<AnimatedIconHandle>(null);
 
-  const submitDraft = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    onSubmit(trimmed);
-    setDraft("");
-  };
-
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        submitDraft();
+        const trimmed = draft.trim();
+        if (!trimmed) return;
+        onSubmit(trimmed);
+        setDraft("");
       }}
       className="flex items-center gap-3 py-4"
     >

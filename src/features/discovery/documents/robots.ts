@@ -37,10 +37,6 @@ const allowedCrawlers = [
   "YandexBot",
 ];
 
-function crawlerGroup(crawlers: readonly string[]): string[] {
-  return crawlers.flatMap((crawler) => [`User-agent: ${crawler}`, "Allow: /", ""]);
-}
-
 export function buildRobotsTxt(): string {
   return [
     "User-agent: *",
@@ -48,7 +44,7 @@ export function buildRobotsTxt(): string {
     "Allow: /",
     "",
     "# Named AI crawlers and retrieval agents — explicitly allowed",
-    ...crawlerGroup(allowedCrawlers),
+    ...allowedCrawlers.flatMap((crawler) => [`User-agent: ${crawler}`, "Allow: /", ""]),
     `Agentmap: ${siteUrl}/.well-known/ard.json`,
     "",
     `Sitemap: ${siteUrl}/sitemap.xml`,

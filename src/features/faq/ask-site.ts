@@ -13,37 +13,8 @@ type Document =
   | { results: [{ text: string }, ...{ name: string; url: string }[]] }
   | { error: { code: string } };
 
-type DocumentPayload =
-  | { refusal: string }
-  | { summary: string; pages: { name: string; url: string }[] };
-
-function parseDocument(document: Document): DocumentPayload {
-  if ("error" in document) {
-    if (document.error.code === "NO_RESULTS") return { refusal: REFUSAL_TEXT };
-
-    throw new Error(`Ask failed with ${document.error.code}`);
-  }
-
-  const [summary, ...pages] = document.results;
-
-  return { summary: summary.text, pages };
-}
-
 function normalisePath(path: string): string {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
-}
-
-function isCurrentPage(url: string): boolean {
-  if (typeof window === "undefined" || typeof window.location === "undefined") return false;
-
-  try {
-    return (
-      normalisePath(new URL(url, window.location.origin).pathname) ===
-      normalisePath(window.location.pathname)
-    );
-  } catch {
-    return false;
-  }
 }
 
 export async function askSite(question: string, signal: AbortSignal): Promise<AskAnswer> {
@@ -58,15 +29,32 @@ export async function askSite(question: string, signal: AbortSignal): Promise<As
 
   if (!response.ok) throw new Error(`Ask failed with ${response.status}`);
 
-  const payload = parseDocument((await response.json()) as Document);
+  const body = (await response.json()) as Document;
 
-  if ("refusal" in payload) return { kind: "refusal", text: payload.refusal };
+  if ("error" in body) {
+    if (body.error.code === "NO_RESULTS") return { kind: "refusal", text: REFUSAL_TEXT };
+
+    throw new Error(`Ask failed with ${body.error.code}`);
+  }
+
+  const [summary, ...pages] = body.results;
 
   return {
     kind: "answer",
-    text: payload.summary,
-    sources: payload.pages
-      .filter(({ url }) => !isCurrentPage(url))
+    text: summary.text,
+    sources: pages
+      .filter(({ url }) => {
+        if (typeof window === "undefined" || typeof window.location === "undefined") return true;
+
+        try {
+          return (
+            normalisePath(new URL(url, window.location.origin).pathname) !==
+            normalisePath(window.location.pathname)
+          );
+        } catch {
+          return true;
+        }
+      })
       .map(({ name, url }) => ({ title: name, url })),
   };
 }

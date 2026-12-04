@@ -58,18 +58,24 @@ const CARD_PSEUDO_ELEMENTS: Readonly<Record<FlightRole, string>> = {
 let flight: Flight | undefined;
 
 type Place =
+  | { kind: "nowhere" }
   | { kind: "home" }
   | { kind: "section"; turn: number; level: 0 | 1 }
   | { kind: "supplementary"; order: number };
 
-const within = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
+type Viewport = RouteRequest["viewport"];
+type Router = (from: Place, to: Place, viewport: Viewport) => FlightRoute | undefined;
 
-function sectionPlace(path: string, level: 0 | 1): Place | undefined {
-  const index = sectionPaths.findIndex((section) => within(path, section));
-  return index < 0 ? undefined : { kind: "section", turn: index / sectionPaths.length, level };
+const NOWHERE: Place = { kind: "nowhere" };
+
+function sectionPlace(path: string, level: 0 | 1): Place {
+  const index = sectionPaths.findIndex(
+    (section) => path === section || path.startsWith(`${section}/`),
+  );
+  return index < 0 ? NOWHERE : { kind: "section", turn: index / sectionPaths.length, level };
 }
 
-function placeOf(path: string): Place | undefined {
+function placeOf(path: string): Place {
   if (path === HOME_PATH) return { kind: "home" };
   const order = SUPPLEMENTARY_PATHS.indexOf(path);
   if (order >= 0) return { kind: "supplementary", order };
@@ -77,56 +83,31 @@ function placeOf(path: string): Place | undefined {
   return subpage ? sectionPlace(subpage[1], 1) : sectionPlace(path, 0);
 }
 
-type Viewport = RouteRequest["viewport"];
-type SectionPlace = Extract<Place, { kind: "section" }>;
-
-const isSupplementary = (place?: Place) => place?.kind === "supplementary";
-
-function supplementaryRoute(from: Place | undefined, to: Place | undefined, viewport: Viewport) {
-  if (!isSupplementary(to) && !isSupplementary(from)) return undefined;
-  const earlier = to?.kind === "supplementary" && from?.kind === "supplementary";
-  const leftward = earlier ? to.order < from.order : !isSupplementary(to);
+const sideways: Router = (from, to, viewport) => {
+  const earlier = to.kind === "supplementary" && from.kind === "supplementary";
+  const leftward = earlier ? to.order < from.order : to.kind !== "supplementary";
   return sidewaysRoute(leftward ? "left" : "right", viewport.width, viewport.height);
-}
+};
 
-function homeRoute(from: Place | undefined): FlightRoute {
-  const turn = from?.kind === "section" ? from.turn : undefined;
-  return { direction: "back", section: sectionCentre(turn) };
-}
-
-function sectionRoute(
-  from: SectionPlace,
-  to: SectionPlace,
-  viewport: Viewport,
-): FlightRoute | undefined {
-  if (from.turn !== to.turn) {
-    const [start, end] = [sectionCentre(from.turn), sectionCentre(to.turn)];
-    return panRoute(start, end, viewport.width, viewport.height);
-  }
-  if (from.level === to.level) return undefined;
-  const direction = to.level > from.level ? "forward" : "back";
-  return { direction, section: sectionCentre() };
-}
-
-function intoSection(
-  from: Place | undefined,
-  to: SectionPlace,
-  viewport: Viewport,
-): FlightRoute | undefined {
-  if (from?.kind === "home") return { direction: "forward", section: sectionCentre(to.turn) };
-  return from?.kind === "section" ? sectionRoute(from, to, viewport) : undefined;
-}
-
-function placeRoute(
-  from: Place | undefined,
-  to: Place | undefined,
-  viewport: Viewport,
-): FlightRoute | undefined {
-  const sideways = supplementaryRoute(from, to, viewport);
-  if (sideways) return sideways;
-  if (to?.kind === "home") return homeRoute(from);
-  return to?.kind === "section" ? intoSection(from, to, viewport) : undefined;
-}
+const ROUTES: Readonly<Record<Place["kind"], Router>> = {
+  nowhere: () => undefined,
+  supplementary: sideways,
+  home: (from) => ({
+    direction: "back",
+    section: sectionCentre(from.kind === "section" ? from.turn : undefined),
+  }),
+  section: (from, to, viewport) => {
+    if (to.kind !== "section") return undefined;
+    if (from.kind === "home") return { direction: "forward", section: sectionCentre(to.turn) };
+    if (from.kind !== "section") return undefined;
+    if (from.turn !== to.turn) {
+      const [start, end] = [sectionCentre(from.turn), sectionCentre(to.turn)];
+      return panRoute(start, end, viewport.width, viewport.height);
+    }
+    if (from.level === to.level) return undefined;
+    return { direction: to.level > from.level ? "forward" : "back", section: sectionCentre() };
+  },
+};
 
 export function flightRoute({
   from,
@@ -138,7 +119,10 @@ export function flightRoute({
   const fromPath = visitPath(from.pathname);
   const toPath = visitPath(to.pathname);
   if (fromPath === toPath) return undefined;
-  return placeRoute(placeOf(fromPath), placeOf(toPath), viewport);
+  const fromPlace = placeOf(fromPath);
+  const toPlace = placeOf(toPath);
+  const route = fromPlace.kind === "supplementary" ? sideways : ROUTES[toPlace.kind];
+  return route(fromPlace, toPlace, viewport);
 }
 
 export function sphereBounds(root: Document): Bounds {
@@ -162,11 +146,6 @@ export function flightFrame(): FlightFrame | undefined {
   return frameAt(flight.route, elapsedOf(flight) / flightMs(flight.route));
 }
 
-function isNativeTransition(root: Document, transition: unknown): transition is ViewTransition {
-  const Native = root.defaultView?.ViewTransition;
-  return typeof Native === "function" && transition instanceof Native;
-}
-
 const started = new WeakSet<Document>();
 
 export function startFlight(root: Document = document) {
@@ -185,30 +164,6 @@ export function startFlight(root: Document = document) {
     html.style.removeProperty(NEW_TOP);
     html.style.removeProperty(CENTRE);
     html.style.removeProperty(BOTTOM);
-  };
-
-  const fly = (current: Flight) => {
-    const focal = focalPixels(current.bounds.width, current.bounds.height);
-    const timing = { duration: flightMs(current.route), fill: "both" } as const;
-    current.animations = (["leaving", "arriving"] as const).map((role) =>
-      html.animate(cardKeyframes(current.route, role, focal), {
-        ...timing,
-        pseudoElement: CARD_PSEUDO_ELEMENTS[role],
-      }),
-    );
-    for (const animation of current.animations) animation.pause();
-    current.launchedAt = current.now();
-    const step = () => {
-      if (flight !== current) return;
-      const elapsed = elapsedOf(current);
-      const done = elapsed >= timing.duration;
-      for (const animation of current.animations) {
-        if (done) animation.finish();
-        else animation.currentTime = elapsed;
-      }
-      if (!done) root.defaultView?.requestAnimationFrame(step);
-    };
-    step();
   };
 
   const now = () => Number(root.timeline.currentTime ?? root.defaultView?.performance.now() ?? 0);
@@ -236,7 +191,10 @@ export function startFlight(root: Document = document) {
     const { newDocument, signal, viewTransition } = event as BeforeSwap;
     const current = flight;
     if (!current || current.signal !== signal) return;
-    if (!isNativeTransition(root, viewTransition)) return land();
+    const NativeTransition = root.defaultView?.ViewTransition;
+    if (typeof NativeTransition !== "function" || !(viewTransition instanceof NativeTransition)) {
+      return land();
+    }
     current.transition = viewTransition;
     const incoming = newDocument.documentElement;
     incoming.dataset.flight = current.route.direction;
@@ -254,7 +212,27 @@ export function startFlight(root: Document = document) {
     };
     viewTransition.ready.then(() => {
       if (flight !== current) return;
-      fly(current);
+      const focal = focalPixels(current.bounds.width, current.bounds.height);
+      const timing = { duration: flightMs(current.route), fill: "both" } as const;
+      current.animations = (["leaving", "arriving"] as const).map((role) =>
+        html.animate(cardKeyframes(current.route, role, focal), {
+          ...timing,
+          pseudoElement: CARD_PSEUDO_ELEMENTS[role],
+        }),
+      );
+      for (const animation of current.animations) animation.pause();
+      current.launchedAt = current.now();
+      const step = () => {
+        if (flight !== current) return;
+        const elapsed = elapsedOf(current);
+        const done = elapsed >= timing.duration;
+        for (const animation of current.animations) {
+          if (done) animation.finish();
+          else animation.currentTime = elapsed;
+        }
+        if (!done) root.defaultView?.requestAnimationFrame(step);
+      };
+      step();
       void current.animations[0]?.ready.then(play, () => {});
     }, abandon);
     viewTransition.finished.then(settle, settle);

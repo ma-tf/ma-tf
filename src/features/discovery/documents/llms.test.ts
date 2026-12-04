@@ -35,8 +35,6 @@ const posts = [
   },
 ];
 
-const occurrences = (haystack: string, needle: string) => haystack.split(needle).length - 1;
-
 const section = (text: string, heading: string) => {
   const rest = text.slice(text.indexOf(heading) + heading.length);
   const end = rest.indexOf("\n## ");
@@ -63,7 +61,7 @@ describe("section guides", () => {
     const text = buildLlmsTxt();
 
     for (const guide of sectionGuides) {
-      expect(occurrences(text, `${siteUrl}${guide.path}`)).toBe(1);
+      expect(text.split(`${siteUrl}${guide.path}`).length - 1).toBe(1);
     }
   });
 });

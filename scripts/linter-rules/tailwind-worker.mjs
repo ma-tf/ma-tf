@@ -24,7 +24,9 @@ function isRecord(value) {
   return typeof value === "object" && value !== null;
 }
 
-function firstTarget(entry) {
+function styleTarget(entry) {
+  if (typeof entry === "string") return entry;
+  if (!isRecord(entry)) return null;
   for (const key of ["style", "default"]) {
     const target = styleTarget(entry[key]);
     if (target) return target;
@@ -32,143 +34,65 @@ function firstTarget(entry) {
   return null;
 }
 
-function styleTarget(entry) {
-  if (typeof entry === "string") return entry;
-  if (!isRecord(entry)) return null;
-  return firstTarget(entry);
-}
-
-function wildcardKeys(exports) {
-  return Object.keys(exports)
-    .filter((key) => key.startsWith("./") && key.includes("*"))
-    .sort((a, b) => b.length - a.length);
-}
-
-function patternParts(key) {
-  const star = key.indexOf("*");
-  return { prefix: key.slice(2, star), suffix: key.slice(star + 1) };
-}
-
-function patternMatches(subpath, prefix, suffix) {
-  if (subpath.length < prefix.length + suffix.length) return false;
-  if (!subpath.startsWith(prefix)) return false;
-  return subpath.endsWith(suffix);
-}
-
-function patternTarget(exports, key, subpath) {
-  const { prefix, suffix } = patternParts(key);
-  if (!patternMatches(subpath, prefix, suffix)) return null;
-  const target = styleTarget(exports[key]);
-  if (!target) return null;
-  return target.replace("*", subpath.slice(prefix.length, subpath.length - suffix.length));
-}
-
 function exportedStyle(exports, subpath) {
+  if (!isRecord(exports)) return null;
   const exact = styleTarget(exports[`./${subpath}`]);
   if (exact) return exact;
-  for (const key of wildcardKeys(exports)) {
-    const target = patternTarget(exports, key, subpath);
-    if (target) return target;
+  const wildcards = Object.keys(exports)
+    .filter((key) => key.startsWith("./") && key.includes("*"))
+    .sort((a, b) => b.length - a.length);
+  for (const key of wildcards) {
+    const star = key.indexOf("*");
+    const prefix = key.slice(2, star);
+    const suffix = key.slice(star + 1);
+    if (subpath.length < prefix.length + suffix.length) continue;
+    if (!subpath.startsWith(prefix) || !subpath.endsWith(suffix)) continue;
+    const pattern = styleTarget(exports[key]);
+    if (pattern)
+      return pattern.replace("*", subpath.slice(prefix.length, subpath.length - suffix.length));
   }
   return null;
 }
 
-function packageDirectory(base, name) {
-  let dir = base;
-  for (let depth = 0; depth < 32; depth++) {
-    const candidate = path.join(dir, "node_modules", name);
-    if (existingFile(path.join(candidate, "package.json"))) return candidate;
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return null;
+function packageDirectory(dir, name, depth = 0) {
+  const candidate = path.join(dir, "node_modules", name);
+  if (existingFile(path.join(candidate, "package.json"))) return candidate;
+  const parent = path.dirname(dir);
+  if (parent === dir || depth >= 31) return null;
+  return packageDirectory(parent, name, depth + 1);
 }
 
-function splitPackageId(id) {
+function resolveStylesheet(from, id) {
+  if (id === "tailwindcss") return resolveStylesheet(from, "tailwindcss/index.css");
+  if (id.startsWith(".") || path.isAbsolute(id)) {
+    return stylesheetAt(path.dirname(path.resolve(from, id)), path.basename(id));
+  }
   const match = id.match(/^(@[^/]+\/[^/]+|[^/]+)(?:\/(.*))?$/);
-  if (!match) return null;
-  return { name: match[1], subpath: match[2] };
-}
-
-function readPackage(pkgDir) {
+  const pkgDir = match && packageDirectory(from, match[1]);
+  if (!pkgDir) return null;
+  let pkg;
   try {
-    return JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf-8"));
+    pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf-8"));
   } catch {
-    return {};
+    pkg = {};
   }
-}
-
-function rootExportTarget(exports) {
-  if (typeof exports === "string") return exports;
-  if (!isRecord(exports)) return null;
-  return styleTarget(exports["."] ?? exports);
-}
-
-function exportedTarget(pkgDir, exports, subpath) {
-  const target = isRecord(exports) ? exportedStyle(exports, subpath) : null;
-  if (target) return existingFile(path.join(pkgDir, target));
-  return stylesheetAt(path.dirname(path.join(pkgDir, subpath)), path.basename(subpath));
-}
-
-function packageRootStylesheet(pkgDir, pkg) {
-  for (const target of [rootExportTarget(pkg.exports), pkg.style, pkg.main]) {
-    if (typeof target !== "string") continue;
-    const file = existingFile(path.join(pkgDir, target));
+  const subpath = match[2];
+  if (subpath) {
+    const exported = exportedStyle(pkg.exports, subpath);
+    if (exported) return existingFile(path.join(pkgDir, exported));
+    return stylesheetAt(path.dirname(path.join(pkgDir, subpath)), path.basename(subpath));
+  }
+  const rootExport = styleTarget(
+    isRecord(pkg.exports) ? (pkg.exports["."] ?? pkg.exports) : pkg.exports,
+  );
+  for (const entry of [rootExport, pkg.style, pkg.main]) {
+    const file = typeof entry === "string" && existingFile(path.join(pkgDir, entry));
     if (file) return file;
   }
   return stylesheetAt(pkgDir, "index");
 }
 
-function bareStylesheet(base, id) {
-  const split = splitPackageId(id);
-  if (!split) return null;
-  const pkgDir = packageDirectory(base, split.name);
-  if (!pkgDir) return null;
-  const pkg = readPackage(pkgDir);
-  if (split.subpath) return exportedTarget(pkgDir, pkg.exports, split.subpath);
-  return packageRootStylesheet(pkgDir, pkg);
-}
-
-function resolveStylesheet(base, id) {
-  if (id === "tailwindcss") return resolveStylesheet(base, "tailwindcss/index.css");
-  if (id.startsWith(".") || path.isAbsolute(id)) {
-    return stylesheetAt(path.dirname(path.resolve(base, id)), path.basename(id));
-  }
-  return bareStylesheet(base, id);
-}
-
 const systems = new Map();
-
-async function designSystem(cssFile) {
-  const resolved = path.resolve(cssFile);
-  if (systems.has(resolved)) return systems.get(resolved);
-  const pending = (async () => {
-    const require = createRequire(path.join(path.dirname(resolved), "noop.js"));
-    const twPath = require.resolve("tailwindcss");
-    const twMod = await import(pathToFileURL(twPath).href);
-    const tw = twMod.__unstable__loadDesignSystem ? twMod : twMod.default;
-    const css = fs.readFileSync(resolved, "utf-8");
-    return tw.__unstable__loadDesignSystem(css, {
-      base: path.dirname(resolved),
-      async loadStylesheet(id, from) {
-        const found = resolveStylesheet(from, id);
-        if (!found) throw new Error(`@import "${id}" unresolved from ${from}`);
-        return {
-          base: path.dirname(found),
-          content: fs.readFileSync(found, "utf-8"),
-        };
-      },
-    });
-  })();
-  systems.set(resolved, pending);
-  try {
-    return await pending;
-  } catch (error) {
-    systems.delete(resolved);
-    throw error;
-  }
-}
 
 const port = workerData?.port;
 
@@ -176,7 +100,36 @@ port?.on("message", async (message) => {
   const { id, cssFile, candidates, shared } = message;
   let answer = null;
   try {
-    const ds = await designSystem(cssFile);
+    const resolved = path.resolve(cssFile);
+    const cached = systems.get(resolved);
+    const pending =
+      cached ??
+      (async () => {
+        const require = createRequire(path.join(path.dirname(resolved), "noop.js"));
+        const twPath = require.resolve("tailwindcss");
+        const twMod = await import(pathToFileURL(twPath).href);
+        const tw = twMod.__unstable__loadDesignSystem ? twMod : twMod.default;
+        const css = fs.readFileSync(resolved, "utf-8");
+        return tw.__unstable__loadDesignSystem(css, {
+          base: path.dirname(resolved),
+          async loadStylesheet(importId, from) {
+            const found = resolveStylesheet(from, importId);
+            if (!found) throw new Error(`@import "${importId}" unresolved from ${from}`);
+            return {
+              base: path.dirname(found),
+              content: fs.readFileSync(found, "utf-8"),
+            };
+          },
+        });
+      })();
+    if (!cached) systems.set(resolved, pending);
+    let ds;
+    try {
+      ds = await pending;
+    } catch (error) {
+      if (!cached) systems.delete(resolved);
+      throw error;
+    }
     const css = ds.candidatesToCss(candidates);
     answer = candidates.filter((_, index) => css[index] === null);
   } catch {
@@ -187,3 +140,5 @@ port?.on("message", async (message) => {
   Atomics.store(flag, 0, 1);
   Atomics.notify(flag, 0);
 });
+
+export { exportedStyle, resolveStylesheet };

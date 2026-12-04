@@ -36,14 +36,9 @@ afterEach(() => {
   }
 });
 
-function temporaryDirectory(prefix: string): string {
-  const directory = mkdtempSync(join(tmpdir(), prefix));
-  directories.push(directory);
-  return directory;
-}
-
 function temporaryFile(name: string, contents: string): string {
-  const directory = temporaryDirectory("classes-rule-");
+  const directory = mkdtempSync(join(tmpdir(), "classes-rule-"));
+  directories.push(directory);
   const file = join(directory, name);
   writeFileSync(file, contents);
   return file;
@@ -90,10 +85,6 @@ function template(...expressions: Node[]): Node {
 
 function call(...args: Node[]): Node {
   return { type: "CallExpression", arguments: args };
-}
-
-function plus(left: Node, right: Node): Node {
-  return { type: "BinaryExpression", operator: "+", left, right };
 }
 
 function logical(left: Node, right: Node): Node {
@@ -155,7 +146,14 @@ describe("dynamicComposition", () => {
   });
 
   it("flags string concatenation", () => {
-    expect(dynamicComposition(plus(literal("p-4 "), identifier("size")))).toBe(true);
+    expect(
+      dynamicComposition({
+        type: "BinaryExpression",
+        operator: "+",
+        left: literal("p-4 "),
+        right: identifier("size"),
+      }),
+    ).toBe(true);
   });
 
   it("ignores cn calls with conditionals", () => {

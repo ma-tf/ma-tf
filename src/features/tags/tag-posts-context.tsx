@@ -18,16 +18,6 @@ type TagPostsValue = {
   goToPage: (page: number) => void;
 };
 
-function groupPostsByMonth(posts: PlainPost[]): TagPostsMonthGroup[] {
-  const map = new Map<string, PlainPost[]>();
-  for (const post of posts) {
-    const key = post.publicationDate.slice(0, 7);
-    if (!map.has(key)) map.set(key, []);
-    map.get(key)!.push(post);
-  }
-  return [...map.entries()].map(([key, groupPosts]) => ({ key, posts: groupPosts }));
-}
-
 const TagPostsContext = createContext<TagPostsValue | null>(null);
 
 export function TagPostsProvider({
@@ -55,9 +45,15 @@ export function TagPostsProvider({
     const goToPage = (next: number) => {
       setPage(Math.min(Math.max(next, 0), totalPages - 1));
     };
+    const months = new Map<string, PlainPost[]>();
+    for (const post of pagePosts) {
+      const key = post.publicationDate.slice(0, 7);
+      if (!months.has(key)) months.set(key, []);
+      months.get(key)!.push(post);
+    }
     return {
       tagName,
-      groups: groupPostsByMonth(pagePosts),
+      groups: [...months.entries()].map(([key, groupPosts]) => ({ key, posts: groupPosts })),
       currentPage,
       totalPages,
       goToPage,

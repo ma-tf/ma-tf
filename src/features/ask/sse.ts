@@ -5,6 +5,7 @@ export function sseResponse<T extends { event: string; data: unknown }>(
 ): Response {
   const encoder = new TextEncoder();
 
+  // oxlint-disable-next-line functions/no-single-use-helper -- inlining loses pull-based streaming
   async function* frames() {
     for await (const { event, data } of events) {
       yield encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);

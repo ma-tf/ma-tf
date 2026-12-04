@@ -22,7 +22,7 @@ export function PostBird({
     const image = imageRef.current;
     if (!image) return;
     image.classList.remove("animate-bird-shake");
-    void image.offsetWidth;
+    void image.getBoundingClientRect();
     image.classList.add("animate-bird-shake");
   }
 

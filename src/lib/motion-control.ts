@@ -31,18 +31,7 @@ const LABELS: Record<Exclude<MotionMode, "hidden">, string> = {
 let activeControls = new Set<HTMLElement>();
 let teardown: (() => void) | null = null;
 
-const initialMode = (): MotionMode | null => {
-  const reduced = window.matchMedia(REDUCED_MOTION_QUERY).matches;
-  const hasEntrance = document.querySelector(ENTRANCE_OR_TYPEWRITER) !== null;
-
-  if (reduced || !hasEntrance) return "hidden";
-  if (document.documentElement.dataset.motion) return "reset";
-  return null;
-};
-
 const stopMotionControl = () => teardown?.();
-
-const scriptedMotionRunning = () => isTypewriterRunning() || isResolveRunning();
 
 export function startMotionControl(): () => void {
   const controls = Array.from(document.querySelectorAll<HTMLElement>(CONTROL_SELECTOR));
@@ -67,7 +56,7 @@ export function startMotionControl(): () => void {
   };
 
   const settleIfIdle = () => {
-    if (running.size === 0 && !scriptedMotionRunning()) setMode("reset");
+    if (running.size === 0 && !(isTypewriterRunning() || isResolveRunning())) setMode("reset");
   };
 
   const settle = (animation: Animation) => {
@@ -75,21 +64,16 @@ export function startMotionControl(): () => void {
     settleIfIdle();
   };
 
-  const skip = () => {
-    document.documentElement.dataset.motion = "skipped";
-    finishTypewriter();
-    finishResolve();
-    setMode("reset");
-  };
-
-  const reset = () => {
-    forgetVisit(location.pathname);
-    void navigate(window.location.href, { history: "replace" });
-  };
-
   const onClick = () => {
-    if (controls[0]?.dataset.mode === "reset") reset();
-    else skip();
+    if (controls[0]?.dataset.mode === "reset") {
+      forgetVisit(location.pathname);
+      void navigate(window.location.href, { history: "replace" });
+    } else {
+      document.documentElement.dataset.motion = "skipped";
+      finishTypewriter();
+      finishResolve();
+      setMode("reset");
+    }
   };
 
   const onScriptedStart = () => setMode("skip");
@@ -113,7 +97,11 @@ export function startMotionControl(): () => void {
     teardown = null;
   };
 
-  const mode = initialMode();
+  const reduced = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+  const hasEntrance = document.querySelector(ENTRANCE_OR_TYPEWRITER) !== null;
+  let mode: MotionMode | null = null;
+  if (reduced || !hasEntrance) mode = "hidden";
+  else if (document.documentElement.dataset.motion) mode = "reset";
   if (mode) {
     setMode(mode);
     return stopMotionControl;

@@ -1,12 +1,12 @@
-import type { DiscoveryResource } from "@features/discovery/catalog";
-
 import { resourceByPath } from "@features/discovery/catalog";
 import { describeResource } from "@features/discovery/resource-json";
 
-function buildResourceMarkdown(resource: DiscoveryResource): string {
-  const descriptor = describeResource(resource);
+export function resourceMarkdownResponse(pathname: string): Response | undefined {
+  const resource = resourceByPath(pathname);
+  if (!resource) return undefined;
 
-  return [
+  const descriptor = describeResource(resource);
+  const markdown = [
     `# ${descriptor.title}`,
     "",
     descriptor.description,
@@ -25,13 +25,8 @@ function buildResourceMarkdown(resource: DiscoveryResource): string {
     ...descriptor.representativeQueries.map((query) => `- ${query}`),
     "",
   ].join("\n");
-}
 
-export function resourceMarkdownResponse(pathname: string): Response | undefined {
-  const resource = resourceByPath(pathname);
-  if (!resource) return undefined;
-
-  return new Response(buildResourceMarkdown(resource), {
+  return new Response(markdown, {
     headers: { "Content-Type": "text/markdown; charset=utf-8" },
   });
 }

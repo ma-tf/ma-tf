@@ -172,16 +172,6 @@ const discoveryResourceSchema = {
   },
 };
 
-function operationIdFor(resource: DiscoveryResource): string {
-  const name = resource.identifier.split(":").slice(-2).join("-");
-  const pascal = name
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
-
-  return `get${pascal}`;
-}
-
 const specialPathSchemas: Record<string, Record<string, unknown>> = {
   [registryServerPath]: { $ref: "#/components/schemas/McpServer" },
   [aiCatalogPath]: { $ref: "#/components/schemas/Ard" },
@@ -203,19 +193,6 @@ function responseSchemaFor(resource: DiscoveryResource): Record<string, unknown>
   throw new Error(`No OpenAPI response schema is defined for media type "${resource.type}"`);
 }
 
-function jsonSchemaFor(resource: DiscoveryResource): Record<string, unknown> {
-  return isJsonMediaType(resource.type)
-    ? responseSchemaFor(resource)
-    : { $ref: "#/components/schemas/DiscoveryResource" };
-}
-
-function responseContentFor(resource: DiscoveryResource): Record<string, { schema: unknown }> {
-  return {
-    [resource.type]: { schema: responseSchemaFor(resource) },
-    "application/json": { schema: jsonSchemaFor(resource) },
-  };
-}
-
 function problemContent() {
   return {
     "application/problem+json": {
@@ -232,33 +209,6 @@ function markdownProblemContent() {
         type: "string",
         description: "The problem rendered as markdown for markdown-preferring clients.",
       },
-    },
-  };
-}
-
-function errorResponses() {
-  return {
-    "404": {
-      description: "The requested resource does not exist.",
-      content: markdownProblemContent(),
-    },
-    "405": {
-      description: "The resource does not support the request method.",
-      headers: {
-        Allow: {
-          description: "The methods the resource supports.",
-          schema: { type: "string", examples: ["GET, HEAD"] },
-        },
-      },
-      content: problemContent(),
-    },
-    "406": {
-      description: "No representation matches the Accept header.",
-      content: problemContent(),
-    },
-    "500": {
-      description: "The server encountered an unexpected condition.",
-      content: markdownProblemContent(),
     },
   };
 }
@@ -512,32 +462,70 @@ export function buildOpenApiDocument() {
     servers: [{ url: siteUrl }],
     paths: {
       ...Object.fromEntries(
-        resources.map((resource) => [
-          resource.path,
-          {
-            get: {
-              operationId: operationIdFor(resource),
-              summary: resource.title,
-              description: resource.description,
-              tags: [...resource.tags],
-              parameters: [
-                { $ref: "#/components/parameters/ApiVersion" },
-                { $ref: "#/components/parameters/Accept" },
-              ],
-              responses: {
-                "200": {
-                  description: resource.description,
-                  headers: {
-                    Deprecation: { $ref: "#/components/headers/Deprecation" },
-                    Sunset: { $ref: "#/components/headers/Sunset" },
+        resources.map((resource) => {
+          const pascalName = resource.identifier
+            .split(":")
+            .slice(-2)
+            .join("-")
+            .split("-")
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join("");
+
+          return [
+            resource.path,
+            {
+              get: {
+                operationId: `get${pascalName}`,
+                summary: resource.title,
+                description: resource.description,
+                tags: [...resource.tags],
+                parameters: [
+                  { $ref: "#/components/parameters/ApiVersion" },
+                  { $ref: "#/components/parameters/Accept" },
+                ],
+                responses: {
+                  "200": {
+                    description: resource.description,
+                    headers: {
+                      Deprecation: { $ref: "#/components/headers/Deprecation" },
+                      Sunset: { $ref: "#/components/headers/Sunset" },
+                    },
+                    content: {
+                      [resource.type]: { schema: responseSchemaFor(resource) },
+                      "application/json": {
+                        schema: isJsonMediaType(resource.type)
+                          ? responseSchemaFor(resource)
+                          : { $ref: "#/components/schemas/DiscoveryResource" },
+                      },
+                    },
                   },
-                  content: responseContentFor(resource),
+                  "404": {
+                    description: "The requested resource does not exist.",
+                    content: markdownProblemContent(),
+                  },
+                  "405": {
+                    description: "The resource does not support the request method.",
+                    headers: {
+                      Allow: {
+                        description: "The methods the resource supports.",
+                        schema: { type: "string", examples: ["GET, HEAD"] },
+                      },
+                    },
+                    content: problemContent(),
+                  },
+                  "406": {
+                    description: "No representation matches the Accept header.",
+                    content: problemContent(),
+                  },
+                  "500": {
+                    description: "The server encountered an unexpected condition.",
+                    content: markdownProblemContent(),
+                  },
                 },
-                ...errorResponses(),
               },
             },
-          },
-        ]),
+          ];
+        }),
       ),
       ...(askEnabled ? { "/ask": { post: askOperation }, [mcpPath]: { post: mcpOperation } } : {}),
     },

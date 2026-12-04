@@ -29,17 +29,13 @@ export function prefersHtml(accept: string | null): boolean {
   return acceptsMediaType(accept, "text/html", { explicitOnly: true });
 }
 
-function getMarkdownTarget(url: URL): URL {
-  const target = new URL(url);
-  target.pathname =
-    target.pathname === "/index.md" ? "/" : target.pathname.slice(0, -".md".length) || "/";
-
-  return target;
-}
-
 export function selectRepresentation(url: URL, accept: string | null): Representation {
   if (url.pathname.endsWith(".md")) {
-    return { kind: "markdown-suffix", target: getMarkdownTarget(url) };
+    const target = new URL(url);
+    target.pathname =
+      target.pathname === "/index.md" ? "/" : target.pathname.slice(0, -".md".length) || "/";
+
+    return { kind: "markdown-suffix", target };
   }
 
   const resource = resourceByPath(url.pathname);

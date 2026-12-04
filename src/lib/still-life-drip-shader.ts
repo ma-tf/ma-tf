@@ -71,7 +71,6 @@ export function resolveGeometry(canvas: {
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-const easeOutQuad = (p: number) => 1 - (1 - p) * (1 - p);
 const easeInQuad = (p: number) => p * p;
 
 const SPECKS = [
@@ -97,7 +96,8 @@ export function dripFieldAt(t: number, g: DripGeometry): DripFieldState {
   }
 
   if (t < FORM_END) {
-    const dropR = g.dropR * easeOutQuad(t / FORM_END);
+    const formLeft = 1 - t / FORM_END;
+    const dropR = g.dropR * (1 - formLeft * formLeft);
     return {
       active: true,
       dropY: g.anchorY + dropR * 0.82,
@@ -375,18 +375,15 @@ export function startStillLifeDripShader() {
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   let geometry = resolveGeometry(canvas);
 
-  const positionCanvas = () => {
-    const parent = canvas.parentElement;
-    if (!parent) return;
-    const box = resolveContentBox(parent.clientWidth, parent.clientHeight, mobile.matches);
-    canvas.style.left = `${box.originX + CROP.x * box.scale}px`;
-    canvas.style.top = `${box.originY + CROP.y * box.scale}px`;
-    canvas.style.width = `${CROP.width * box.scale}px`;
-    canvas.style.height = `${CROP.height * box.scale}px`;
-  };
-
   const syncSize = () => {
-    positionCanvas();
+    const parent = canvas.parentElement;
+    if (parent) {
+      const box = resolveContentBox(parent.clientWidth, parent.clientHeight, mobile.matches);
+      canvas.style.left = `${box.originX + CROP.x * box.scale}px`;
+      canvas.style.top = `${box.originY + CROP.y * box.scale}px`;
+      canvas.style.width = `${CROP.width * box.scale}px`;
+      canvas.style.height = `${CROP.height * box.scale}px`;
+    }
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -415,16 +412,7 @@ export function startStillLifeDripShader() {
   let raf = 0;
   let t0 = 0;
 
-  const uploadSpecks = (specks: DripSpeck[]) => {
-    for (let i = 0; i < 3; i += 1) {
-      const location = u.specks[i];
-      if (!location) continue;
-      const speck = specks[i] ?? { x: 0, y: 0, r: 0, alpha: 0 };
-      gl.uniform4f(location, speck.x, speck.y, speck.r, speck.alpha);
-    }
-  };
-
-  const uploadState = (state: DripFieldState) => {
+  const drawFrame = (state: DripFieldState) => {
     gl.uniform1f(u.dark, dark ? 1 : 0);
     gl.uniform1f(u.dropX, geometry.anchorX);
     gl.uniform1f(u.dropY, state.dropY);
@@ -436,11 +424,12 @@ export function startStillLifeDripShader() {
     gl.uniform1f(u.alpha, state.alpha);
     gl.uniform1f(u.ripple, state.ripple);
     gl.uniform1f(u.floorY, geometry.floorY);
-    uploadSpecks(state.specks);
-  };
-
-  const drawFrame = (state: DripFieldState) => {
-    uploadState(state);
+    for (let i = 0; i < 3; i += 1) {
+      const location = u.specks[i];
+      if (!location) continue;
+      const speck = state.specks[i] ?? { x: 0, y: 0, r: 0, alpha: 0 };
+      gl.uniform4f(location, speck.x, speck.y, speck.r, speck.alpha);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
@@ -460,16 +449,6 @@ export function startStillLifeDripShader() {
       const state = dripFieldAt((t - START_DELAY_MS) % CYCLE_MS, geometry);
       if (state.active) drawFrame(state);
     }
-    raf = requestAnimationFrame(tick);
-  };
-
-  const begin = () => {
-    syncSize();
-    if (reducedMotion.matches) {
-      drawStatic();
-      return;
-    }
-    t0 = performance.now();
     raf = requestAnimationFrame(tick);
   };
 
@@ -503,7 +482,13 @@ export function startStillLifeDripShader() {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, darkTexture);
       gl.uniform1i(gl.getUniformLocation(program, "u_tex_dark"), 1);
-      begin();
+      syncSize();
+      if (reducedMotion.matches) {
+        drawStatic();
+      } else {
+        t0 = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
     })
     .catch(() => {});
 }

@@ -17,12 +17,6 @@ function screen() {
   return element;
 }
 
-function reveal() {
-  const element = document.querySelector<HTMLElement>("[data-prev-reveal]");
-  if (!element) throw new Error("missing preview reveal");
-  return element;
-}
-
 function title(wash: string) {
   const element = document.querySelector<HTMLElement>(`[data-title][data-wash="${wash}"]`);
   if (!element) throw new Error(`missing ${wash} title`);
@@ -36,7 +30,9 @@ function previewOpened() {
 function endReveal(propertyName = "grid-template-rows") {
   const event = new Event("transitionend");
   Object.defineProperty(event, "propertyName", { value: propertyName });
-  reveal().dispatchEvent(event);
+  const reveal = document.querySelector<HTMLElement>("[data-prev-reveal]");
+  if (!reveal) throw new Error("missing preview reveal");
+  reveal.dispatchEvent(event);
 }
 
 describe("startHomePreview", () => {

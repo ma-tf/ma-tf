@@ -25,14 +25,7 @@ function normalise(pathname: string): string {
   return trimmed || "/";
 }
 
-function threshold(length: number): number {
-  if (length <= 5) return 1;
-  if (length <= 9) return 2;
-
-  return 3;
-}
-
-function distance(a: string, b: string): number {
+export function levenshtein(a: string, b: string): number {
   const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
   const current = Array.from({ length: b.length + 1 }, () => 0);
 
@@ -71,11 +64,13 @@ export function suggestPaths(pathname: string, knownPaths: readonly string[], li
   if (sectionSuggestion) candidates.set(sectionSuggestion, 0);
   if (exact) candidates.set(exact.path, 0);
 
+  const maxDistance = 1 + Number(normalised.length > 5) + Number(normalised.length > 9);
+
   for (const entry of known) {
     if (entry.path === "/") continue;
 
-    const score = distance(normalised, entry.normalised);
-    if (score > threshold(normalised.length)) continue;
+    const score = levenshtein(normalised, entry.normalised);
+    if (score > maxDistance) continue;
 
     const existing = candidates.get(entry.path);
     if (existing === undefined || score < existing) candidates.set(entry.path, score);

@@ -36,20 +36,10 @@ function wordCount(node: Node): number {
   return text(node).trim().split(/\s+/).filter(Boolean).length;
 }
 
-function contentOf(children: Node[]): { node: Node; index: number }[] {
-  const content: { node: Node; index: number }[] = [];
-  children.forEach((node, index) => {
-    if (contentTypes.has(node.type)) content.push({ node, index });
-  });
-  return content;
-}
-
-function separatesHeading(above: Node, below: Node): boolean {
-  return above.type === "heading" || below.type === "heading";
-}
-
 export function postBirdBreakIndex(children: Node[]): number | undefined {
-  const content = contentOf(children);
+  const content = children.flatMap((node, index) =>
+    contentTypes.has(node.type) ? [{ node, index }] : [],
+  );
   if (content.length < 3) return undefined;
 
   const total = content.reduce((sum, { node }) => sum + wordCount(node), 0);
@@ -63,7 +53,7 @@ export function postBirdBreakIndex(children: Node[]): number | undefined {
 
   for (const current of content.slice(1)) {
     above += wordCount(previous.node);
-    if (!separatesHeading(previous.node, current.node)) {
+    if (previous.node.type !== "heading" && current.node.type !== "heading") {
       const distance = Math.abs(above * 2 - total);
       if (best === undefined || distance < best.distance) best = { index: current.index, distance };
     }
@@ -73,21 +63,19 @@ export function postBirdBreakIndex(children: Node[]): number | undefined {
   return best?.index;
 }
 
-function isPublishedPost(file: File): boolean {
-  const isMdx = file.extname === ".mdx" || file.path?.endsWith(".mdx") === true;
-  return isMdx && typeof file.data?.astro?.frontmatter?.slug === "string";
-}
-
-function hasBreak(tree: { children: Node[] }): boolean {
-  return tree.children.some(
-    (node) => node.type === "mdxJsxFlowElement" && node.name === "PostBirdBreak",
-  );
-}
-
 export function remarkPostBirdBreak() {
   return function (tree: { children: Node[] }, file: File): void {
-    if (!Array.isArray(tree.children) || !isPublishedPost(file)) return;
-    if (hasBreak(tree)) return;
+    const isMdx = file.extname === ".mdx" || file.path?.endsWith(".mdx") === true;
+    const isPublishedPost = isMdx && typeof file.data?.astro?.frontmatter?.slug === "string";
+
+    if (!Array.isArray(tree.children) || !isPublishedPost) return;
+    if (
+      tree.children.some(
+        (node) => node.type === "mdxJsxFlowElement" && node.name === "PostBirdBreak",
+      )
+    ) {
+      return;
+    }
 
     const index = postBirdBreakIndex(tree.children);
     if (index === undefined) return;

@@ -41,17 +41,6 @@ function createAnimator(layers: Layer[], scale = 1, easing = EASING) {
   let raf = 0;
   let dirty = false;
 
-  const write = (layer: Layer, x: number, y: number) => {
-    const transform = `translate(${x}px, ${y}px)${overscan}`;
-    const keyframes = [{ transform }, { transform }];
-    if (!layer.effect) {
-      layer.effect = layer.element.animate(keyframes, { duration: 1, fill: "both" })
-        .effect as KeyframeEffect;
-      return;
-    }
-    layer.effect.setKeyframes(keyframes);
-  };
-
   const reset = () => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
@@ -81,7 +70,12 @@ function createAnimator(layers: Layer[], scale = 1, easing = EASING) {
     current.x += dx * easing;
     current.y += dy * easing;
     for (const layer of layers) {
-      write(layer, current.x * layer.xFactor, current.y * layer.yFactor);
+      const transform = `translate(${current.x * layer.xFactor}px, ${current.y * layer.yFactor}px)${overscan}`;
+      const keyframes = [{ transform }, { transform }];
+      if (layer.effect) layer.effect.setKeyframes(keyframes);
+      else
+        layer.effect = layer.element.animate(keyframes, { duration: 1, fill: "both" })
+          .effect as KeyframeEffect;
     }
     raf = requestAnimationFrame(tick);
   };
@@ -114,29 +108,6 @@ function whileMotionAllowed(onMobile: boolean, start: () => void, stop: () => vo
   };
 }
 
-function startPointerParallax(): () => void {
-  const layers = collect(document.querySelectorAll<HTMLElement>(LAYER_SELECTOR));
-  if (layers.length === 0) return () => {};
-
-  const animator = createAnimator(layers);
-
-  const onMouseMove = (event: MouseEvent) => {
-    animator.to(
-      -(event.clientX / window.innerWidth - 0.5) * 2 * INTENSITY,
-      -(event.clientY / window.innerHeight - 0.5) * 2 * INTENSITY,
-    );
-  };
-
-  return whileMotionAllowed(
-    false,
-    () => window.addEventListener("mousemove", onMouseMove, { passive: true }),
-    () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      animator.reset();
-    },
-  );
-}
-
 const readScrollConfig = (frame: HTMLElement | null) => ({
   distance: Number(frame?.dataset.parallaxScrollDistance) || 1,
   drift: Number(frame?.dataset.parallaxScrollDrift) || SCROLL_COUPLING,
@@ -153,43 +124,6 @@ const createRunner = (frame: HTMLElement) => {
   };
 };
 
-function startScrollParallax(): () => void {
-  const frames = Array.from(document.querySelectorAll<HTMLElement>(SCROLL_FRAME_SELECTOR));
-  const pushLayers: Layer[] = Array.from(document.querySelectorAll<HTMLElement>(PUSH_SELECTOR)).map(
-    (element) => ({ element, xFactor: 0, yFactor: 1, effect: null }),
-  );
-  if (frames.length + pushLayers.length === 0) return () => {};
-
-  const runners = frames.map(createRunner);
-  const pushAnimator = pushLayers.length > 0 ? createAnimator(pushLayers, 1, 1) : null;
-  const page = readScrollConfig(frames[0] ?? null);
-
-  const onScroll = () => {
-    for (const { distance, drift, animator } of runners) {
-      if (!animator) continue;
-      const progress = Math.min(window.scrollY / (distance * window.innerHeight), 1);
-      animator.to(0, -progress * drift * window.innerHeight);
-    }
-    if (pushAnimator) {
-      const progress = Math.min(window.scrollY / (page.distance * window.innerHeight), 1);
-      pushAnimator.to(0, progress * PUSH_COUPLING * window.innerHeight);
-    }
-  };
-
-  return whileMotionAllowed(
-    true,
-    () => {
-      window.addEventListener("scroll", onScroll, { passive: true });
-      onScroll();
-    },
-    () => {
-      window.removeEventListener("scroll", onScroll);
-      for (const { animator } of runners) animator?.reset();
-      pushAnimator?.reset();
-    },
-  );
-}
-
 /**
  * Pointer-driven parallax on hover-capable layouts, and scroll-driven parallax
  * for the subtrees of every `[data-parallax-scroll]` frame on touch layouts;
@@ -199,10 +133,66 @@ function startScrollParallax(): () => void {
  * with no value stays still. Disabled under `prefers-reduced-motion`.
  */
 export function startParallax(): () => void {
-  const stopPointer = startPointerParallax();
-  const stopScroll = startScrollParallax();
+  let stopPointer: (() => void) | undefined;
+  const layers = collect(document.querySelectorAll<HTMLElement>(LAYER_SELECTOR));
+  if (layers.length > 0) {
+    const animator = createAnimator(layers);
+
+    const onMouseMove = (event: MouseEvent) => {
+      animator.to(
+        -(event.clientX / window.innerWidth - 0.5) * 2 * INTENSITY,
+        -(event.clientY / window.innerHeight - 0.5) * 2 * INTENSITY,
+      );
+    };
+
+    stopPointer = whileMotionAllowed(
+      false,
+      () => window.addEventListener("mousemove", onMouseMove, { passive: true }),
+      () => {
+        window.removeEventListener("mousemove", onMouseMove);
+        animator.reset();
+      },
+    );
+  }
+
+  let stopScroll: (() => void) | undefined;
+  const frames = Array.from(document.querySelectorAll<HTMLElement>(SCROLL_FRAME_SELECTOR));
+  const pushLayers: Layer[] = Array.from(document.querySelectorAll<HTMLElement>(PUSH_SELECTOR)).map(
+    (element) => ({ element, xFactor: 0, yFactor: 1, effect: null }),
+  );
+  if (frames.length + pushLayers.length > 0) {
+    const runners = frames.map(createRunner);
+    const pushAnimator = pushLayers.length > 0 ? createAnimator(pushLayers, 1, 1) : null;
+    const page = readScrollConfig(frames[0] ?? null);
+
+    const onScroll = () => {
+      for (const { distance, drift, animator } of runners) {
+        if (!animator) continue;
+        const progress = Math.min(window.scrollY / (distance * window.innerHeight), 1);
+        animator.to(0, -progress * drift * window.innerHeight);
+      }
+      if (pushAnimator) {
+        const progress = Math.min(window.scrollY / (page.distance * window.innerHeight), 1);
+        pushAnimator.to(0, progress * PUSH_COUPLING * window.innerHeight);
+      }
+    };
+
+    stopScroll = whileMotionAllowed(
+      true,
+      () => {
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      },
+      () => {
+        window.removeEventListener("scroll", onScroll);
+        for (const { animator } of runners) animator?.reset();
+        pushAnimator?.reset();
+      },
+    );
+  }
+
   return () => {
-    stopPointer();
-    stopScroll();
+    stopPointer?.();
+    stopScroll?.();
   };
 }

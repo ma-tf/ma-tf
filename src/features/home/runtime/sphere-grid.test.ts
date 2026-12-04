@@ -223,20 +223,6 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const TOLERANCE = 1e-9;
 
-function strandPairs(line: Point[], near: Point[], far: Point[]) {
-  return line.map(([x, y], index) => {
-    const [nearX, nearY] = near[index] ?? [NaN, NaN];
-    const [farX, farY] = far[index] ?? [NaN, NaN];
-    const [beforeX, beforeY] = line[index - 1] ?? [x, y];
-    const [afterX, afterY] = line[index + 1] ?? [x, y];
-    return {
-      drift: Math.hypot((nearX + farX) / 2 - x, (nearY + farY) / 2 - y),
-      gap: Math.hypot(farX - nearX, farY - nearY),
-      along: (farX - nearX) * (afterX - beforeX) + (farY - nearY) * (afterY - beforeY),
-    };
-  });
-}
-
 async function loadDriver() {
   vi.resetModules();
   const { startSphereGrid } = await import("@features/home/runtime/sphere-grid");
@@ -584,7 +570,17 @@ describe("startSphereGrid", () => {
     const line = single.flatMap(({ runs }) => runs.flat());
     const near = double.flatMap(({ runs }) => runs.slice(0, runs.length / 2).flat());
     const far = double.flatMap(({ runs }) => runs.slice(runs.length / 2).flat());
-    const pairs = strandPairs(line, near, far);
+    const pairs = line.map(([x, y], index) => {
+      const [nearX, nearY] = near[index] ?? [NaN, NaN];
+      const [farX, farY] = far[index] ?? [NaN, NaN];
+      const [beforeX, beforeY] = line[index - 1] ?? [x, y];
+      const [afterX, afterY] = line[index + 1] ?? [x, y];
+      return {
+        drift: Math.hypot((nearX + farX) / 2 - x, (nearY + farY) / 2 - y),
+        gap: Math.hypot(farX - nearX, farY - nearY),
+        along: (farX - nearX) * (afterX - beforeX) + (farY - nearY) * (afterY - beforeY),
+      };
+    });
     const share = (matches: (pair: (typeof pairs)[number]) => boolean) =>
       pairs.filter(matches).length / pairs.length;
 

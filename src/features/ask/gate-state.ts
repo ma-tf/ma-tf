@@ -10,60 +10,7 @@ const frontmatter = /^---\n([\s\S]*?)\n---\n?/;
 
 const linkOrImage = /!?\[[^\][]*\]\([^()]*\)/g;
 
-function isChrome(line: string): boolean {
-  let stripped = line;
-
-  for (let previous = ""; stripped !== previous;) {
-    previous = stripped;
-    stripped = stripped.replace(linkOrImage, "");
-  }
-
-  return stripped.trim() === "";
-}
-
 const tagMarker = "\n## Invisible tags\n";
-
-function frontmatterField(block: string, name: string): string | undefined {
-  const match = block.match(new RegExp(`^${name}:\\s*(.+)$`, "m"));
-  const value = match?.[1];
-  if (!value) return undefined;
-
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (typeof parsed === "string") return parsed.trim();
-  } catch {
-    return value.trim();
-  }
-
-  return undefined;
-}
-
-function description(content: string): string | undefined {
-  const block = content.match(frontmatter)?.[1];
-
-  return block ? frontmatterField(block, "description") : undefined;
-}
-
-function tags(content: string): string | undefined {
-  const at = content.indexOf(tagMarker);
-
-  return at === -1 ? undefined : content.slice(at + 1).trim();
-}
-
-function stripChrome(content: string): string {
-  const lines = content.replace(frontmatter, "").split("\n");
-  let start = 0;
-
-  while (start < lines.length) {
-    const line = lines[start]!.trim();
-
-    if (line !== "" && !isChrome(line)) break;
-
-    start += 1;
-  }
-
-  return lines.slice(start).join("\n").trim();
-}
 
 function clip(text: string, budget: number): string {
   if (text.length <= budget) return text;
@@ -75,10 +22,39 @@ function clip(text: string, budget: number): string {
 }
 
 export function pageExcerpt(page: PublishedPage, budget: number): string {
-  const lead = [description(page.content), stripChrome(page.content)]
+  const field = page.content.match(frontmatter)?.[1]?.match(/^description:\s*(.+)$/m)?.[1];
+  let description: string | undefined;
+
+  if (field) {
+    try {
+      const parsed: unknown = JSON.parse(field);
+      if (typeof parsed === "string") description = parsed.trim();
+    } catch {
+      description = field.trim();
+    }
+  }
+
+  const lines = page.content.replace(frontmatter, "").split("\n");
+  let start = 0;
+
+  while (start < lines.length) {
+    let stripped = lines[start]!.trim();
+
+    for (let previous = ""; stripped !== previous;) {
+      previous = stripped;
+      stripped = stripped.replace(linkOrImage, "");
+    }
+
+    if (stripped.trim() !== "") break;
+
+    start += 1;
+  }
+
+  const lead = [description, lines.slice(start).join("\n").trim()]
     .filter((part): part is string => Boolean(part))
     .join("\n\n");
-  const tagBlock = tags(page.content);
+  const at = page.content.indexOf(tagMarker);
+  const tagBlock = at === -1 ? undefined : page.content.slice(at + 1).trim();
 
   if (!tagBlock) return clip(lead, budget);
 

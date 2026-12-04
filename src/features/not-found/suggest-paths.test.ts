@@ -1,4 +1,4 @@
-import { suggestPaths } from "@features/not-found/suggest-paths";
+import { levenshtein, suggestPaths } from "@features/not-found/suggest-paths";
 import { describe, expect, it } from "vite-plus/test";
 
 const pages = [
@@ -50,5 +50,19 @@ describe("suggestPaths", () => {
 
   it("does not throw on malformed encoding", () => {
     expect(suggestPaths("/%E0%A4%A", pages)).toEqual([]);
+  });
+});
+
+describe("levenshtein", () => {
+  it.each([
+    ["", "", 0],
+    ["", "blog", 4],
+    ["blog", "", 4],
+    ["blog", "blog", 0],
+    ["blgo", "blog", 2],
+    ["kitten", "sitting", 3],
+    ["/music", "/musik", 1],
+  ])("measures %j to %j as %i edits", (a, b, expected) => {
+    expect(levenshtein(a, b)).toBe(expected);
   });
 });

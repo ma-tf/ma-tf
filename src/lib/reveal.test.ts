@@ -101,9 +101,9 @@ describe("startReveal with fold candidates", () => {
 
   it("waits for the fonts before it measures the fold", async () => {
     const below = foldCandidate();
-    let fontsLoaded: () => void = () => {};
+    const fonts: { loaded?: () => void } = {};
     const ready = new Promise<void>((resolve) => {
-      fontsLoaded = resolve;
+      fonts.loaded = resolve;
     });
     foldDocument(below, { fonts: { ready } });
 
@@ -111,22 +111,22 @@ describe("startReveal with fold candidates", () => {
     await settle();
     expect(below.dataset.fold).toBe("");
 
-    fontsLoaded();
+    fonts.loaded?.();
     await settle();
     expect(below.dataset.fold).toBe("revealed");
   });
 
   it("measures nothing once stopped before the fonts load", async () => {
     const below = foldCandidate();
-    let fontsLoaded: () => void = () => {};
+    const fonts: { loaded?: () => void } = {};
     const ready = new Promise<void>((resolve) => {
-      fontsLoaded = resolve;
+      fonts.loaded = resolve;
     });
     foldDocument(below, { fonts: { ready } });
 
     const stop = startReveal();
     stop();
-    fontsLoaded();
+    fonts.loaded?.();
     await settle();
 
     expect(below.dataset.fold).toBe("");

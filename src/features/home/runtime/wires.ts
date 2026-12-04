@@ -159,42 +159,14 @@ export function startHomeWires(): () => void {
     (_, pair) => markers[pair * 2]?.hasAttribute("data-wire-linked") ?? false,
   );
   const reveal = document.querySelector<HTMLElement>(REVEAL_SELECTOR);
-  const bandHeight = () => reveal?.getBoundingClientRect().height ?? 0;
   const originFor = () => (window.matchMedia(MOBILE_QUERY).matches ? MOBILE_ORIGIN_X : ORIGIN_X);
   const frontSlot = (pair: number) =>
     markers.slice(0, pair * 2).filter((marker) => marker.hasAttribute("data-wire-linked")).length *
     2;
-  const frontOrigin = (): WirePoint => {
-    const rect = frontSvg?.getBoundingClientRect();
-    return { x: rect?.left ?? 0, y: rect?.top ?? 0 };
-  };
   const local = (point: WirePoint, origin: WirePoint): WirePoint => ({
     x: point.x - origin.x,
     y: point.y - origin.y,
   });
-
-  const readPairEnds = (pair: number): [WirePoint, WirePoint] | null => {
-    const rectA = markers[pair * 2]?.getBoundingClientRect();
-    const rectB = markers[pair * 2 + 1]?.getBoundingClientRect();
-    if (!rectA || !rectB) return null;
-    const visible = (rect: DOMRect) => !(rect.left === 0 && rect.top === 0 && rect.width === 0);
-    if (!visible(rectA) || !visible(rectB)) return null;
-    return [
-      { x: rectA.left, y: rectA.top },
-      { x: rectB.left, y: rectB.top },
-    ];
-  };
-
-  const readPairAnchors = (pair: number): [WirePoint, WirePoint] | undefined => {
-    const value = markers[pair * 2]?.getAttribute("data-wire-origin");
-    if (value === null || value === undefined) return undefined;
-    const [first, second] = value.split(",").map(Number);
-    if (first === undefined || !Number.isFinite(first)) return undefined;
-    return [
-      { x: window.innerWidth - first, y: 0 },
-      { x: window.innerWidth - (second ?? first - ORIGIN_PAIR_GAP), y: 0 },
-    ];
-  };
 
   const paintPair = (
     pair: number,
@@ -225,6 +197,15 @@ export function startHomeWires(): () => void {
       frontPaths[slot + 1]?.setAttribute("d", secondD);
       return;
     }
+    const origins = markers[pair * 2]?.getAttribute("data-wire-origin");
+    const [firstOrigin, secondOrigin] = origins?.split(",").map(Number) ?? [];
+    const anchors: [WirePoint, WirePoint] | undefined =
+      firstOrigin === undefined || !Number.isFinite(firstOrigin)
+        ? undefined
+        : [
+            { x: window.innerWidth - firstOrigin, y: 0 },
+            { x: window.innerWidth - (secondOrigin ?? firstOrigin - ORIGIN_PAIR_GAP), y: 0 },
+          ];
     const [firstD, secondD] = wirePaths(
       pair,
       first,
@@ -233,7 +214,7 @@ export function startHomeWires(): () => void {
       sagA,
       sagB,
       originFor(),
-      readPairAnchors(pair),
+      anchors,
     );
     paths[pair * 2]?.setAttribute("d", firstD);
     paths[pair * 2 + 1]?.setAttribute("d", secondD);
@@ -249,11 +230,23 @@ export function startHomeWires(): () => void {
     }
   };
 
-  const readLayout = () => ({
-    allEnds: Array.from({ length: pairCount }, (_, pair) => readPairEnds(pair)),
-    bandOpen: bandHeight() >= 1,
-    origin: frontOrigin(),
-  });
+  const readLayout = () => {
+    const allEnds = Array.from({ length: pairCount }, (_, pair): [WirePoint, WirePoint] | null => {
+      const rectA = markers[pair * 2]?.getBoundingClientRect();
+      const rectB = markers[pair * 2 + 1]?.getBoundingClientRect();
+      if (!rectA || !rectB) return null;
+      const visible = (rect: DOMRect) => !(rect.left === 0 && rect.top === 0 && rect.width === 0);
+      if (!visible(rectA) || !visible(rectB)) return null;
+      return [
+        { x: rectA.left, y: rectA.top },
+        { x: rectB.left, y: rectB.top },
+      ];
+    });
+    const bandOpen = (reveal?.getBoundingClientRect().height ?? 0) >= 1;
+    const front = frontSvg?.getBoundingClientRect();
+    const origin: WirePoint = { x: front?.left ?? 0, y: front?.top ?? 0 };
+    return { allEnds, bandOpen, origin };
+  };
 
   const paintRest = () => {
     const { allEnds, bandOpen, origin } = readLayout();

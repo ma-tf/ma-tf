@@ -39,17 +39,15 @@ export function forgetVisit(pathname: string): void {
   writeVisited(readVisited().filter((entry) => entry !== path));
 }
 
-function storedDark(): boolean {
-  try {
-    return localStorage.getItem(THEME_KEY) !== "light";
-  } catch {
-    return true;
-  }
-}
-
 export function carryRootState(next: Document, to: URL): void {
   const root = next.documentElement;
-  root.classList.toggle("dark", storedDark());
+  let dark = true;
+  try {
+    dark = localStorage.getItem(THEME_KEY) !== "light";
+  } catch {
+    dark = true;
+  }
+  root.classList.toggle("dark", dark);
   if (recordVisit(to.pathname)) root.dataset.motion = "revisit";
   else delete root.dataset.motion;
 }

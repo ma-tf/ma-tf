@@ -6,18 +6,13 @@ import {
   isAgentSkillArtifactPath,
   skillUrl,
 } from "@features/discovery/documents/agent-skills";
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@lib/feature-flags", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/feature-flags")>()),
   askEnabled: true,
 }));
-
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 describe("buildAgentSkillsIndex", () => {
   it("declares the v0.2.0 discovery schema", async () => {
@@ -50,7 +45,7 @@ describe("buildAgentSkillsIndex", () => {
       const markdown = agentSkillMarkdown(skill.name);
       if (!markdown) throw new Error(`Missing SKILL.md for ${skill.name}`);
 
-      expect(skill.digest).toBe(`sha256:${await sha256Hex(markdown)}`);
+      expect(skill.digest).toBe(`sha256:${createHash("sha256").update(markdown).digest("hex")}`);
     }
   });
 

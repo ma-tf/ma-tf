@@ -21,17 +21,6 @@ export function startHomePreview() {
   let closing = false;
   let loadingTimer: number | undefined;
 
-  const flashLoading = () => {
-    delete screen.dataset.loading;
-    void screen.offsetWidth;
-    screen.dataset.loading = "";
-    if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
-    loadingTimer = window.setTimeout(() => {
-      loadingTimer = undefined;
-      delete screen.dataset.loading;
-    }, LOADING_MS);
-  };
-
   const settle = (event: TransitionEvent) => {
     if (event.target !== reveal || event.propertyName !== "grid-template-rows") return;
     if (closing) delete screen.dataset.prevOpened;
@@ -44,7 +33,14 @@ export function startHomePreview() {
     if (!next || next === topic) return;
     closing = !imageWashes.has(next);
     topic = next;
-    flashLoading();
+    delete screen.dataset.loading;
+    void screen.getBoundingClientRect();
+    screen.dataset.loading = "";
+    if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
+    loadingTimer = window.setTimeout(() => {
+      loadingTimer = undefined;
+      delete screen.dataset.loading;
+    }, LOADING_MS);
   };
 
   const leave = (event: Event) => {

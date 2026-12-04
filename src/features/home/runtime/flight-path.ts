@@ -46,8 +46,6 @@ const TAU = Math.PI * 2;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
-const launch = (t: number) => LAUNCH_SPEED * t * (1 - t) ** 2 + t ** 2 * (3 - 2 * t);
 const relative = ([x, y, z]: Vec3, [cx, cy, cz]: Vec3): Vec3 => [x - cx, y - cy, z - cz];
 
 export function sectionCentre(turn?: number): Vec3 {
@@ -97,26 +95,25 @@ const phase = (t: number, start: number, duration: number) =>
   clamp((clamp(t) * PHASE_REFERENCE_MS - start) / duration);
 
 const pulledBack = (t: number) =>
-  easeOut(phase(t, 0, PULL_PHASE_MS)) - ease(phase(t, PUSH_PHASE_START_MS, PUSH_PHASE_MS));
+  1 - (1 - phase(t, 0, PULL_PHASE_MS)) ** 3 - ease(phase(t, PUSH_PHASE_START_MS, PUSH_PHASE_MS));
 
-function lateralCameraAt({ destination, eyeDistance }: LateralRoute, t: number): Vec3 {
-  const panned = ease(phase(t, PAN_PHASE_START_MS, PAN_PHASE_MS));
-  return [
-    destination[0] * panned,
-    destination[1] * panned,
-    (REST_DEPTH - eyeDistance) * pulledBack(t),
-  ];
-}
-
-function depthCameraAt({ direction, section }: DepthRoute, t: number): Vec3 {
-  const eased = launch(clamp(t));
+function cameraAt(route: FlightRoute, t: number): Vec3 {
+  if (isLateral(route)) {
+    const { destination, eyeDistance } = route;
+    const panned = ease(phase(t, PAN_PHASE_START_MS, PAN_PHASE_MS));
+    return [
+      destination[0] * panned,
+      destination[1] * panned,
+      (REST_DEPTH - eyeDistance) * pulledBack(t),
+    ];
+  }
+  const { direction, section } = route;
+  const progress = clamp(t);
+  const eased = LAUNCH_SPEED * progress * (1 - progress) ** 2 + progress ** 2 * (3 - 2 * progress);
   const travelled = direction === "forward" ? eased : 1 - eased;
   const swung = 1 - (1 - travelled) ** 2;
   return [section[0] * swung, section[1] * swung, section[2] * travelled];
 }
-
-const cameraAt = (route: FlightRoute, t: number) =>
-  isLateral(route) ? lateralCameraAt(route, t) : depthCameraAt(route, t);
 
 const isAtOrigin = ({ direction }: FlightRoute, role: FlightRole) =>
   (direction !== "back") === (role === "leaving");
@@ -129,24 +126,19 @@ function centreOf(route: FlightRoute, role: FlightRole) {
 const contentRatio = (centre: Vec3, camera: Vec3) =>
   (centre[2] - camera[2] + REST_DEPTH) / REST_DEPTH;
 
-function eyeDistanceFrom(centre: Vec3, camera: Vec3) {
-  const [x, y, z] = relative(camera, centre);
-  return Math.hypot(x + REST_CAMERA[0], y + REST_CAMERA[1], z + REST_CAMERA[2]);
+function outsideOrigin(camera: Vec3) {
+  const [x, y, z] = relative(camera, ORIGIN);
+  return Math.hypot(x + REST_CAMERA[0], y + REST_CAMERA[1], z + REST_CAMERA[2]) - SPHERE_RADIUS;
 }
-
-const originOpacity = (camera: Vec3) =>
-  clamp((contentRatio(ORIGIN, camera) - MIN_RATIO) / (FADE_RATIO - MIN_RATIO));
-
-const outsideOrigin = (camera: Vec3) => eyeDistanceFrom(ORIGIN, camera) - SPHERE_RADIUS;
-
-const sectionOpacity = ({ direction, section }: DepthRoute, camera: Vec3) =>
-  direction === "forward"
-    ? clamp(outsideOrigin(camera) / ARRIVAL_SPAN)
-    : clamp(outsideOrigin(camera) / outsideOrigin(section));
 
 function pageOpacity(route: FlightRoute, role: FlightRole, camera: Vec3) {
   if (isLateral(route)) return 1;
-  return isAtOrigin(route, role) ? originOpacity(camera) : sectionOpacity(route, camera);
+  if (isAtOrigin(route, role)) {
+    return clamp((contentRatio(ORIGIN, camera) - MIN_RATIO) / (FADE_RATIO - MIN_RATIO));
+  }
+  return route.direction === "forward"
+    ? clamp(outsideOrigin(camera) / ARRIVAL_SPAN)
+    : clamp(outsideOrigin(camera) / outsideOrigin(route.section));
 }
 
 export function frameAt(route: FlightRoute, t: number): FlightFrame {

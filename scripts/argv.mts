@@ -1,6 +1,6 @@
 export type Option = { name: string; placeholder?: string; description: string };
 
-export type ParsedArgs = {
+type ParsedArgs = {
   flags: ReadonlySet<string>;
   values: ReadonlyMap<string, string[]>;
   positionals: string[];

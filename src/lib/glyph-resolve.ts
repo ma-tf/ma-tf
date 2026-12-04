@@ -142,16 +142,12 @@ export function finishResolve() {
   finishCurrent?.();
 }
 
-function titleGlyphs() {
-  return Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR)).sort(
-    (a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex),
-  );
-}
-
 export function startTitleResolve(): () => void {
   if (homeMotionDeclined()) return () => {};
 
-  const chars = titleGlyphs().filter((char) => char.dataset.resolved === undefined);
+  const chars = Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR))
+    .sort((a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex))
+    .filter((char) => char.dataset.resolved === undefined);
   if (chars.length === 0) return () => {};
 
   const listeners = new AbortController();

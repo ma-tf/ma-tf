@@ -1,11 +1,10 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { IncomingHttpHeaders } from "node:http";
+import type { Readable } from "node:stream";
 
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-
-import type { ParsedArgs } from "@/scripts/argv.mts";
 
 import {
   formatHelp,
@@ -59,52 +58,6 @@ for (const [name, value] of Object.entries({
   process.env[name] ??= value;
 }
 
-function isBareOptionFlag(arg: string): boolean {
-  return arg === "--port" || arg === "--host";
-}
-
-function combinedOption(arg: string, next: string | undefined): string | null {
-  if (!isBareOptionFlag(arg)) return null;
-  if (next === undefined) return null;
-  return `${arg}=${next}`;
-}
-
-function normalizeArgv(argv: string[]): string[] {
-  const normalized: string[] = [];
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === undefined) continue;
-    const combined = combinedOption(arg, argv[index + 1]);
-    if (combined !== null) {
-      normalized.push(combined);
-      index += 1;
-      continue;
-    }
-    normalized.push(arg);
-  }
-  return normalized;
-}
-
-function resolvePreviewPort(args: ParsedArgs): number {
-  return parseNumericFlag(readValue(args, "--port") ?? process.env.PORT, "--port", {
-    fallback: 4321,
-    minimum: 1,
-    whole: true,
-  });
-}
-
-function resolvePreviewHost(args: ParsedArgs): string {
-  return readValue(args, "--host") ?? process.env.HOST ?? "127.0.0.1";
-}
-
-function parseOptions(argv: string[]): { port: number; host: string } {
-  if (argv.includes("--help")) printHelpAndExit(HELP);
-  const args = parseArgs(normalizeArgv(argv), OPTIONS, HELP);
-  if (args.positionals.length > 0)
-    throw new Error(`Unexpected argument ${args.positionals[0]}\n\n${HELP}`);
-  return { port: resolvePreviewPort(args), host: resolvePreviewHost(args) };
-}
-
 async function isFile(path: string): Promise<boolean> {
   try {
     return (await stat(path)).isFile();
@@ -113,41 +66,27 @@ async function isFile(path: string): Promise<boolean> {
   }
 }
 
-function contentType(path: string): string {
-  return CONTENT_TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
-}
-
-function isUnsafeRelative(relative: string): boolean {
-  return relative.startsWith("..") || relative.includes(`..${sep}`);
-}
-
 export function staticCandidates(pathname: string): string[] {
   const relative = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, "");
   if (relative === "" || relative === ".") return ["index.html"];
-  if (isUnsafeRelative(relative)) return [];
+  if (relative.startsWith("..") || relative.includes(`..${sep}`)) return [];
   return [relative, `${relative}.html`];
 }
 
-async function findStatic(pathname: string): Promise<string | null> {
+export async function findStatic(pathname: string, directory = distDir): Promise<string | null> {
   for (const candidate of staticCandidates(pathname)) {
-    const file = join(distDir, candidate);
-    if (file.startsWith(distDir) && (await isFile(file))) return file;
+    const file = join(directory, candidate);
+    if (file.startsWith(directory) && (await isFile(file))) return file;
   }
   return null;
 }
 
-async function serveStatic(pathname: string, res: ServerResponse): Promise<boolean> {
-  const file = await findStatic(pathname);
-  if (file === null) return false;
-  const body = await readFile(file);
-  res.writeHead(200, { "content-type": contentType(file), "content-length": body.length });
-  res.end(body);
-  return true;
-}
-
-function readBody(req: IncomingMessage): Promise<Buffer | undefined> {
-  if (req.method === "GET" || req.method === "HEAD" || req.method === undefined)
+export function readBody(
+  req: Readable & { method?: string | undefined },
+): Promise<Buffer | undefined> {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === undefined) {
     return Promise.resolve(undefined);
+  }
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -156,62 +95,47 @@ function readBody(req: IncomingMessage): Promise<Buffer | undefined> {
   });
 }
 
-function appendHeaderValue(headers: Headers, name: string, value: string | string[]): void {
-  if (Array.isArray(value)) {
-    for (const entry of value) headers.append(name, entry);
-    return;
-  }
-  headers.set(name, value);
-}
-
-function nodeHeaders(req: IncomingMessage): Headers {
+export function toHeaders(incoming: IncomingHttpHeaders): Headers {
   const headers = new Headers();
-  for (const [name, value] of Object.entries(req.headers)) {
+  for (const [name, value] of Object.entries(incoming)) {
     if (value === undefined) continue;
-    appendHeaderValue(headers, name, value);
+    if (Array.isArray(value)) {
+      for (const entry of value) headers.append(name, entry);
+    } else {
+      headers.set(name, value);
+    }
   }
   return headers;
-}
-
-function previewUrl(req: IncomingMessage, host: string, port: number): URL {
-  return new URL(req.url ?? "/", `http://${host}:${port}`);
-}
-
-function previewClientIp(req: IncomingMessage): string {
-  return req.socket.remoteAddress ?? "127.0.0.1";
-}
-
-function previewRequestInit(req: IncomingMessage, body: Buffer | undefined): RequestInit {
-  const init: RequestInit = {
-    method: req.method ?? "GET",
-    headers: nodeHeaders(req),
-  };
-  if (body !== undefined) init.body = new Uint8Array(body);
-  return init;
 }
 
 function logPreview(status: number, pathname: string, started: number): void {
   console.log(`[${status}] ${pathname} ${Date.now() - started}ms`);
 }
 
-async function writePreviewResponse(
-  res: ServerResponse,
-  response: Response,
-  pathname: string,
-  started: number,
-): Promise<void> {
-  const payload = Buffer.from(await response.arrayBuffer());
-  const headers: Record<string, string> = {};
-  response.headers.forEach((value, key) => {
-    headers[key] = value;
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const argv = process.argv.slice(2);
+  if (argv.includes("--help")) printHelpAndExit(HELP);
+  const normalized: string[] = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === undefined) continue;
+    const next = argv[index + 1];
+    if ((arg === "--port" || arg === "--host") && next !== undefined) {
+      normalized.push(`${arg}=${next}`);
+      index += 1;
+    } else {
+      normalized.push(arg);
+    }
+  }
+  const args = parseArgs(normalized, OPTIONS, HELP);
+  if (args.positionals.length > 0)
+    throw new Error(`Unexpected argument ${args.positionals[0]}\n\n${HELP}`);
+  const port = parseNumericFlag(readValue(args, "--port") ?? process.env.PORT, "--port", {
+    fallback: 4321,
+    minimum: 1,
+    whole: true,
   });
-  res.writeHead(response.status, headers);
-  res.end(payload);
-  logPreview(response.status, pathname, started);
-}
-
-async function main(): Promise<void> {
-  const { port, host } = parseOptions(process.argv.slice(2));
+  const host = readValue(args, "--host") ?? process.env.HOST ?? "127.0.0.1";
 
   if (!(await isFile(serverEntry))) {
     throw new Error(
@@ -238,17 +162,34 @@ async function main(): Promise<void> {
   const server = createServer(async (req, res) => {
     const started = Date.now();
     try {
-      const url = previewUrl(req, host, port);
-      if (await serveStatic(url.pathname, res)) {
+      const url = new URL(req.url ?? "/", `http://${host}:${port}`);
+      const staticFile = await findStatic(url.pathname);
+      if (staticFile !== null) {
+        const content = await readFile(staticFile);
+        res.writeHead(200, {
+          "content-type":
+            CONTENT_TYPES[extname(staticFile).toLowerCase()] ?? "application/octet-stream",
+          "content-length": content.length,
+        });
+        res.end(content);
         logPreview(res.statusCode, url.pathname, started);
         return;
       }
 
       const body = await readBody(req);
-      const request = new Request(url.href, previewRequestInit(req, body));
+      const init: RequestInit = { method: req.method ?? "GET", headers: toHeaders(req.headers) };
+      if (body !== undefined) init.body = new Uint8Array(body);
+      const request = new Request(url.href, init);
 
-      const response = await handler(request, { ip: previewClientIp(req) });
-      await writePreviewResponse(res, response, url.pathname, started);
+      const response = await handler(request, { ip: req.socket.remoteAddress ?? "127.0.0.1" });
+      const payload = Buffer.from(await response.arrayBuffer());
+      const responseHeaders: Record<string, string> = {};
+      response.headers.forEach((value, key) => {
+        responseHeaders[key] = value;
+      });
+      res.writeHead(response.status, responseHeaders);
+      res.end(payload);
+      logPreview(response.status, url.pathname, started);
     } catch (error) {
       console.error(error);
       if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
@@ -273,8 +214,4 @@ async function main(): Promise<void> {
       resolve();
     });
   });
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
 }

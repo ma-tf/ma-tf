@@ -12,14 +12,6 @@ function paragraph(words: number): Node {
   };
 }
 
-function heading(words: number): Node {
-  return {
-    type: "heading",
-    depth: 2,
-    children: [{ type: "text", value: Array.from({ length: words }, () => "word").join(" ") }],
-  };
-}
-
 function mdxFile() {
   return {
     extname: ".mdx",
@@ -40,7 +32,17 @@ describe("postBirdBreakIndex", () => {
   });
 
   it("does not separate a heading from its content", () => {
-    const children = [paragraph(10), heading(5), paragraph(10), paragraph(10), paragraph(10)];
+    const children = [
+      paragraph(10),
+      {
+        type: "heading",
+        depth: 2,
+        children: [{ type: "text", value: "word word word word word" }],
+      },
+      paragraph(10),
+      paragraph(10),
+      paragraph(10),
+    ];
 
     expect(postBirdBreakIndex(children)).toBe(3);
   });

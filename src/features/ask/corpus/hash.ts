@@ -37,20 +37,6 @@ const renderRoots = [
   { dir: join(sourceRoot, "features"), extensions: [".tsx", ".astro"] },
 ];
 
-async function renderInputPaths(): Promise<string[]> {
-  const found = await Promise.all(renderRoots.map(({ dir }) => walkFiles(dir)));
-
-  return found.flat().filter((path) => {
-    if (path === corpusOutputPath || path === catalogueOutputPath) return false;
-    if (path.includes(".test.") || path.includes(".spec.")) return false;
-
-    return renderRoots.some(
-      ({ dir, extensions }) =>
-        path.startsWith(`${dir}${sep}`) && extensions.some((extension) => path.endsWith(extension)),
-    );
-  });
-}
-
 const contentModule = "astro:content";
 const contentConfig = join(sourceRoot, "content.config.ts");
 const dependencyRoots = [
@@ -64,55 +50,14 @@ const dependencyRoots = [
 ];
 const scriptExtensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
-function loadCompilerOptions(): ts.CompilerOptions {
+async function dependencyInputPaths(): Promise<string[]> {
   const config = ts.readConfigFile(join(corpusRoot, "tsconfig.json"), (path) =>
     ts.sys.readFile(path),
   );
 
   if (config.error) throw new Error("Could not read tsconfig.json for dependency resolution");
 
-  return ts.parseJsonConfigFileContent(config.config, ts.sys, corpusRoot).options;
-}
-
-function importSpecifiers(path: string, source: string): string[] {
-  const scriptKind =
-    path.endsWith(".tsx") || path.endsWith(".jsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, scriptKind);
-  const specifiers: string[] = [];
-
-  const visit = (node: ts.Node): void => {
-    if (
-      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
-      specifiers.push(node.moduleSpecifier.text);
-    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      const [argument] = node.arguments;
-      if (argument && ts.isStringLiteral(argument)) specifiers.push(argument.text);
-    }
-
-    ts.forEachChild(node, visit);
-  };
-
-  visit(file);
-
-  return specifiers;
-}
-
-function resolveLocalModule(
-  specifier: string,
-  containingFile: string,
-  compilerOptions: ts.CompilerOptions,
-): string | undefined {
-  const resolved = ts.resolveModuleName(specifier, containingFile, compilerOptions, ts.sys)
-    .resolvedModule?.resolvedFileName;
-
-  return resolved?.startsWith(`${sourceRoot}${sep}`) ? resolved : undefined;
-}
-
-async function dependencyInputPaths(): Promise<string[]> {
-  const compilerOptions = loadCompilerOptions();
+  const compilerOptions = ts.parseJsonConfigFileContent(config.config, ts.sys, corpusRoot).options;
   const seen = new Set<string>();
   const queue = [...dependencyRoots];
   let includesContent = false;
@@ -124,26 +69,71 @@ async function dependencyInputPaths(): Promise<string[]> {
     seen.add(path);
     if (!scriptExtensions.some((extension) => path.endsWith(extension))) continue;
 
-    for (const specifier of importSpecifiers(path, await readFile(path, "utf8"))) {
-      if (specifier === contentModule) {
-        includesContent = true;
-        continue;
+    const scriptKind = /\.[jt]sx$/.test(path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const file = ts.createSourceFile(
+      path,
+      await readFile(path, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      scriptKind,
+    );
+    const specifiers: string[] = [];
+
+    const visit = (node: ts.Node): void => {
+      if (
+        (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier)
+      ) {
+        specifiers.push(node.moduleSpecifier.text);
+      } else if (
+        ts.isCallExpression(node) &&
+        node.expression.kind === ts.SyntaxKind.ImportKeyword
+      ) {
+        const [argument] = node.arguments;
+        if (argument && ts.isStringLiteral(argument)) specifiers.push(argument.text);
       }
 
-      const resolved = resolveLocalModule(specifier, path, compilerOptions);
-      if (resolved) queue.push(resolved);
-    }
+      ts.forEachChild(node, visit);
+    };
+
+    visit(file);
+
+    if (specifiers.includes(contentModule)) includesContent = true;
+
+    queue.push(
+      ...specifiers
+        .filter((specifier) => specifier !== contentModule)
+        .map(
+          (specifier) =>
+            ts.resolveModuleName(specifier, path, compilerOptions, ts.sys).resolvedModule
+              ?.resolvedFileName ?? "",
+        )
+        .filter((resolved) => resolved.startsWith(`${sourceRoot}${sep}`)),
+    );
   }
 
   const content = includesContent
     ? [contentConfig, ...(await walkFiles(join(sourceRoot, "content")))]
     : [];
+  const renderFiles = (await Promise.all(renderRoots.map(({ dir }) => walkFiles(dir))))
+    .flat()
+    .filter((path) => {
+      if (path === corpusOutputPath || path === catalogueOutputPath) return false;
+      if (path.includes(".test.") || path.includes(".spec.")) return false;
+
+      return renderRoots.some(
+        ({ dir, extensions }) =>
+          path.startsWith(`${dir}${sep}`) &&
+          extensions.some((extension) => path.endsWith(extension)),
+      );
+    });
 
   return [
     ...new Set([
       ...seen,
       ...content,
-      ...(await renderInputPaths()),
+      ...renderFiles,
       askTagsPath,
       ...hashFileCandidates.map((file) => join(corpusRoot, file)),
     ]),

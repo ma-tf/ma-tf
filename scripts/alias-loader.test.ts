@@ -8,18 +8,15 @@ const loader = "--import ./scripts/alias-loader.mjs";
 const call = /node\s+((?:--[\w-]+(?:\s+\S+)?\s+)*)scripts\/([\w./-]+\.mts)/g;
 const aliasImport = /from\s+"@\//;
 
-function markdownFiles() {
+function scan() {
+  const violations: string[] = [];
+  const checked = new Set<string>();
   const docs = fs
     .readdirSync(path.join(root, "docs"), { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
     .map((entry) => path.join(entry.parentPath, entry.name));
   const named = ["AGENTS.md", "README.md"].map((name) => path.join(root, name));
-
-  return docs.concat(named);
-}
-
-function sites() {
-  const markdown = markdownFiles().map((file) => ({
+  const markdown = docs.concat(named).map((file) => ({
     file,
     text: fs.readFileSync(file, "utf8"),
   }));
@@ -29,24 +26,13 @@ function sites() {
     text: String(text),
   }));
 
-  return markdown.concat(scripts);
-}
-
-function usesAliases(name: string) {
-  const file = path.join(root, "scripts", name);
-
-  return fs.existsSync(file) && aliasImport.test(fs.readFileSync(file, "utf8"));
-}
-
-function scan() {
-  const violations: string[] = [];
-  const checked = new Set<string>();
-
-  for (const site of sites()) {
+  for (const site of markdown.concat(scripts)) {
     for (const match of site.text.matchAll(call)) {
       const flags = match[1] ?? "";
       const name = match[2];
-      if (!name || !usesAliases(name)) continue;
+      if (!name) continue;
+      const file = path.join(root, "scripts", name);
+      if (!fs.existsSync(file) || !aliasImport.test(fs.readFileSync(file, "utf8"))) continue;
       checked.add(name);
       if (!flags.replace(/\s+/g, " ").includes(loader)) {
         violations.push(`${site.file}: node ${flags}scripts/${name}`);

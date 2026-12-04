@@ -6,9 +6,13 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import plugin, {
   classCandidates,
+  classAttributes,
   maskedChars,
   matchBrace,
+  projectAt,
+  segmentEnd,
   templateCandidates,
+  unknownClasses,
 } from "@/scripts/linter-rules/tailwind.mjs";
 
 type Report = { messageId: string; data: { className: string } };
@@ -140,6 +144,44 @@ describe("classCandidates", () => {
   });
 });
 
+describe("segmentEnd", () => {
+  it("skips strings, templates and comments as single segments", () => {
+    expect(segmentEnd('"a\\"b" x', 0)).toBe(6);
+    expect(segmentEnd("'a' x", 0)).toBe(3);
+    expect(segmentEnd("`a ${ {b: `}`} } c` x", 0)).toBe(19);
+    expect(segmentEnd("// note\nx", 0)).toBe(8);
+    expect(segmentEnd("/* note */x", 0)).toBe(10);
+    expect(segmentEnd("a / b", 2)).toBe(3);
+    expect(segmentEnd("ab", 0)).toBe(1);
+  });
+
+  it("runs to the end of unterminated segments", () => {
+    expect(segmentEnd("`a ${ b", 0)).toBe(7);
+    expect(segmentEnd("`a \\` b", 0)).toBe(7);
+    expect(segmentEnd("// note", 0)).toBe(7);
+    expect(segmentEnd("/* note", 0)).toBe(7);
+  });
+});
+
+describe("classAttributes", () => {
+  it("reads quoted and braced attributes and skips unterminated ones", () => {
+    const source =
+      "<a class='p-4'></a><b class={cn(`x ${y ? '}' : \"z\"}`, /* } */ w)}></b><c class={open";
+    expect(classAttributes(source)).toEqual([
+      { name: "class", kind: "quoted", value: "p-4", start: 10, next: 14 },
+      {
+        name: "class",
+        kind: "expression",
+        value: "cn(`x ${y ? '}' : \"z\"}`, /* } */ w)",
+        start: 29,
+        next: 65,
+      },
+    ]);
+    expect(classAttributes('<a class="open')).toEqual([]);
+    expect(classAttributes("<a class=open>")).toEqual([]);
+  });
+});
+
 describe("matchBrace", () => {
   it("skips a closing brace inside a string", () => {
     const source = '<div class={a("}")}>x</div>';
@@ -169,6 +211,43 @@ describe("templateCandidates", () => {
 
     writeFileSync(file, '<div class="p-4 m-2 gap-1">x</div>\n');
     expect(templateTokens(file)).toEqual(["p-4", "m-2", "gap-1"]);
+  });
+});
+
+describe("projectAt", () => {
+  it("walks up to the nearest components.json and resolves its stylesheet", () => {
+    const directory = temporaryProject({
+      ...project,
+      "src/deep/nested/file.astro": "",
+      "legacy/components.json": JSON.stringify({ tailwind: { config: "tw.css" } }),
+      "broken/components.json": "{",
+      "bare/components.json": JSON.stringify({ tailwind: { css: "" } }),
+    });
+
+    expect(projectAt(join(directory, "src/deep/nested"))).toBe(
+      join(directory, "src/styles/global.css"),
+    );
+    expect(projectAt(join(directory, "src/deep/nested"))).toBe(
+      join(directory, "src/styles/global.css"),
+    );
+    expect(projectAt(join(directory, "legacy"))).toBe(join(directory, "legacy/tw.css"));
+    expect(projectAt(join(directory, "broken"))).toBeNull();
+    expect(projectAt(join(directory, "bare"))).toBeNull();
+  });
+
+  it("returns null when no components.json exists up to the filesystem root", () => {
+    expect(projectAt(temporaryDirectory("tailwind-project-"))).toBeNull();
+  });
+});
+
+describe("unknownClasses", () => {
+  it("returns the tokens Tailwind generates no CSS for and memoises verdicts", () => {
+    const directory = temporaryProject(project);
+    const cssFile = join(directory, "src/styles/global.css");
+
+    expect(unknownClasses(cssFile, ["p-4", "not-a-class"])).toEqual(["not-a-class"]);
+    expect(unknownClasses(cssFile, ["not-a-class", "p-4"])).toEqual(["not-a-class"]);
+    expect(unknownClasses(cssFile, ["flex"])).toEqual([]);
   });
 });
 

@@ -26,38 +26,23 @@ type TypewriterHandle = {
   cancel: () => void;
 };
 
-function splitTextNode(node: Node, chars: HTMLElement[]) {
-  const fragment = document.createDocumentFragment();
-
-  for (const character of (node.textContent ?? "").replace(/\s+/g, " ")) {
-    const span = document.createElement("span");
-    span.className = TYPEWRITER_CHAR_CLASS;
-    span.textContent = character;
-    fragment.append(span);
-    chars.push(span);
-  }
-
-  node.parentNode?.replaceChild(fragment, node);
-}
-
 function split(node: Node, chars: HTMLElement[]) {
   if (node.nodeType === TEXT_NODE) {
-    splitTextNode(node, chars);
+    const fragment = document.createDocumentFragment();
+    for (const character of (node.textContent ?? "").replace(/\s+/g, " ")) {
+      const span = document.createElement("span");
+      span.className = TYPEWRITER_CHAR_CLASS;
+      span.textContent = character;
+      fragment.append(span);
+      chars.push(span);
+    }
+    node.parentNode?.replaceChild(fragment, node);
     return;
   }
 
   if (node.nodeType !== ELEMENT_NODE) return;
 
   for (const child of Array.from(node.childNodes)) split(child, chars);
-}
-
-function collectChars(element: HTMLElement) {
-  const existing = Array.from(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
-  if (existing.length > 0) return existing;
-
-  const chars: HTMLElement[] = [];
-  split(element, chars);
-  return chars;
 }
 
 export function finishTypeText(element: HTMLElement) {
@@ -75,7 +60,8 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   const caret = options.caret ?? true;
 
   element.classList.add(ACTIVE_CLASS);
-  const chars = collectChars(element);
+  const chars = Array.from(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
+  if (chars.length === 0) split(element, chars);
   for (const character of chars) character.classList.remove(TYPED_CLASS);
 
   const caretNode = caret ? document.createElement("span") : null;
@@ -134,15 +120,13 @@ export function finishTypewriter() {
   finishCurrent?.();
 }
 
-function shouldSkipMotion() {
-  return (
+export function startTypewriter(): () => void {
+  if (
     window.matchMedia(REDUCED_MOTION_QUERY).matches ||
     Boolean(document.documentElement.dataset.motion)
-  );
-}
-
-export function startTypewriter(): () => void {
-  if (shouldSkipMotion()) return () => {};
+  ) {
+    return () => {};
+  }
 
   const target = document.querySelector<HTMLElement>(SELECTOR);
   if (!target || target.classList.contains(ACTIVE_CLASS)) return () => {};

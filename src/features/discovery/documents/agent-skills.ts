@@ -134,23 +134,24 @@ export function isAgentSkillArtifactPath(pathname: string): boolean {
   return /^\/\.well-known\/agent-skills\/[^/]+\/SKILL\.md$/.test(pathname);
 }
 
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
-
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export async function buildAgentSkillsIndex() {
   return {
     $schema: agentSkillsSchemaUrl,
     skills: await Promise.all(
-      skills.map(async (skill) => ({
-        name: skill.name,
-        type: "skill-md" as const,
-        description: skill.description,
-        url: skillUrl(skill.name),
-        digest: `sha256:${await sha256Hex(markdownFor(skill))}`,
-      })),
+      skills.map(async (skill) => {
+        const digest = await crypto.subtle.digest("SHA-256", encoder.encode(markdownFor(skill)));
+        const hex = [...new Uint8Array(digest)]
+          .map((byte) => byte.toString(16).padStart(2, "0"))
+          .join("");
+
+        return {
+          name: skill.name,
+          type: "skill-md" as const,
+          description: skill.description,
+          url: skillUrl(skill.name),
+          digest: `sha256:${hex}`,
+        };
+      }),
     ),
   };
 }

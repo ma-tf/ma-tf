@@ -39,14 +39,6 @@ function mergeInto(target: LogFields, source: LogFields): void {
   }
 }
 
-function safeString(value: unknown): string {
-  try {
-    return String(value);
-  } catch {
-    return "Unserialisable error";
-  }
-}
-
 function serializeError(error: unknown): LogFields {
   if (error instanceof Error) {
     return { name: error.name, message: error.message, stack: error.stack };
@@ -65,7 +57,11 @@ function serializeError(error: unknown): LogFields {
     if (Object.keys(fields).length > 0) return fields;
   }
 
-  return { message: safeString(error) };
+  try {
+    return { message: String(error) };
+  } catch {
+    return { message: "Unserialisable error" };
+  }
 }
 
 export function beginRequest(request: Request, route: { path: string; method: string }): WideEvent {
