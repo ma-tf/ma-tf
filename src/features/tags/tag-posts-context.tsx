@@ -15,6 +15,7 @@ type TagPostsValue = {
   groups: TagPostsMonthGroup[];
   currentPage: number;
   totalPages: number;
+  paged: boolean;
   goToPage: (page: number) => void;
 };
 
@@ -35,6 +36,7 @@ export function TagPostsProvider({
   const posts = (selected && postsByTag[selected.tag]) ?? allPosts;
   const totalPages = Math.max(1, Math.ceil(posts.length / TAG_POSTS_PAGE_SIZE));
   const [page, setPage] = useState(0);
+  const [paged, setPaged] = useState(false);
 
   const currentPage = page;
   const value = useMemo<TagPostsValue>(() => {
@@ -44,6 +46,7 @@ export function TagPostsProvider({
     );
     const goToPage = (next: number) => {
       setPage(Math.min(Math.max(next, 0), totalPages - 1));
+      setPaged(true);
     };
     const months = new Map<string, PlainPost[]>();
     for (const post of pagePosts) {
@@ -56,9 +59,10 @@ export function TagPostsProvider({
       groups: [...months.entries()].map(([key, groupPosts]) => ({ key, posts: groupPosts })),
       currentPage,
       totalPages,
+      paged,
       goToPage,
     };
-  }, [posts, currentPage, totalPages, tagName]);
+  }, [posts, currentPage, totalPages, paged, tagName]);
 
   return <TagPostsContext.Provider value={value}>{children}</TagPostsContext.Provider>;
 }

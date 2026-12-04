@@ -55,7 +55,8 @@ export function TagOrbit({ tags, selected }: TagOrbitProps) {
         renderItem={(tag: Tag, index) => (
           <TagLink
             className={cn("animate-fade-up", ORBIT_ITEM_DELAYS[index % ORBIT_ITEM_DELAYS.length])}
-            data-sfx="click"
+            data-sfx="hover click"
+            data-sfx-enter="hover"
             href={selected?.tag === tag.tag ? "/blog" : `/blog/${tag.tag}`}
             onClick={(e) => {
               e.preventDefault();

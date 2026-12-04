@@ -22,6 +22,12 @@ function jsonResponse(response: Response): Response {
   });
 }
 
+function finalise(response: Response, request: Request): Response {
+  response.headers.set("Link", linkHeader);
+
+  return applyCacheHeaders(response, request);
+}
+
 type Representation = ReturnType<typeof selectRepresentation>;
 
 const representationResponses = {
@@ -44,11 +50,11 @@ const representationResponses = {
 >;
 
 const discoveryMiddleware: MiddlewareHandler = async (context, next) => {
+  if (context.isPrerendered) return finalise(await next(), context.request);
+
   const accept = context.request.headers.get("Accept");
   const { pathname } = context.url;
-  let response = context.isPrerendered
-    ? await next()
-    : preflightResponse(context.request, accept, pathname);
+  let response = preflightResponse(context.request, accept, pathname);
 
   if (!response) {
     const representation: Representation = isAgentSkillArtifactPath(pathname)
@@ -58,9 +64,7 @@ const discoveryMiddleware: MiddlewareHandler = async (context, next) => {
     response = resolved.status >= 400 ? problemResponse(resolved, accept, pathname) : resolved;
   }
 
-  response.headers.set("Link", linkHeader);
-
-  return applyCacheHeaders(response, context.request);
+  return finalise(response, context.request);
 };
 
 type ResponseMiddleware = (context: APIContext, next: MiddlewareNext) => Promise<Response>;
