@@ -9,7 +9,7 @@
   `skipped` also disables the scroll reveals. The parallax drivers are not
   gated by `data-motion` — the control is scoped to entrances and reveals,
   leaving parallax to its own reduced-motion handling.
-- A [sideways flight](motion-sideways.md) sets `revisit` on the page it arrives
+- A [sideways flight or section pan](motion-sideways.md) sets `revisit` on the page it arrives
   at, visited or not.
 - The typewriter on `/developers` is treated as an entrance: `startTypewriter`
   declines under reduced motion or any `data-motion` value, and the control can

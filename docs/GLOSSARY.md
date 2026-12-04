@@ -16,9 +16,14 @@ The page at `/`, whose titles open the sections.
 _Avoid_: index, landing page
 
 **Section page**:
-The top page of one of the six sections the homepage titles open; posts, tag pages
-and single vignettes are its subpages.
+The top page of one of the six sections the homepage titles open; Blog's posts are
+its subpages.
 _Avoid_: title page, category
+
+**Section view**:
+A page that changes what a section page shows without going deeper, such as a Blog
+tag page or a single vignette; it shares its section's sphere.
+_Avoid_: subpage
 
 **Supplementary page**:
 A page about the site or its owner, outside the sections: About, CV, Contact,
@@ -58,17 +63,20 @@ homepage's sphere; all look alike, and the section's content tells them apart.
 _Avoid_: section globe, orb, planet
 
 **Sphere flight**:
-The page transition that flies out of the homepage's sphere into a section sphere
-when a homepage title opens its section, and back into the homepage's sphere
-whenever a navigation returns home. A sideways flight is the form it takes to the
-About, Contact, Privacy and Developers pages, and from them home.
+The page transition that flies between the spheres of two pages, whichever link
+was used: forward or back between spheres, a section pan or a sideways flight.
 _Avoid_: zoom, warp, page turn
 
 **Sideways flight**:
-The sphere flight to the About, Contact, Privacy and Developers pages, and from
-them home: the camera pulls back to show the whole sphere, pans to the one beside
-it and pushes in.
+The sphere flight to a supplementary page, between two, or from one to any page:
+the camera pulls back to show the whole sphere, pans to the one beside it and
+pushes in.
 _Avoid_: slide, pan transition
+
+**Section pan**:
+The sphere flight between two sections: pull back, pan across the ring from one
+section sphere to the other, push in.
+_Avoid_: slide, swipe
 
 **Page scrollbar**:
 The overlay rail and steel plate thumb drawn at the right edge on desktop in

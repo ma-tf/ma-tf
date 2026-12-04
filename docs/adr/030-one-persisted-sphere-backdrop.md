@@ -31,8 +31,8 @@ backdrop's
 `[data-grid]` layer is named `site-sphere` and drawn live, without animation,
 below the card, and the sphere driver draws two spheres in it: the current
 page's and the destination's. At rest it draws only the current page's. The
-cards are not filled, so the spheres show between the content. A sideways flight
-also clears the depth fog the sphere driver paints on its canvases, so the
+cards are not filled, so the spheres show between the content. A sideways flight or
+section pan also clears the depth fog the sphere driver paints on its canvases, so the
 pulled-back spheres show
 ([motion-sideways](../motion-sideways.md)). The
 sphere is named only for the flight: in the ordinary crossfade `<main>` has no

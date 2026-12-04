@@ -34,7 +34,7 @@ deferred module that runs before React hydration. The control has three states:
 A pre-paint inline script in `Layout.astro` records visited pathnames in
 `sessionStorage` under `visited-pages`, setting `data-motion="revisit"` on
 `<html>` before the body is parsed when the pathname is already recorded. A
-[sideways flight](../motion-sideways.md) also sets it, even on a first visit, so
+[sideways flight or section pan](../motion-sideways.md) sets it too, even on a first visit, so
 the entrance is finished before the flight. The store is scoped to the tab
 session, so a new tab replays the entrance once.
 
