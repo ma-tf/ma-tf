@@ -1,7 +1,9 @@
 import {
   REST_CAMERA,
   SPHERE_START_ANGLE,
+  offsetStrand,
   orientPoint,
+  sketchSphere,
   projectPoint,
   swayCamera,
   traceSphere,
@@ -36,6 +38,19 @@ function traceCircles(theta: number, camera?: Vec3) {
 const trace = (theta: number, camera?: Vec3) => traceCircles(theta, camera).flat();
 
 const moves = (steps: readonly Step[]) => steps.filter(([kind]) => kind === "moveTo");
+
+const strandSteps = (run: readonly number[], offset: number) => {
+  const steps: Step[] = [];
+  offsetStrand(
+    {
+      moveTo: (x, y) => void steps.push(["moveTo", x, y]),
+      lineTo: (x, y) => void steps.push(["lineTo", x, y]),
+    },
+    run,
+    offset,
+  );
+  return steps;
+};
 
 describe("sphere geometry", () => {
   it("asks for one pen per circle, whatever the angle or camera", () => {
@@ -143,5 +158,50 @@ describe("sphere geometry", () => {
       expect(z).toBeCloseTo(ez, 10);
     }
     expect(trace(1.1)).not.toEqual(trace(0));
+  });
+});
+
+describe("sketchSphere", () => {
+  it("records the trace as one list of runs per circle", () => {
+    for (const camera of [OUTSIDE, REST_CAMERA]) {
+      const traced = traceCircles(SPHERE_START_ANGLE, camera);
+      const sketched = sketchSphere(SPHERE_START_ANGLE, camera);
+
+      expect(sketched.map((runs) => runs.length)).toEqual(
+        traced.map((circle) => moves(circle).length),
+      );
+      expect(sketched.map((runs) => runs.flat())).toEqual(
+        traced.map((circle) => circle.flatMap(([, x, y]) => [x, y])),
+      );
+    }
+  });
+});
+
+describe("offsetStrand", () => {
+  it("retraces the run when the offset is zero", () => {
+    expect(strandSteps([0, 0, 10, 0, 20, 5], 0)).toEqual([
+      ["moveTo", 0, 0],
+      ["lineTo", 10, 0],
+      ["lineTo", 20, 5],
+    ]);
+  });
+
+  it("shifts a horizontal run along its normal", () => {
+    expect(strandSteps([0, 0, 10, 0, 20, 0], 2)).toEqual([
+      ["moveTo", 0, 2],
+      ["lineTo", 10, 2],
+      ["lineTo", 20, 2],
+    ]);
+  });
+
+  it("shifts a vertical run to the other side for a negative offset", () => {
+    expect(strandSteps([0, 0, 0, 10], -1)).toEqual([
+      ["moveTo", 1, 0],
+      ["lineTo", 1, 10],
+    ]);
+  });
+
+  it("leaves a single point where it is", () => {
+    expect(strandSteps([5, 5], 3)).toEqual([["moveTo", 5, 5]]);
   });
 });

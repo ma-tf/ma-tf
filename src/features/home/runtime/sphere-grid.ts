@@ -4,9 +4,9 @@ import {
   REST_CAMERA,
   SPHERE_START_ANGLE,
   VIEWBOX_SIZE,
+  offsetStrand,
+  sketchSphere,
   swayCamera,
-  traceSphere,
-  type Pen,
   type Vec3,
 } from "@features/home/runtime/sphere-geometry";
 
@@ -16,8 +16,7 @@ type Surface = {
   colour: string;
 };
 type Scene = { theta: number; sway: Vec3; frame?: FlightFrame | undefined };
-type Run = number[];
-type Sketch = { circles: Run[][]; opacity: number };
+type Sketch = { circles: number[][][]; opacity: number };
 type Wireframe = { circles: Path2D[]; opacity: number };
 
 const SELECTOR = "canvas[data-sphere-grid]";
@@ -35,113 +34,13 @@ let elapsed = 0;
 
 const colourOf = (canvas: HTMLCanvasElement) => getComputedStyle(canvas).color;
 
-function findSurfaces(): Surface[] {
-  return Array.from(document.querySelectorAll<HTMLCanvasElement>(SELECTOR)).flatMap((canvas) => {
+export function startSphereGrid() {
+  const surfaces: Surface[] = Array.from(
+    document.querySelectorAll<HTMLCanvasElement>(SELECTOR),
+  ).flatMap((canvas) => {
     const context = canvas.getContext("2d");
     return context ? [{ canvas, context, colour: colourOf(canvas) }] : [];
   });
-}
-
-const shift = ([x, y, z]: Vec3, [dx, dy, dz]: Vec3): Vec3 => [x + dx, y + dy, z + dz];
-
-function sketches({ theta, sway, frame }: Scene): Sketch[] {
-  const views = frame ? [frame.leaving, frame.arriving] : [{ camera: AT_CENTRE, opacity: 1 }];
-  return views
-    .filter(({ opacity }) => opacity > 0)
-    .map(({ camera, opacity }) => {
-      const circles: Run[][] = [];
-      let runs: Run[] = [];
-      let run: Run = [];
-      const pen: Pen = {
-        moveTo(x, y) {
-          run = [x, y];
-          runs.push(run);
-        },
-        lineTo(x, y) {
-          run.push(x, y);
-        },
-      };
-      const penFor = () => {
-        runs = [];
-        circles.push(runs);
-        return pen;
-      };
-      traceSphere(penFor, theta, shift(sway, camera));
-      return { circles, opacity };
-    });
-}
-
-function strand(path: Path2D, run: Run, offset: number) {
-  const last = run.length / 2 - 1;
-  const at = (point: number, axis: number) =>
-    run[Math.min(Math.max(point, 0), last) * 2 + axis] ?? 0;
-  for (let point = 0; point <= last; point++) {
-    const dx = at(point + 1, 0) - at(point - 1, 0);
-    const dy = at(point + 1, 1) - at(point - 1, 1);
-    const length = Math.hypot(dx, dy) || 1;
-    const x = at(point, 0) - (dy / length) * offset;
-    const y = at(point, 1) + (dx / length) * offset;
-    if (point === 0) path.moveTo(x, y);
-    else path.lineTo(x, y);
-  }
-}
-
-function toWireframe({ circles, opacity }: Sketch, strands: number): Wireframe {
-  const spacing = STROKE_WIDTH / strands;
-  return {
-    opacity,
-    circles: circles.map((runs) => {
-      const path = new Path2D();
-      for (let index = 0; index < strands; index++) {
-        const offset = (index - (strands - 1) / 2) * spacing;
-        for (const run of runs) strand(path, run, offset);
-      }
-      return path;
-    }),
-  };
-}
-
-const scaleOf = ({ width, height }: HTMLCanvasElement) => Math.max(width, height) / VIEWBOX_SIZE;
-
-const strandsFor = (canvas: HTMLCanvasElement) =>
-  Math.max(1, Math.ceil(STROKE_WIDTH * scaleOf(canvas)));
-
-function veil(context: CanvasRenderingContext2D, width: number, height: number, fog: number) {
-  const reach = Math.SQRT2 / 2;
-  context.setTransform(width * reach, 0, 0, height * reach, width / 2, height / 2);
-  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-  gradient.addColorStop(FOG_INNER, `rgba(0, 0, 0, ${fog})`);
-  gradient.addColorStop(FOG_OUTER, "rgba(0, 0, 0, 1)");
-  context.globalAlpha = 1;
-  context.globalCompositeOperation = "destination-in";
-  context.fillStyle = gradient;
-  context.fillRect(-1, -1, 2, 2);
-  context.globalCompositeOperation = "source-over";
-}
-
-function paint(
-  { canvas, context, colour }: Surface,
-  spheres: readonly Wireframe[],
-  strands: number,
-  fog: number,
-) {
-  const { width, height } = canvas;
-  const scale = scaleOf(canvas);
-  const side = VIEWBOX_SIZE * scale;
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.clearRect(0, 0, width, height);
-  context.setTransform(scale, 0, 0, scale, (width - side) / 2, (height - side) / 2);
-  context.lineWidth = STROKE_WIDTH / strands;
-  context.strokeStyle = colour;
-  for (const { circles, opacity } of spheres) {
-    context.globalAlpha = opacity;
-    for (const circle of circles) context.stroke(circle);
-  }
-  if (fog < 1) veil(context, width, height, fog);
-}
-
-export function startSphereGrid() {
-  const surfaces = findSurfaces();
   if (surfaces.length === 0) return;
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
 
@@ -153,15 +52,62 @@ export function startSphereGrid() {
 
   const render = (scene: Scene) => {
     drawn = scene;
-    const spheres = sketches(scene);
-    const fog = scene.frame?.fog ?? DEPTH_FOG;
-    const traced = new Map<number, Wireframe[]>();
-    for (const surface of surfaces) {
-      const strands = strandsFor(surface.canvas);
+    const { theta, sway, frame } = scene;
+    const fog = frame?.fog ?? DEPTH_FOG;
+    const views = frame ? [frame.leaving, frame.arriving] : [{ camera: AT_CENTRE, opacity: 1 }];
+
+    const sketches: Sketch[] = views
+      .filter(({ opacity }) => opacity > 0)
+      .map(({ camera, opacity }) => {
+        const eye: Vec3 = [sway[0] + camera[0], sway[1] + camera[1], sway[2] + camera[2]];
+        return { circles: sketchSphere(theta, eye), opacity };
+      });
+
+    const wireframesByStrands = new Map<number, Wireframe[]>();
+    for (const { canvas, context, colour } of surfaces) {
+      const { width, height } = canvas;
+      const scale = Math.max(width, height) / VIEWBOX_SIZE;
+      const strands = Math.max(1, Math.ceil(STROKE_WIDTH * scale));
+      const spacing = STROKE_WIDTH / strands;
+
       const wireframes =
-        traced.get(strands) ?? spheres.map((sphere) => toWireframe(sphere, strands));
-      traced.set(strands, wireframes);
-      paint(surface, wireframes, strands, fog);
+        wireframesByStrands.get(strands) ??
+        sketches.map(({ circles, opacity }) => ({
+          opacity,
+          circles: circles.map((runs) => {
+            const path = new Path2D();
+            for (let index = 0; index < strands; index++) {
+              const offset = (index - (strands - 1) / 2) * spacing;
+              for (const run of runs) offsetStrand(path, run, offset);
+            }
+            return path;
+          }),
+        }));
+      wireframesByStrands.set(strands, wireframes);
+
+      const side = VIEWBOX_SIZE * scale;
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, width, height);
+      context.setTransform(scale, 0, 0, scale, (width - side) / 2, (height - side) / 2);
+      context.lineWidth = spacing;
+      context.strokeStyle = colour;
+      for (const { circles, opacity } of wireframes) {
+        context.globalAlpha = opacity;
+        for (const circle of circles) context.stroke(circle);
+      }
+
+      if (fog < 1) {
+        const reach = Math.SQRT2 / 2;
+        context.setTransform(width * reach, 0, 0, height * reach, width / 2, height / 2);
+        const fogGradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+        fogGradient.addColorStop(FOG_INNER, `rgba(0, 0, 0, ${fog})`);
+        fogGradient.addColorStop(FOG_OUTER, "rgba(0, 0, 0, 1)");
+        context.globalAlpha = 1;
+        context.globalCompositeOperation = "destination-in";
+        context.fillStyle = fogGradient;
+        context.fillRect(-1, -1, 2, 2);
+        context.globalCompositeOperation = "source-over";
+      }
     }
   };
 

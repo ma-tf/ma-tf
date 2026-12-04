@@ -293,11 +293,8 @@ const TICKS: Readonly<Record<TickPhase, TickTransition>> = {
     };
   },
   grow: (state, size) => {
-    const slot = state.slots.find(
-      (candidate) =>
-        !state.visible.some((fragment) => fragment.slot === candidate) &&
-        !state.retiring.includes(candidate),
-    );
+    const busy = new Set([...state.visible.map((fragment) => fragment.slot), ...state.retiring]);
+    const slot = state.slots.find((candidate) => !busy.has(candidate));
     if (slot === undefined) return TICKS.churn(state, size);
 
     const pendingBox = state.pending[0];

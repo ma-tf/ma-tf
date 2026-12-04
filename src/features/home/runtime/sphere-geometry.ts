@@ -1,5 +1,5 @@
 export type Vec3 = readonly [number, number, number];
-export type Pen = Pick<CanvasRenderingContext2D, "moveTo" | "lineTo">;
+type Pen = Pick<CanvasRenderingContext2D, "moveTo" | "lineTo">;
 
 export const VIEWBOX_SIZE = 1000;
 const VIEW = VIEWBOX_SIZE / 2;
@@ -122,5 +122,42 @@ export function traceSphere(penFor: () => Pen, theta: number, camera: Vec3 = RES
       else pen.moveTo(projected[0], projected[1]);
       drawing = true;
     }
+  }
+}
+
+export function sketchSphere(theta: number, camera: Vec3): number[][][] {
+  const circles: number[][][] = [];
+  let runs: number[][] = [];
+  let run: number[] = [];
+  const pen: Pen = {
+    moveTo(x, y) {
+      run = [x, y];
+      runs.push(run);
+    },
+    lineTo(x, y) {
+      run.push(x, y);
+    },
+  };
+  const penFor = () => {
+    runs = [];
+    circles.push(runs);
+    return pen;
+  };
+  traceSphere(penFor, theta, camera);
+  return circles;
+}
+
+export function offsetStrand(pen: Pen, run: readonly number[], offset: number) {
+  const last = run.length / 2 - 1;
+  const at = (point: number, axis: number) =>
+    run[Math.min(Math.max(point, 0), last) * 2 + axis] ?? 0;
+  for (let point = 0; point <= last; point++) {
+    const dx = at(point + 1, 0) - at(point - 1, 0);
+    const dy = at(point + 1, 1) - at(point - 1, 1);
+    const length = Math.hypot(dx, dy) || 1;
+    const x = at(point, 0) - (dy / length) * offset;
+    const y = at(point, 1) + (dx / length) * offset;
+    if (point === 0) pen.moveTo(x, y);
+    else pen.lineTo(x, y);
   }
 }

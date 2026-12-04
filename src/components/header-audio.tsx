@@ -20,67 +20,38 @@ const PAUSED_KEY = "audio-paused";
 const VOLUME_KEY = "audio-volume";
 const VOLUME_HIDDEN_KEY = "audio-volume-hidden";
 
-function readPaused(): boolean {
+function readStored(key: string): string | null {
   try {
-    return window.localStorage.getItem(PAUSED_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function writePaused(paused: boolean): void {
-  try {
-    if (paused) window.localStorage.setItem(PAUSED_KEY, "true");
-    else window.localStorage.removeItem(PAUSED_KEY);
-  } catch {
-    return;
-  }
-}
-
-function readVolume(): number | null {
-  try {
-    const raw = window.localStorage.getItem(VOLUME_KEY);
-    if (raw === null) return null;
-    const stored = Number(raw);
-    if (!Number.isFinite(stored)) return null;
-    return Math.min(1, Math.max(0, stored));
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeVolume(volume: number): void {
+function writeStored(key: string, value: string | null): void {
   try {
-    window.localStorage.setItem(VOLUME_KEY, String(volume));
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
   } catch {
     return;
   }
 }
 
-function readVolumeHidden(): boolean {
-  try {
-    return window.localStorage.getItem(VOLUME_HIDDEN_KEY) === "true";
-  } catch {
-    return false;
-  }
+function readPaused(): boolean {
+  return readStored(PAUSED_KEY) === "true";
 }
 
-function writeVolumeHidden(hidden: boolean): void {
-  try {
-    if (hidden) window.localStorage.setItem(VOLUME_HIDDEN_KEY, "true");
-    else window.localStorage.removeItem(VOLUME_HIDDEN_KEY);
-  } catch {
-    return;
-  }
+function writePaused(paused: boolean): void {
+  writeStored(PAUSED_KEY, paused ? "true" : null);
 }
 
 function useVolumeHidden() {
   const [hidden, setHidden] = useState(false);
 
-  useEffect(() => setHidden(readVolumeHidden()), []);
+  useEffect(() => setHidden(readStored(VOLUME_HIDDEN_KEY) === "true"), []);
 
   const toggleHidden = () => {
-    writeVolumeHidden(!hidden);
+    writeStored(VOLUME_HIDDEN_KEY, hidden ? null : "true");
     setHidden(!hidden);
   };
 
@@ -106,29 +77,10 @@ export function applyLoopFade(
   }
 }
 
-function createContext(): AudioContext | null {
-  if (typeof window.AudioContext !== "function") return null;
-  try {
-    return new window.AudioContext({ sampleRate: SAMPLE_RATE });
-  } catch {
-    try {
-      return new window.AudioContext();
-    } catch {
-      return null;
-    }
-  }
-}
-
 async function loadBuffer(context: AudioContext, src: string): Promise<AudioBuffer> {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`${src} ${response.status}`);
   return context.decodeAudioData(await response.arrayBuffer());
-}
-
-async function loadLoop(context: AudioContext): Promise<AudioBuffer> {
-  const buffer = await loadBuffer(context, AUDIO_SRC);
-  applyLoopFade(buffer);
-  return buffer;
 }
 
 type Loop = {
@@ -145,15 +97,6 @@ type Loop = {
   schedulerTimer: number | undefined;
 };
 
-function playShot(loop: Loop, buffer: AudioBuffer, at: number): void {
-  const source = loop.context.createBufferSource();
-  source.buffer = buffer;
-  source.connect(loop.gain);
-  source.onended = () => loop.shotSources.delete(source);
-  loop.shotSources.add(source);
-  source.start(at);
-}
-
 function scheduleShots(loop: Loop): void {
   const shots = loop.shots;
   if (!shots || shots.length === 0 || !loop.wanted || loop.context.state !== "running") return;
@@ -164,12 +107,20 @@ function scheduleShots(loop: Loop): void {
   }
   while (loop.nextShotAt <= now + SCHEDULE_AHEAD_S) {
     const buffer = shots[loop.shotIndex % shots.length];
-    if (buffer) playShot(loop, buffer, loop.nextShotAt);
+    if (buffer) {
+      const source = loop.context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(loop.gain);
+      source.onended = () => loop.shotSources.delete(source);
+      loop.shotSources.add(source);
+      source.start(loop.nextShotAt);
+    }
     loop.nextShotAt += ONE_SHOT_INTERVAL_S;
     loop.shotIndex += 1;
   }
 }
 
+// oxlint-disable-next-line functions/no-single-use-helper -- keeps the scheduler timer visible to its cleanup
 function startShots(loop: Loop): void {
   loop.nextShotAt = loop.context.currentTime + ONE_SHOT_INTERVAL_S;
   loop.shotIndex = 0;
@@ -195,27 +146,6 @@ function rampGain(loop: Loop, target: number): void {
   loop.gain.gain.linearRampToValueAtTime(target, at + RAMP_S);
 }
 
-function releaseLoop(loop: Loop): void {
-  window.clearTimeout(loop.suspendTimer);
-  window.clearInterval(loop.schedulerTimer);
-  loop.context.onstatechange = null;
-  loop.wanted = false;
-  try {
-    loop.source?.stop();
-  } catch {
-    loop.source = null;
-  }
-  for (const shot of loop.shotSources) {
-    try {
-      shot.stop();
-    } catch {
-      continue;
-    }
-  }
-  loop.shotSources.clear();
-  void loop.context.close().catch(() => {});
-}
-
 function useLoopingAudio() {
   const loopRef = useRef<Loop | null>(null);
   const volumeRef = useRef(DEFAULT_VOLUME);
@@ -231,12 +161,26 @@ function useLoopingAudio() {
 
   const ensureLoop = useCallback((): Loop | null => {
     if (loopRef.current) return loopRef.current;
-    const context = createContext();
+    let context: AudioContext | null = null;
+    if (typeof window.AudioContext === "function") {
+      try {
+        context = new window.AudioContext({ sampleRate: SAMPLE_RATE });
+      } catch {
+        try {
+          context = new window.AudioContext();
+        } catch {
+          context = null;
+        }
+      }
+    }
     if (!context) return null;
     const gain = context.createGain();
     gain.gain.value = 0;
     gain.connect(context.destination);
-    const buffer = loadLoop(context);
+    const buffer = loadBuffer(context, AUDIO_SRC).then((loaded) => {
+      applyLoopFade(loaded);
+      return loaded;
+    });
     buffer.catch(() => {});
     const loop: Loop = {
       context,
@@ -301,11 +245,14 @@ function useLoopingAudio() {
 
   const setVolume = useCallback((next: number) => {
     setVolumeState(next);
-    writeVolume(next);
+    writeStored(VOLUME_KEY, String(next));
   }, []);
 
   useEffect(() => {
-    const stored = readVolume();
+    const raw = readStored(VOLUME_KEY);
+    const parsed = Number(raw);
+    const stored =
+      raw !== null && Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : null;
     if (stored !== null) {
       volumeRef.current = stored;
       setVolumeState(stored);
@@ -329,7 +276,24 @@ function useLoopingAudio() {
       const loop = loopRef.current;
       loopRef.current = null;
       if (!loop) return;
-      releaseLoop(loop);
+      window.clearTimeout(loop.suspendTimer);
+      window.clearInterval(loop.schedulerTimer);
+      loop.context.onstatechange = null;
+      loop.wanted = false;
+      try {
+        loop.source?.stop();
+      } catch {
+        loop.source = null;
+      }
+      for (const shot of loop.shotSources) {
+        try {
+          shot.stop();
+        } catch {
+          continue;
+        }
+      }
+      loop.shotSources.clear();
+      void loop.context.close().catch(() => {});
     };
   }, [play]);
 
@@ -373,7 +337,6 @@ function VolumeSlider({
     onChange(Math.min(1, Math.max(0, next)));
   };
 
-  const nudge = (step: number) => onChange(Math.min(1, Math.max(0, volume + step)));
   const percent = Math.round(volume * 100);
 
   return (
@@ -420,7 +383,7 @@ function VolumeSlider({
         const step = steps[event.key];
         if (step === undefined) return;
         event.preventDefault();
-        nudge(step);
+        onChange(Math.min(1, Math.max(0, volume + step)));
       }}
       className={cn("relative flex h-4 w-16 cursor-pointer touch-none items-center", className)}
       style={{ "--volume": `${volume * 100}%` } as CSSProperties}

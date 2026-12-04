@@ -61,7 +61,7 @@ element with space-separated tokens, matching only the triggers that animate it:
 
 `data-sfx-enter` and `data-sfx-leave` pick the sound for the entering and leaving
 triggers: `up` (`misc/menu3up.ogg`), `down` (`misc/menu3down.ogg`) or `hover` (`misc/hover.ogg`), else
-`menu2.ogg`. The home titles use `up` and `down`; the header, footer and nav button hovers use `hover`. `data-sfx-max` caps a host's sounds in ms, fading out over
+`menu2.ogg`. The home titles use `up` and `down`; header, footer, nav button and orbit tag hovers use `hover`. `data-sfx-max` caps a host's sounds in ms, fading out over
 the last 40ms; the home titles cap at 500. The 80ms merge applies per sound. A host with `data-sfx-settle` waits for the
 `--open-delay` custom property before its enter sound, and skips it if the
 pointer has left by then; `html[data-switching]` sets that property to 150ms while a home title is open and

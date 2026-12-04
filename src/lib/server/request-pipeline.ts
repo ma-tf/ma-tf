@@ -1,4 +1,4 @@
-import type { MiddlewareHandler, MiddlewareNext } from "astro";
+import type { MiddlewareHandler } from "astro";
 
 import { apiRateLimitForRequest, isApiPath } from "@lib/server/api-paths";
 import { cspHeaderName, policyForPages } from "@lib/server/content-security-policy";
@@ -40,34 +40,30 @@ export function applySecurityHeaders(response: Response): Response {
   });
 }
 
-async function handleApiRequest(
-  pathname: string,
-  request: Request,
-  next: MiddlewareNext,
-): Promise<Response> {
-  const limit = await apiRateLimitForRequest(pathname, request);
-  if (!limit) return next();
-
-  const { limited, headers } = await enforceRateLimit(request, limit);
-  if (limited) return limited;
-
-  const response = await next();
-  headers.forEach((value, name) => response.headers.set(name, value));
-
-  return response;
-}
-
 const securityMiddleware: MiddlewareHandler = async (context, next) => {
   const response = applySecurityHeaders(await next());
 
   return context.isPrerendered ? response : applyContentSecurityPolicy(response);
 };
 
+const apiMiddleware: MiddlewareHandler = async (context, next) => {
+  const limit = await apiRateLimitForRequest(context.url.pathname, context.request);
+  if (!limit) return next();
+
+  const { limited, headers } = await enforceRateLimit(context.request, limit);
+  if (limited) return limited;
+
+  const response = await next();
+  headers.forEach((value, name) => response.headers.set(name, value));
+
+  return response;
+};
+
 export function requestPipeline(pageMiddleware: MiddlewareHandler): MiddlewareHandler {
-  const routeMiddleware: MiddlewareHandler = (context, next) =>
-    isApiPath(context.url.pathname)
-      ? handleApiRequest(context.url.pathname, context.request, next)
-      : pageMiddleware(context, next);
+  const routeMiddleware: MiddlewareHandler = (context, next) => {
+    const middleware = isApiPath(context.url.pathname) ? apiMiddleware : pageMiddleware;
+    return middleware(context, next);
+  };
 
   return sequence(wideEventMiddleware, securityMiddleware, routeMiddleware);
 }
