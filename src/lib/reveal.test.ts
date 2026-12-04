@@ -149,57 +149,72 @@ describe("startReveal without IntersectionObserver", () => {
 });
 
 describe("startReveal with IntersectionObserver", () => {
-  function setup() {
+  type Entry = { isIntersecting: boolean; target: Target };
+  type Target = Fake & { dataset?: { fold: string } };
+
+  function setup(extra: Target[] = []) {
     const first = fakeElement();
     const second = fakeElement();
-    let callback: ((entries: Array<{ isIntersecting: boolean; target: Fake }>) => void) | undefined;
-    let options: IntersectionObserverInit | undefined;
-    const observed: Array<Fake> = [];
-    const unobserved: Array<Fake> = [];
+    const observers: FakeObserver[] = [];
     class FakeObserver {
-      constructor(
-        next: (entries: Array<{ isIntersecting: boolean; target: Fake }>) => void,
-        init?: IntersectionObserverInit,
-      ) {
-        callback = next;
-        options = init;
+      observed: Target[] = [];
+      unobserved: Target[] = [];
+      next: (entries: Entry[]) => void;
+      init: IntersectionObserverInit | undefined;
+      constructor(next: (entries: Entry[]) => void, init?: IntersectionObserverInit) {
+        this.next = next;
+        this.init = init;
+        observers.push(this);
       }
-      observe(target: Fake) {
-        observed.push(target);
+      observe(target: Target) {
+        this.observed.push(target);
       }
-      unobserve(target: Fake) {
-        unobserved.push(target);
+      unobserve(target: Target) {
+        this.unobserved.push(target);
       }
     }
-    vi.stubGlobal("document", { querySelectorAll: () => [first, second], documentElement: root() });
+    vi.stubGlobal("document", {
+      querySelectorAll: () => [first, second, ...extra],
+      documentElement: root(),
+    });
     vi.stubGlobal("window", { IntersectionObserver: FakeObserver });
     vi.stubGlobal("IntersectionObserver", FakeObserver);
+    const watching = (target: Target) => observers.find((o) => o.observed.includes(target));
     return {
       first,
       second,
-      observed,
-      unobserved,
-      fire: (entries: Array<{ isIntersecting: boolean; target: Fake }>) => callback?.(entries),
-      options: () => options,
+      watching,
+      fire: (entries: Entry[]) => {
+        for (const entry of entries) watching(entry.target)?.next([entry]);
+      },
     };
   }
 
-  it("observes with the reveal margin and threshold", async () => {
+  it("observes the reveal utilities with the reveal margin and threshold", async () => {
     const harness = setup();
 
     startReveal();
     await settle();
 
-    expect(harness.options()).toEqual({ rootMargin: "0px 0px 10% 0px", threshold: 0.4 });
-    expect(harness.observed).toEqual([harness.first, harness.second]);
+    expect(harness.watching(harness.first)?.init).toEqual({
+      rootMargin: "0px 0px 10% 0px",
+      threshold: 0.4,
+    });
+    expect(harness.watching(harness.second)).toBe(harness.watching(harness.first));
   });
 
-  it("reveals a below-fold candidate through its fold state", async () => {
-    const harness = setup();
+  it("reveals a below-fold candidate as soon as any of it shows", async () => {
     const candidate = { ...fakeElement(), dataset: { fold: "below" } };
+    const harness = setup([candidate]);
 
     startReveal();
     await settle();
+
+    expect(harness.watching(candidate)?.init).toEqual({
+      rootMargin: "0px 0px 10% 0px",
+      threshold: 0,
+    });
+
     harness.fire([{ isIntersecting: true, target: candidate }]);
 
     expect(candidate.dataset.fold).toBe("revealed");
@@ -218,6 +233,6 @@ describe("startReveal with IntersectionObserver", () => {
     harness.fire([{ isIntersecting: true, target: harness.first }]);
 
     expect(harness.first.classList.contains("is-revealed")).toBe(true);
-    expect(harness.unobserved).toEqual([harness.first]);
+    expect(harness.watching(harness.first)?.unobserved).toEqual([harness.first]);
   });
 });

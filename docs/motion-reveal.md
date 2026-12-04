@@ -3,8 +3,10 @@
 `animate-reveal-<ms>` is not scroll-driven. `startReveal()` in
 `src/lib/reveal.ts` observes every `[class*="animate-reveal"]` element and every
 below-fold candidate with `IntersectionObserver`, using a root expanded 10% past
-the viewport bottom and a `0.4` threshold, so an element reveals once 40% of it
-is in view. It adds `is-revealed` to a utility element, or sets a candidate's
+the viewport bottom. A utility element reveals once 40% of it is in view; a
+below-fold candidate reveals at a `0` threshold, as soon as any of it shows, so
+one that layout settling or parallax nudges into view after measurement never
+sits blank on screen. It adds `is-revealed` to a utility element, or sets a candidate's
 `data-fold` to `revealed`, and a transition fades it in. The utility's hidden
 state is scoped to `@media (scripting: enabled)`, so without scripting, or under
 reduced motion, elements stay visible with no flash. `data-motion="skipped"`
@@ -50,5 +52,12 @@ island if it carries `suppressHydrationWarning`.
   `src/components/prose.tsx`, shared by posts and the FAQ answers, carry no
   motion.
 - Photography grid: the static wrapper round each `PhotographyColumnItem`
-  island is the candidate, with `md:animate-fade-in`, so mobile keeps no motion
-  to match the desktop-only grid parallax.
+  island is the candidate at every width, with `animate-fade-in`. From `md` it
+  starts at 900ms, staggered 100ms by `row * 4 + column - 1`. Below `md` the
+  columns stack after the cameras, so it starts at 1500ms, staggered 50ms by
+  row within its column.
+- Music: each embed, paragraph and the Walkman is a candidate at every width.
+  The Mixcloud and Bandcamp islands each take a static wrapper as their
+  candidate; a Bandcamp embed shows a skeleton until its slow iframe loads. Each column
+  carries a stagger from `MUSIC_COLUMN_STAGGERS`, so the columns load left to
+  right.

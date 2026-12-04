@@ -16,6 +16,33 @@ const MUSIC_NAVIGATION_LINKS = [
   { href: "/vignettes", label: "Vignettes" },
 ] as const;
 
+const MUSIC_NAVIGATION_DELAYS = [
+  "animation-delay-250",
+  "animation-delay-300",
+  "animation-delay-350",
+  "animation-delay-400",
+] as const;
+
+const MUSIC_COLUMN_STAGGERS = [
+  "animation-stagger-0",
+  "animation-stagger-150",
+  "animation-stagger-300",
+] as const;
+
+export function MusicBackdrop({ className, style, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "absolute inset-y-0 -right-(--page-scrollbar-gutter) box-content w-0 animate-fade-in bg-taupe-400/70 pr-(--page-scrollbar-gutter) lg:w-(--music-backdrop-width) dark:bg-taupe-800/70",
+        className,
+      )}
+      style={{ "--music-backdrop-width": "max(25%, calc(50% - 480px))", ...style } as CSSProperties}
+      {...props}
+    />
+  );
+}
+
 export function Music({ children, className, ...props }: ComponentProps<"div">) {
   return (
     <div
@@ -46,7 +73,7 @@ export function MusicTitle({ children, className, ...props }: ComponentProps<"h2
   return (
     <h2
       className={cn(
-        "animate-fade-up text-right text-7xl min-[360px]:text-8xl sm:text-9xl md:text-10xl lg:text-11xl",
+        "animate-fade-up text-right text-7xl animation-delay-100 min-[360px]:text-8xl sm:text-9xl md:text-10xl lg:text-11xl",
         className,
       )}
       {...props}
@@ -68,15 +95,39 @@ export function MusicHeader({ children, className, ...props }: ComponentProps<"d
 export function MusicNavigation() {
   return (
     <nav
-      className="flex w-fit animate-fade-up flex-col items-stretch gap-1 self-end animation-delay-50 md:w-full md:flex-row md:flex-wrap md:justify-end"
+      className="flex w-fit flex-col items-stretch gap-1 self-end md:w-full md:flex-row md:flex-wrap md:justify-end"
       aria-label="Section navigation"
     >
-      {MUSIC_NAVIGATION_LINKS.map(({ href, label }) => (
-        <NavButton key={href} href={href}>
+      {MUSIC_NAVIGATION_LINKS.map(({ href, label }, index) => (
+        <NavButton
+          key={href}
+          href={href}
+          className={cn("animate-fade-in", MUSIC_NAVIGATION_DELAYS[index])}
+        >
           {label}
         </NavButton>
       ))}
     </nav>
+  );
+}
+
+export function MusicColumn({
+  children,
+  className,
+  index,
+  ...props
+}: ComponentProps<"div"> & { index: number }) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-4",
+        MUSIC_COLUMN_STAGGERS[Math.min(index, MUSIC_COLUMN_STAGGERS.length - 1)],
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -90,7 +141,7 @@ export function MusicEmphasis({ children, className, ...props }: ComponentProps<
 
 export function MusicDescription({ children, className, ...props }: ComponentProps<"p">) {
   return (
-    <p className={cn("indent-8 text-xl md:text-xl lg:text-2xl", className)} {...props}>
+    <p data-fold="" className={cn("indent-8 text-xl md:text-xl lg:text-2xl", className)} {...props}>
       {children}
     </p>
   );
@@ -102,7 +153,8 @@ export function MusicWalkman({ className, ...props }: ComponentProps<"button">) 
       <ShakeButton
         sound={TAPE_SOUND}
         aria-label="Shake the Sony WM-D6C"
-        className={cn("block w-full", className)}
+        data-fold=""
+        className={cn("block w-full animate-fade-up-16/300 animation-delay-1400", className)}
         {...props}
       >
         <div

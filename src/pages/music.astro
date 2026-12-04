@@ -3,6 +3,8 @@ import Layout from "@layouts/Layout.astro";
 import { BandcampEmbed, MixcloudEmbed } from "@features/music/embedded-media";
 import {
 	Music,
+	MusicBackdrop,
+	MusicColumn,
 	MusicContent,
 	MusicHeader,
 	MusicTitle,
@@ -18,10 +20,7 @@ const asagayaImg = `${CDN_BASE}/music/asagaya%20poster_thumb.webp`;
 
 <Layout accent="taupe">
 	<div class="relative min-h-dvh">
-		<div
-			aria-hidden="true"
-			class="absolute inset-y-0 -right-(--page-scrollbar-gutter) box-content w-0 bg-taupe-400/70 pr-(--page-scrollbar-gutter) lg:w-[max(25%,calc(50%-480px))] dark:bg-taupe-800/70"
-		/>
+		<MusicBackdrop />
 		<div class="relative mx-auto flex w-full max-w-[1920px]">
 			<Music>
 				<MusicHeader>
@@ -29,20 +28,21 @@ const asagayaImg = `${CDN_BASE}/music/asagaya%20poster_thumb.webp`;
 					<MusicNavigation />
 				</MusicHeader>
 				<MusicContent>
-					<div class="flex flex-col gap-4 md:mt-80">
-						<MixcloudEmbed
-							client:load
-							feed="%2FTotalMattF%2Fasagaya-drift-20250905%2F"
-							title="Asagaya Drift 20250905"
-							artworkSrc={asagayaImg}
-							className="animate-fade-up animation-delay-100"
-						/>
-						<MusicDescription className="animate-fade-up animation-delay-150">
+					<MusicColumn index={0} className="md:mt-80">
+						<div data-fold="" class="animate-fade-in animation-delay-500">
+							<MixcloudEmbed
+								client:load
+								feed="%2FTotalMattF%2Fasagaya-drift-20250905%2F"
+								title="Asagaya Drift 20250905"
+								artworkSrc={asagayaImg}
+							/>
+						</div>
+						<MusicDescription className="animate-fade-up animation-delay-750">
 							This is a recording of a DJ set that occured in Asagaya around
 							Autumn 2025. I recorded it using a <MusicEmphasis>Sony WM-D6C</MusicEmphasis> onto
 							<MusicEmphasis>RTM C90 Type I</MusicEmphasis> cassettes from the DJ deck RCA master output.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-200">
+						<MusicDescription className="animate-fade-up animation-delay-800">
 							That tape recorder comes with two settings for noise reduction but
 							I left them disabled for the recording to get a vintage sound on
 							the recording. The result is some nice sounding compression as the
@@ -50,74 +50,78 @@ const asagayaImg = `${CDN_BASE}/music/asagaya%20poster_thumb.webp`;
 							recording is quite dark due to the tape cutting out many of the
 							bright sounds.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-250">
+						<MusicDescription className="animate-fade-up animation-delay-850">
 							The first hour of the audio is my own performance, and the first
 							three tracks that play are my own.
 						</MusicDescription>
-					</div>
+					</MusicColumn>
 
-					<div class="flex flex-col gap-4 md:mt-40">
-						<BandcampEmbed
-							albumId="2620077534"
-							href="https://dreamcatalogue.bandcamp.com/album/contracts"
-							title="Contracts by prcsr"
-							className="animate-fade-up animation-delay-300"
-						/>
-						<MusicDescription className="animate-fade-up animation-delay-350">
+					<MusicColumn index={1} className="md:mt-40">
+						<div data-fold="" class="animate-fade-in animation-delay-500">
+							<BandcampEmbed
+								client:load
+								albumId="2620077534"
+								href="https://dreamcatalogue.bandcamp.com/album/contracts"
+								title="Contracts by prcsr"
+							/>
+						</div>
+						<MusicDescription className="animate-fade-up animation-delay-750">
 							The album <MusicEmphasis>Contracts</MusicEmphasis> was the result of a collaboration with the
 							artist <MusicEmphasis>Wei</MusicEmphasis>.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-400">
+						<MusicDescription className="animate-fade-up animation-delay-800">
 							We aimed to establish a sinister, ambient soundscape.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-450">
+						<MusicDescription className="animate-fade-up animation-delay-850">
 							The primary synth I used for this was a <MusicEmphasis>Korg Triton</MusicEmphasis> - specifically
 							its percussion and sound effect patches.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-500">
+						<MusicDescription className="animate-fade-up animation-delay-900">
 							There is a secret track at the end of the track <MusicEmphasis>Contracts</MusicEmphasis>.
 						</MusicDescription>
-					</div>
+					</MusicColumn>
 
-					<div class="flex flex-col gap-4">
-						<BandcampEmbed
-							albumId="3783468820"
-							href="https://mattf.bandcamp.com/album/elevated-spirit"
-							title="Elevated Spirit by Matt Fehrenbach"
-							className="animate-fade-up animation-delay-600"
-						/>
-						<MusicDescription className="animate-fade-up animation-delay-650">
+					<MusicColumn index={2}>
+						<div data-fold="" class="animate-fade-in animation-delay-500">
+							<BandcampEmbed
+								client:load
+								albumId="3783468820"
+								href="https://mattf.bandcamp.com/album/elevated-spirit"
+								title="Elevated Spirit by Matt Fehrenbach"
+							/>
+						</div>
+						<MusicDescription className="animate-fade-up animation-delay-750">
 							This album is a collection of drum and bass music with an ambient
 							style.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-700">
+						<MusicDescription className="animate-fade-up animation-delay-800">
 							I had some a capella samples I wanted to use for a song, as well
 							as the desire to use the Apache instrumental break for the first
 							time. These formed the basis of the track <MusicEmphasis>Black Cell</MusicEmphasis>.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-750">
+						<MusicDescription className="animate-fade-up animation-delay-850">
 							The sound of <MusicEmphasis>Cirrostratus</MusicEmphasis> was aiming to be a rolling drum and bass
 							track. The long phasing pad is the primary element of this track
 							and I built everything else around it. I also wanted to experiment
 							with chopping different breaks in one track.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-800">
+						<MusicDescription className="animate-fade-up animation-delay-900">
 							The basis of the track <MusicEmphasis>Chopper</MusicEmphasis> was as a study of cutting up
 							multiple breaks while maintaining tension and groove. The sparser
 							elements and lack of a pad give the drum breaks greater presence
 							in the song. On top of these, percussion is used to keep the song
 							interesting for the listener.
 						</MusicDescription>
-						<MusicDescription className="animate-fade-up animation-delay-850">
+						<MusicDescription className="animate-fade-up animation-delay-950">
 							The track <MusicEmphasis>Information Overload</MusicEmphasis> was the result of listening to a
 							lot of music on the label 720 Degrees at the time. Their style of
 							drum and bass has a futuristic sound with heavy usage of E-mu
 							Systems ROMpler synths. To achieve this sound I used a software
 							version of the E-mu synths called <MusicEmphasis>Emulator III</MusicEmphasis>.
 						</MusicDescription>
-					</div>
+					</MusicColumn>
 				</MusicContent>
-				<MusicWalkman className="animate-fade-up animation-delay-900" />
+				<MusicWalkman />
 			</Music>
 		</div>
 	</div>

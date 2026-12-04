@@ -1,3 +1,4 @@
+import { Skeleton } from "@components/ui/skeleton";
 import { PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { useState } from "react";
@@ -13,20 +14,22 @@ export function BandcampEmbed({
   title: string;
   className?: string;
 }) {
+  const [loaded, setLoaded] = useState(false);
+
   return (
-    <iframe
-      className={cn(
-        "aspect-square w-full grayscale transition-[filter] duration-150 hover:grayscale-0",
-        className,
-      )}
-      data-sfx="hover"
-      src={`https://bandcamp.com/EmbeddedPlayer/album=${albumId}/size=large/bgcol=ffffff/linkcol=0687f5/minimal=true/transparent=true/`}
-      allow="encrypted-media; fullscreen; autoplay; web-share;"
-      title={title}
-      seamless
-    >
-      <a href={href}>{title}</a>
-    </iframe>
+    <div className={cn("relative aspect-square w-full", className)}>
+      {!loaded && <Skeleton aria-hidden="true" className="absolute inset-0" />}
+      <iframe
+        className="relative aspect-square w-full grayscale transition-[filter] duration-150 hover:grayscale-0"
+        src={`https://bandcamp.com/EmbeddedPlayer/album=${albumId}/size=large/bgcol=ffffff/linkcol=0687f5/minimal=true/transparent=true/`}
+        allow="encrypted-media; fullscreen; autoplay; web-share;"
+        title={title}
+        seamless
+        onLoad={() => setLoaded(true)}
+      >
+        <a href={href}>{title}</a>
+      </iframe>
+    </div>
   );
 }
 
@@ -45,7 +48,6 @@ export function MixcloudEmbed({
 
   return (
     <div
-      data-sfx={loaded ? undefined : "hover"}
       className={cn(
         "group relative aspect-square w-full grayscale transition-[filter] duration-150 hover:grayscale-0",
         className,

@@ -5,6 +5,7 @@ const REVEAL_SELECTOR = `[class*="animate-reveal"], ${BELOW_FOLD_SELECTOR}`;
 const REVEALED_CLASS = "is-revealed";
 const REVEAL_MARGIN = "0px 0px 10% 0px";
 const REVEAL_THRESHOLD = 0.4;
+const BELOW_FOLD_THRESHOLD = 0;
 
 export function startReveal() {
   let stopped = false;
@@ -44,17 +45,27 @@ function observeReveals(elements: HTMLElement[]) {
     return;
   }
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        reveal(entry.target);
-        observer.unobserve(entry.target);
-      }
-    },
-    { rootMargin: REVEAL_MARGIN, threshold: REVEAL_THRESHOLD },
-  );
+  const watch = (threshold: number) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          reveal(entry.target);
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: REVEAL_MARGIN, threshold },
+    );
+    return observer;
+  };
+  const utilities = watch(REVEAL_THRESHOLD);
+  const belowFold = watch(BELOW_FOLD_THRESHOLD);
 
-  for (const element of elements) observer.observe(element);
-  return () => observer.disconnect();
+  for (const element of elements) {
+    (element.dataset?.fold === "below" ? belowFold : utilities).observe(element);
+  }
+  return () => {
+    utilities.disconnect();
+    belowFold.disconnect();
+  };
 }
