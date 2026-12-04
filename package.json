@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/rss": "^4.0.19",
+    "@astrojs/rss": "^4.0.20",
     "@base-ui/react": "^1.9.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@mux/mux-player-react": "^3.14.1",
@@ -36,7 +36,7 @@
     "cn": "^0.5.2",
     "motion": "^14.14.0",
     "nanostores": "^1.5.5",
-    "openai": "^7.65.0",
+    "openai": "^7.68.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -61,13 +61,13 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/turndown": "^5.0.6",
-    "astro": "^7.4.13",
-    "fallow": "^3.51.0",
+    "astro": "^7.4.14",
+    "fallow": "^3.52.0",
     "happy-dom": "^21.0.4",
     "is-agentic": "^1.0.1",
     "mdast-util-to-string": "^4.0.0",
-    "netlify": "^27.20.1",
-    "playwright": "^1.65.1",
+    "netlify": "^27.22.0",
+    "playwright": "^1.65.2",
     "react-doctor": "^0.9.23",
     "reading-time": "^1.5.0",
     "sharp": "^0.35.6",
@@ -78,7 +78,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.24.0",
+      "version": "12.26.0",
       "onFail": "download"
     }
   }
