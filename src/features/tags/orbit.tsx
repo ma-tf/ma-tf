@@ -143,7 +143,7 @@ export function Orbit<T>({
       {...props}
       ref={stageRef}
       className={cn(
-        "orbit-stage relative h-dvh w-full outline-none",
+        "orbit-stage relative h-svh w-full outline-none md:h-dvh",
         "focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}

@@ -3,9 +3,9 @@ export function ParallaxBackgrounds() {
     <div
       aria-hidden="true"
       data-parallax-scroll
-      data-parallax-scroll-distance={1.5}
-      data-parallax-scroll-drift={0.4}
-      className="fixed inset-0 -z-10 overflow-hidden md:absolute"
+      data-parallax-scroll-distance={1}
+      data-parallax-scroll-drift={1}
+      className="tag-orbit-backdrop inset-0 -z-10 overflow-hidden md:absolute md:animate-none md:mask-none"
     >
       <div className="absolute -top-2.5 -left-2.5 h-270 w-360">
         <img

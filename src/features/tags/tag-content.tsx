@@ -14,10 +14,12 @@ type TagContentProps = {
 
 export function TagContent({ tags, selected, postsByTag, allPosts }: TagContentProps) {
   return (
-    <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center border-x pt-12 md:flex-row md:pt-0">
+    <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center border-x md:flex-row">
       <ParallaxBackgrounds />
-      <div className="relative aspect-video min-h-56 shrink-0 overflow-hidden md:contents">
-        <TagOrbit tags={tags} selected={selected} />
+      <div className="relative flex h-tag-orbit-screen shrink-0 flex-col pt-16 md:contents">
+        <div className="relative aspect-video min-h-56 shrink-0 overflow-hidden md:contents">
+          <TagOrbit tags={tags} selected={selected} />
+        </div>
       </div>
       <SelectedTagPanel selected={selected} postsByTag={postsByTag} allPosts={allPosts} />
     </div>

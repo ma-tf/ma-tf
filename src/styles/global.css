@@ -236,6 +236,46 @@ html[data-motion="skipped"] [class*="animate-reveal"] {
   -webkit-mask-image: linear-gradient(to right, black, transparent);
 }
 
+@utility h-tag-orbit-screen {
+  height: calc(100svh - 8rem);
+}
+
+@property --tag-scroll-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes tagScrollY {
+  to {
+    --tag-scroll-y: 10000px;
+  }
+}
+
+@utility tag-orbit-backdrop {
+  --header-flow: calc(var(--spacing) * 3.5);
+  --tag-orbit-cut: calc(var(--header-flow) + 100svh - 8rem - var(--tag-scroll-y));
+  position: fixed;
+  mask-image: linear-gradient(
+    to bottom,
+    black var(--tag-orbit-cut),
+    transparent var(--tag-orbit-cut)
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black var(--tag-orbit-cut),
+    transparent var(--tag-orbit-cut)
+  );
+  animation: tagScrollY linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 10000px;
+
+  @supports not (animation-timeline: scroll()) {
+    --header-flow: 0px;
+    position: absolute;
+  }
+}
+
 @utility tilt-x-* {
   --tilt-x: calc(--value(integer) * 1deg);
   transform: translateZ(var(--tilt-z, 0px)) rotateX(var(--tilt-x, 0deg))
