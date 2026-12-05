@@ -26,7 +26,8 @@ deferred module that runs before React hydration. The control has three states:
   at once.
 - **reset** — shown once the entrance finishes, or immediately on a page that
   already carries a `data-motion` value. A press removes the current pathname
-  from `sessionStorage["visited-pages"]` and reloads to replay the entrance.
+  from `sessionStorage["visited-pages"]` and reloads to replay the entrance; a
+  shift-click or touch long-press clears the whole store instead.
 - **hidden** — when `prefers-reduced-motion: reduce` is set, or when the page
   has no entrance to skip or replay (`animate-fade-up-*`, `animate-fade-in`, or
   `[data-typewriter]`).
@@ -85,8 +86,6 @@ the tag orbit.
   reduced-motion off-switches in `global.css`, and the `visited-pages` key and
   pathname normalisation are written by the component but read by the inline
   script — two places for each.
-- The port drops the hook's effect cleanup on purpose: the deferred script runs
-  once per document, and `started` makes repeat calls a no-op.
 - The auto-hide sampling and 5s fallback are best-effort, and the control cannot
   shorten the entrance itself.
 

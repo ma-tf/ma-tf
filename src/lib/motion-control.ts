@@ -4,7 +4,7 @@ import {
   finishResolve,
   isResolveRunning,
 } from "@lib/glyph-resolve";
-import { forgetVisit } from "@lib/root-state";
+import { forgetAllVisits, forgetVisit } from "@lib/root-state";
 import {
   TYPEWRITER_END_EVENT,
   TYPEWRITER_START_EVENT,
@@ -20,6 +20,9 @@ const TYPEWRITER_SELECTOR = "[data-typewriter]";
 const ENTRANCE_OR_TYPEWRITER = `${ENTRANCE_SELECTOR}, ${TYPEWRITER_SELECTOR}`;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const FALLBACK_TIMEOUT = 5000;
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_SLOP_PX = 10;
+const RELEASE_CLICK_WINDOW_MS = 100;
 
 type MotionMode = "skip" | "reset" | "hidden";
 
@@ -28,8 +31,14 @@ const LABELS: Record<Exclude<MotionMode, "hidden">, string> = {
   reset: "Reset animations",
 };
 
+const TITLES: Record<Exclude<MotionMode, "hidden">, string> = {
+  skip: LABELS.skip,
+  reset: "Reset animations (shift-click or long-press for every page)",
+};
+
 let activeControls = new Set<HTMLElement>();
 let teardown: (() => void) | null = null;
+let swallowReleaseClick = false;
 
 const stopMotionControl = () => teardown?.();
 
@@ -51,7 +60,7 @@ export function startMotionControl(): () => void {
       control.dataset.sfx = mode === "reset" ? "click hover focus" : "click";
       if (mode === "hidden") continue;
       control.setAttribute("aria-label", LABELS[mode]);
-      control.setAttribute("title", LABELS[mode]);
+      control.setAttribute("title", TITLES[mode]);
     }
   };
 
@@ -64,10 +73,68 @@ export function startMotionControl(): () => void {
     settleIfIdle();
   };
 
-  const onClick = () => {
-    if (controls[0]?.dataset.mode === "reset") {
+  const isResetMode = () => controls[0]?.dataset.mode === "reset";
+
+  const replayHere = () => void navigate(window.location.href, { history: "replace" });
+
+  const replayEveryPage = () => {
+    forgetAllVisits();
+    replayHere();
+  };
+
+  let pressTimer = 0;
+  let pressOrigin: { x: number; y: number } | null = null;
+
+  const cancelPress = () => {
+    window.clearTimeout(pressTimer);
+    pressOrigin = null;
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    cancelPress();
+    swallowReleaseClick = false;
+    if (event.pointerType !== "touch" || !isResetMode()) return;
+    pressOrigin = { x: event.clientX, y: event.clientY };
+    pressTimer = window.setTimeout(() => {
+      pressOrigin = null;
+      if (!isResetMode()) return;
+      swallowReleaseClick = true;
+      const released = new AbortController();
+      const release = () => {
+        released.abort();
+        window.setTimeout(() => {
+          swallowReleaseClick = false;
+        }, RELEASE_CLICK_WINDOW_MS);
+      };
+      const releaseOptions = { capture: true, signal: released.signal };
+      window.addEventListener("pointerup", release, releaseOptions);
+      window.addEventListener("pointercancel", release, releaseOptions);
+      replayEveryPage();
+    }, LONG_PRESS_MS);
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (!pressOrigin) return;
+    const drift = Math.hypot(event.clientX - pressOrigin.x, event.clientY - pressOrigin.y);
+    if (drift > LONG_PRESS_SLOP_PX) cancelPress();
+  };
+
+  const onContextMenu = (event: Event) => {
+    if (pressOrigin || swallowReleaseClick) event.preventDefault();
+  };
+
+  const onClick = (event: MouseEvent) => {
+    if (swallowReleaseClick) {
+      swallowReleaseClick = false;
+      return;
+    }
+    if (isResetMode()) {
+      if (event.shiftKey) {
+        replayEveryPage();
+        return;
+      }
       forgetVisit(location.pathname);
-      void navigate(window.location.href, { history: "replace" });
+      replayHere();
     } else {
       document.documentElement.dataset.motion = "skipped";
       finishTypewriter();
@@ -79,7 +146,17 @@ export function startMotionControl(): () => void {
   const onScriptedStart = () => setMode("skip");
   const onScriptedEnd = () => settleIfIdle();
 
-  for (const control of controls) control.addEventListener("click", onClick);
+  const listenerScope = new AbortController();
+  for (const control of controls) {
+    const options = { signal: listenerScope.signal };
+    control.addEventListener("click", onClick, options);
+    control.addEventListener("pointerdown", onPointerDown, options);
+    control.addEventListener("pointermove", onPointerMove, options);
+    control.addEventListener("pointerup", cancelPress, options);
+    control.addEventListener("pointercancel", cancelPress, options);
+    control.addEventListener("pointerleave", cancelPress, options);
+    control.addEventListener("contextmenu", onContextMenu, options);
+  }
   window.addEventListener(TYPEWRITER_START_EVENT, onScriptedStart);
   window.addEventListener(TYPEWRITER_END_EVENT, onScriptedEnd);
   window.addEventListener(RESOLVE_START_EVENT, onScriptedStart);
@@ -87,7 +164,8 @@ export function startMotionControl(): () => void {
 
   teardown = () => {
     window.clearTimeout(fallback);
-    for (const control of controls) control.removeEventListener("click", onClick);
+    cancelPress();
+    listenerScope.abort();
     window.removeEventListener(TYPEWRITER_START_EVENT, onScriptedStart);
     window.removeEventListener(TYPEWRITER_END_EVENT, onScriptedEnd);
     window.removeEventListener(RESOLVE_START_EVENT, onScriptedStart);

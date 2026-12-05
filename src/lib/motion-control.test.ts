@@ -40,6 +40,25 @@ function finishedAnimation() {
   return { playState: "finished", finished: Promise.resolve() } as unknown as Animation;
 }
 
+function runningAnimation() {
+  return {
+    playState: "running",
+    finished: new Promise<Animation>(() => {}),
+  } as unknown as Animation;
+}
+
+function press(control: HTMLElement, type: string, pointerType: string, clientX = 0) {
+  control.dispatchEvent(new PointerEvent(type, { pointerType, clientX, clientY: 0 }));
+}
+
+function currentPath() {
+  return location.pathname.replace(/\/+$/, "") || "/";
+}
+
+function visitedPages(): unknown {
+  return JSON.parse(sessionStorage.getItem("visited-pages") ?? "[]");
+}
+
 beforeEach(() => {
   document.body.innerHTML = "";
   document.documentElement.removeAttribute("data-motion");
@@ -106,11 +125,7 @@ describe("startMotionControl", () => {
   });
 
   it("skip click marks the visit skipped and flips to reset", () => {
-    const running = {
-      playState: "running",
-      finished: new Promise<Animation>(() => {}),
-    } as unknown as Animation;
-    addEntrance().getAnimations = () => [running];
+    addEntrance().getAnimations = () => [runningAnimation()];
     const control = renderControl();
 
     startMotionControl();
@@ -125,8 +140,7 @@ describe("startMotionControl", () => {
   });
 
   it("reset click forgets the current page and replays it in place", () => {
-    const path = location.pathname.replace(/\/+$/, "") || "/";
-    sessionStorage.setItem("visited-pages", JSON.stringify([path, "/elsewhere"]));
+    sessionStorage.setItem("visited-pages", JSON.stringify([currentPath(), "/elsewhere"]));
     document.documentElement.dataset.motion = "skipped";
     addEntrance();
     const control = renderControl();
@@ -137,8 +151,145 @@ describe("startMotionControl", () => {
 
     control.click();
 
-    expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "[]")).toEqual(["/elsewhere"]);
+    expect(visitedPages()).toEqual(["/elsewhere"]);
     expect(navigate).toHaveBeenCalledWith(window.location.href, { history: "replace" });
+  });
+
+  it("shift-click in reset mode forgets every page and replays this one", () => {
+    sessionStorage.setItem("visited-pages", JSON.stringify(["/", "/about", "/elsewhere"]));
+    document.documentElement.dataset.motion = "revisit";
+    addEntrance();
+    const control = renderControl();
+
+    startMotionControl();
+    control.dispatchEvent(new MouseEvent("click", { shiftKey: true }));
+
+    expect(visitedPages()).toEqual([]);
+    expect(navigate).toHaveBeenCalledWith(window.location.href, { history: "replace" });
+  });
+
+  it("shift-click in skip mode only skips", () => {
+    sessionStorage.setItem("visited-pages", JSON.stringify(["/about"]));
+    addEntrance().getAnimations = () => [runningAnimation()];
+    const control = renderControl();
+
+    startMotionControl();
+    expect(control.dataset.mode).toBe("skip");
+    control.dispatchEvent(new MouseEvent("click", { shiftKey: true }));
+
+    expect(visitedPages()).toEqual(["/about"]);
+    expect(document.documentElement.dataset.motion).toBe("skipped");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  describe("touch long-press", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function revisitControl() {
+      sessionStorage.setItem("visited-pages", JSON.stringify([currentPath(), "/about"]));
+      document.documentElement.dataset.motion = "revisit";
+      addEntrance();
+      return renderControl();
+    }
+
+    function release(control: HTMLElement) {
+      press(control, "pointerup", "touch");
+      control.click();
+      vi.advanceTimersByTime(100);
+    }
+
+    it("forgets every page, replays once and swallows the release click", () => {
+      const control = revisitControl();
+
+      startMotionControl();
+      press(control, "pointerdown", "touch");
+      vi.advanceTimersByTime(500);
+      release(control);
+
+      expect(visitedPages()).toEqual([]);
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it("swallows the release click on the next page's control", () => {
+      const control = revisitControl();
+
+      const stop = startMotionControl();
+      press(control, "pointerdown", "touch");
+      vi.advanceTimersByTime(500);
+      stop();
+      delete document.documentElement.dataset.motion;
+      document.querySelector<HTMLElement>(".animate-fade-up")!.getAnimations = () => [
+        runningAnimation(),
+      ];
+      startMotionControl();
+      expect(control.dataset.mode).toBe("skip");
+      release(control);
+
+      expect(document.documentElement.dataset.motion).toBeUndefined();
+      expect(control.dataset.mode).toBe("skip");
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops swallowing clicks once the finger has lifted", () => {
+      const control = revisitControl();
+
+      startMotionControl();
+      press(control, "pointerdown", "touch");
+      vi.advanceTimersByTime(500);
+      press(control, "pointerup", "touch");
+      vi.advanceTimersByTime(100);
+      control.click();
+
+      expect(navigate).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves a short tap to reset only the current page", () => {
+      const control = revisitControl();
+
+      startMotionControl();
+      press(control, "pointerdown", "touch");
+      vi.advanceTimersByTime(200);
+      release(control);
+      vi.advanceTimersByTime(500);
+
+      expect(visitedPages()).toEqual(["/about"]);
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores a mouse, a pen, or a press that drifts", () => {
+      const control = revisitControl();
+
+      startMotionControl();
+      for (const pointerType of ["mouse", "pen"]) {
+        press(control, "pointerdown", pointerType);
+        vi.advanceTimersByTime(500);
+      }
+      press(control, "pointerdown", "touch");
+      press(control, "pointermove", "touch", 20);
+      vi.advanceTimersByTime(500);
+
+      expect(visitedPages()).toEqual([currentPath(), "/about"]);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("does nothing in skip mode, leaving the tap to skip", () => {
+      addEntrance().getAnimations = () => [runningAnimation()];
+      const control = renderControl();
+
+      startMotionControl();
+      press(control, "pointerdown", "touch");
+      vi.advanceTimersByTime(500);
+      release(control);
+
+      expect(document.documentElement.dataset.motion).toBe("skipped");
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 
   it("flips to reset once entrance animations finish", () => {

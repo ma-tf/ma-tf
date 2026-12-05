@@ -39,6 +39,10 @@ export function forgetVisit(pathname: string): void {
   writeVisited(readVisited().filter((entry) => entry !== path));
 }
 
+export function forgetAllVisits(): void {
+  writeVisited([]);
+}
+
 export function carryRootState(next: Document, to: URL): void {
   const root = next.documentElement;
   let dark = true;

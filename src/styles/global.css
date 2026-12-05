@@ -497,6 +497,7 @@ html[data-switching] {
 
 [data-motion-control] {
   display: grid;
+  -webkit-touch-callout: none;
 }
 
 [data-motion-control][data-mode="hidden"] {

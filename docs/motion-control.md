@@ -25,6 +25,12 @@
   server-rendered component plus the deferred `src/lib/motion-control.ts`, so it
   decides skip/reset before React would hydrate; `global.css` picks the icon
   from `data-mode` and `data-motion` ([ADR 019](adr/019-replay-motion-control.md)).
+- Reset forgets the current page's visit and replays it. In reset mode only, a
+  shift-click or a 500ms touch long-press clears the whole `visited-pages` store
+  first, so every page replays its entrance this tab session. The long-press
+  swallows its release click, even after the replay has rebuilt the control,
+  and the button sets `touch-action: none` and suppresses the callout so the
+  browser cannot cancel or hijack the press. The `title` names both shortcuts.
 - The reset icon turns counter-clockwise on hover or `:focus-visible`, a CSS
   keyframe beside the crossfade in `global.css`. It is interaction-triggered icon
   choreography, exempt from the 150ms budget

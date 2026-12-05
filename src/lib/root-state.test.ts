@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { carryRootState, forgetVisit, recordVisit, visitPath } from "@lib/root-state";
+import {
+  carryRootState,
+  forgetAllVisits,
+  forgetVisit,
+  recordVisit,
+  visitPath,
+} from "@lib/root-state";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 function nextDocument() {
@@ -25,6 +31,14 @@ describe("visit records", () => {
   it("forgets a visit so the next one replays", () => {
     recordVisit("/about");
     forgetVisit("/about");
+    expect(recordVisit("/about")).toBe(false);
+  });
+
+  it("forgets every visit so each page replays", () => {
+    recordVisit("/");
+    recordVisit("/about");
+    forgetAllVisits();
+    expect(recordVisit("/")).toBe(false);
     expect(recordVisit("/about")).toBe(false);
   });
 
