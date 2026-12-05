@@ -60,4 +60,3 @@ End state: the toast reads `Email copied admin@m4t.tf` and the clipboard holds
 - `Ctrl+K` toggles. Pressing it twice leaves the palette closed.
 - The palette island is `client:load`; `fill` already waits for hydration, but a
   bare `press` immediately after `goto` can outrun it. Wait for the dialog first.
-- Filtering "graphics" only matches while `PUBLIC_PREVIEW_GRAPHICS` is on.

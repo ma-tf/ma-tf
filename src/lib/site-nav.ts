@@ -1,5 +1,3 @@
-import { previews } from "@lib/feature-flags";
-
 type SiteNavLink = { label: string; href: string };
 
 const sections = [
@@ -7,7 +5,7 @@ const sections = [
   { label: "Projects", href: "/projects", explore: false },
   { label: "Photography", href: "/photography", explore: true },
   { label: "Vignettes", href: "/vignettes", explore: true },
-  { label: "Graphics", href: "/graphics", explore: previews.graphics },
+  { label: "Graphics", href: "/graphics", explore: true },
   { label: "Music", href: "/music", explore: true },
 ];
 

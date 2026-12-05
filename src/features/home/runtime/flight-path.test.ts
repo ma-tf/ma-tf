@@ -260,10 +260,10 @@ describe("panRoute", () => {
     }
   });
 
-  it("lasts 900ms with the sideways phases scaled to it", () => {
+  it("lasts 1400ms with the sideways phases", () => {
     const route = panRoute(turn(0), turn(2), 1920, 1080);
-    expect(flightMs(route)).toBe(900);
-    expect(cardKeyframes(route, "leaving", FOCAL)).toHaveLength(91);
+    expect(flightMs(route)).toBe(1400);
+    expect(cardKeyframes(route, "leaving", FOCAL)).toHaveLength(141);
     expect(frameAt(route, 400 / 1400).fog).toBeCloseTo(1, 10);
     expect(frameAt(route, 0).fog).toBe(DEPTH_FOG);
     expect(frameAt(route, 1).fog).toBeCloseTo(DEPTH_FOG, 10);
@@ -276,7 +276,7 @@ describe("panRoute", () => {
     );
   });
 
-  it("starts the destination just off-screen along its heading on every viewport", () => {
+  it("starts the destination four times the just-off-screen distance along its heading", () => {
     for (const [width, height] of VIEWPORTS) {
       const longest = Math.max(width, height);
       const slope = (side: number) => (500 * side) / longest / SPHERE_FOCAL;
@@ -292,8 +292,8 @@ describe("panRoute", () => {
         expect(outside(frameAt(route, 1200 / 1400).leaving.camera)).toBeGreaterThan(0);
         const [x, y] = route.destination;
         const margin = Math.max(
-          overhang(x, route.eyeDistance, width),
-          overhang(y, route.eyeDistance, height),
+          overhang(x / 4, route.eyeDistance, width),
+          overhang(y / 4, route.eyeDistance, height),
         );
         expect(margin).toBeCloseTo(0.1, 10);
       }

@@ -40,8 +40,9 @@ shorter side, and the spacing starts the destination's sphere just off-screen, s
 both follow the canvas `sphereBounds` measures at launch
 ([Flight card](motion-flight-card.md)), not the window.
 
-The section pan runs the same three phases scaled to 900ms, and its destination
-sphere starts just off-screen in the pan's direction rather than to the right.
+The section pan runs the same three phases over the same 1400ms, and its destination
+sphere starts four times the just-off-screen distance away in the pan's direction rather
+than to the right, so the camera crosses open space between the two sections.
 
 In both, content stays ahead of the eye throughout, so neither page fades. Cards draw above the whole backdrop, so a sphere's front wires pass
 behind its content.

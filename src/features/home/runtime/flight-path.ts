@@ -22,7 +22,8 @@ export type FlightFrame = Record<FlightRole, SphereView> & { fog: number };
 const DEPTH_FLIGHT_MS = 900;
 const LAUNCH_SPEED = 0.3;
 const SIDEWAYS_FLIGHT_MS = 1400;
-const SECTION_PAN_MS = 900;
+const SECTION_PAN_MS = 1400;
+const SECTION_PAN_TRAVEL = 4;
 const HEADINGS: Readonly<Record<"right" | "left", Heading>> = { right: [1, 0], left: [-1, 0] };
 const PHASE_REFERENCE_MS = SIDEWAYS_FLIGHT_MS;
 const PULL_PHASE_MS = 400;
@@ -60,6 +61,7 @@ function lateralRoute(
   ms: number,
   width: number,
   height: number,
+  travel = 1,
 ): LateralRoute {
   const longest = Math.max(width, height);
   const visible = (side: number) => (VIEWBOX_SIZE / 2) * (side / longest);
@@ -73,7 +75,7 @@ function lateralRoute(
     const clear = eyeDistance * slope + SPHERE_RADIUS * Math.hypot(1, slope) + SPACING_MARGIN;
     return clear / Math.abs(along);
   };
-  const spacing = Math.min(offScreen(width, dx), offScreen(height, dy));
+  const spacing = travel * Math.min(offScreen(width, dx), offScreen(height, dy));
   return { direction, destination: [dx * spacing, dy * spacing, 0], eyeDistance, ms };
 }
 
@@ -84,7 +86,14 @@ export function panRoute(from: Vec3, to: Vec3, width: number, height: number): L
   const x = to[0] - from[0];
   const y = to[1] - from[1];
   const length = Math.hypot(x, y);
-  return lateralRoute("pan", [x / length, y / length], SECTION_PAN_MS, width, height);
+  return lateralRoute(
+    "pan",
+    [x / length, y / length],
+    SECTION_PAN_MS,
+    width,
+    height,
+    SECTION_PAN_TRAVEL,
+  );
 }
 
 const isLateral = (route: FlightRoute): route is LateralRoute => "destination" in route;

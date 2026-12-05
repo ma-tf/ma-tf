@@ -253,8 +253,10 @@ function TagPosts() {
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
+  { href: "/projects", label: "Projects" },
   { href: "/photography", label: "Photography" },
   { href: "/vignettes", label: "Vignettes" },
+  { href: "/graphics", label: "Graphics" },
   { href: "/music", label: "Music" },
 ];
 
@@ -263,6 +265,8 @@ const NAV_LINK_DELAYS = [
   "animation-delay-2050",
   "animation-delay-2100",
   "animation-delay-2150",
+  "animation-delay-2200",
+  "animation-delay-2250",
 ];
 
 function PanelNav() {

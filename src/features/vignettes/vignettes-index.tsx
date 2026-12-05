@@ -8,7 +8,9 @@ import { cn } from "cn";
 const VIGNETTE_NAVIGATION_LINKS = [
   { href: "/", label: "Home" },
   { href: "/blog", label: "Blog" },
+  { href: "/projects", label: "Projects" },
   { href: "/photography", label: "Photography" },
+  { href: "/graphics", label: "Graphics" },
   { href: "/music", label: "Music" },
 ];
 
@@ -17,6 +19,8 @@ const NAVIGATION_DELAYS = [
   "animation-delay-1750",
   "animation-delay-1800",
   "animation-delay-1850",
+  "animation-delay-1900",
+  "animation-delay-1950",
 ];
 
 function VignettesNavigation() {

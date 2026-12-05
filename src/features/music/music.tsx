@@ -12,8 +12,10 @@ const TAPE_SOUND = `${CDN_BASE}/music/tape.ogg`;
 const MUSIC_NAVIGATION_LINKS = [
   { href: "/", label: "Home" },
   { href: "/blog", label: "Blog" },
+  { href: "/projects", label: "Projects" },
   { href: "/photography", label: "Photography" },
   { href: "/vignettes", label: "Vignettes" },
+  { href: "/graphics", label: "Graphics" },
 ] as const;
 
 const MUSIC_NAVIGATION_DELAYS = [
@@ -21,6 +23,8 @@ const MUSIC_NAVIGATION_DELAYS = [
   "animation-delay-300",
   "animation-delay-350",
   "animation-delay-400",
+  "animation-delay-450",
+  "animation-delay-500",
 ] as const;
 
 const MUSIC_COLUMN_STAGGERS = [

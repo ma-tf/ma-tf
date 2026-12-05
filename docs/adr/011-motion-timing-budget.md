@@ -31,9 +31,9 @@ different interfaces, and the longer values made the site feel sluggish.
   because a flight out of one sphere and into another in 150ms reads as a jump cut
   ([motion-transitions](../motion-transitions.md)). It replaced the 450ms
   rolodex turn. Forward and back take 900ms with no ease-in and a cubic
-  ease-out. The section pan between two sections also takes 900ms. The sideways
-  flight, to a supplementary page (About, CV, Contact, Privacy, Developers),
-  between two of them, and from one to any other page, takes 1400ms so that the
+  ease-out. The sideways flight, to a supplementary page (About, CV, Contact,
+  Privacy, Developers), between two of them, and from one to any other page, and
+  the section pan between two sections each take 1400ms so that the
   pull-back, the one-second pan and the push in each read
   ([motion-sideways](../motion-sideways.md)). Every other navigation keeps the
   150ms root crossfade.

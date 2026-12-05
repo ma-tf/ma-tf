@@ -28,10 +28,16 @@ export function PhotographyPage({ children }: { children: ReactNode }) {
           <NavButton href="/blog" className="animate-fade-up animation-delay-325">
             Blog
           </NavButton>
-          <NavButton href="/vignettes" className="animate-fade-up animation-delay-400">
+          <NavButton href="/projects" className="animate-fade-up animation-delay-400">
+            Projects
+          </NavButton>
+          <NavButton href="/vignettes" className="animate-fade-up animation-delay-475">
             Vignettes
           </NavButton>
-          <NavButton href="/music" className="animate-fade-up animation-delay-475">
+          <NavButton href="/graphics" className="animate-fade-up animation-delay-550">
+            Graphics
+          </NavButton>
+          <NavButton href="/music" className="animate-fade-up animation-delay-625">
             Music
           </NavButton>
         </nav>

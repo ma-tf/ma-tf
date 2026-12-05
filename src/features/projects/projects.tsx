@@ -10,6 +10,8 @@ const PROJECTS_NAVIGATION_LINKS = [
   { href: "/", label: "Home" },
   { href: "/blog", label: "Blog" },
   { href: "/photography", label: "Photography" },
+  { href: "/vignettes", label: "Vignettes" },
+  { href: "/graphics", label: "Graphics" },
   { href: "/music", label: "Music" },
 ] as const;
 
@@ -193,7 +195,6 @@ export function ProjectRowTopic({
 }: ComponentProps<"li"> & { index: number }) {
   return (
     <li
-      data-sfx="hover"
       className={cn(
         "animate-fade-in",
         PROJECT_TOPIC_DELAYS[Math.min(index, PROJECT_TOPIC_DELAYS.length - 1)],

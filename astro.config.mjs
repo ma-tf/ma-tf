@@ -44,6 +44,9 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    server: {
+      allowedHosts: [".ts.net"],
+    },
     build: {
       chunkSizeWarningLimit: 570,
       rolldownOptions: {
