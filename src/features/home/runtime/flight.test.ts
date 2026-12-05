@@ -504,7 +504,7 @@ describe("startFlight", () => {
     expect(back.documentElement.dataset.motion).toBeUndefined();
   });
 
-  it("pans between sections over 900ms with the destination's entrance kept", async () => {
+  it("pans between sections over 1400ms with the destination's entrance kept", async () => {
     const transition = new FakeViewTransition();
     const newDocument = swap(prepare("/blog", "/photography"), transition);
 
@@ -515,9 +515,9 @@ describe("startFlight", () => {
     transition.resolveReady();
     await settle();
 
-    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([900, 900]);
+    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([1400, 1400]);
     advance(0);
-    advance(450);
+    advance(700);
     const panned = panRoute(
       turnOf("/blog"),
       turnOf("/photography"),
