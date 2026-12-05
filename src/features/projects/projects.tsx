@@ -15,25 +15,41 @@ const PROJECTS_NAVIGATION_LINKS = [
   { href: "/music", label: "Music" },
 ] as const;
 
-const PROJECT_ROW_STAGGERS = [
+const PROJECT_ENTRANCE_STAGGERS = [
   "animation-stagger-0",
+  "animation-stagger-50",
   "animation-stagger-100",
+  "animation-stagger-150",
   "animation-stagger-200",
+  "animation-stagger-250",
   "animation-stagger-300",
+  "animation-stagger-350",
   "animation-stagger-400",
+  "animation-stagger-450",
   "animation-stagger-500",
+  "animation-stagger-550",
   "animation-stagger-600",
+  "animation-stagger-650",
   "animation-stagger-700",
+  "animation-stagger-750",
   "animation-stagger-800",
+  "animation-stagger-850",
+  "animation-stagger-900",
+  "animation-stagger-950",
+  "animation-stagger-1000",
+  "animation-stagger-1050",
+  "animation-stagger-1100",
+  "animation-stagger-1150",
+  "animation-stagger-1200",
+  "animation-stagger-1250",
+  "animation-stagger-1300",
 ] as const;
 
-const PROJECT_TOPIC_DELAYS = [
-  "animation-delay-950",
-  "animation-delay-1000",
-  "animation-delay-1050",
-  "animation-delay-1100",
-  "animation-delay-1150",
-] as const;
+const PROJECT_TYPING_DELAY = 3050;
+
+function projectStagger(index: number) {
+  return PROJECT_ENTRANCE_STAGGERS[Math.min(index, PROJECT_ENTRANCE_STAGGERS.length - 1)];
+}
 
 export function Projects({ children, className, ...props }: ComponentProps<"div">) {
   return (
@@ -63,7 +79,13 @@ export function ProjectsHeader({ children, className, ...props }: ComponentProps
 
 export function ProjectsTitle({ children, className, ...props }: ComponentProps<"h2">) {
   return (
-    <h2 className={cn("animate-fade-up text-4xl md:text-7xl lg:text-8xl", className)} {...props}>
+    <h2
+      className={cn(
+        "animate-fade-in text-4xl animation-delay-600 md:text-7xl lg:text-8xl",
+        className,
+      )}
+      {...props}
+    >
       {children}
       <TitleStop />
     </h2>
@@ -73,7 +95,7 @@ export function ProjectsTitle({ children, className, ...props }: ComponentProps<
 export function ProjectsNavigation() {
   return (
     <nav
-      className="flex w-fit animate-fade-up flex-col items-stretch gap-1 animation-delay-50"
+      className="flex w-fit animate-fade-in flex-col items-stretch gap-1 animation-delay-650"
       aria-label="Section navigation"
     >
       {PROJECTS_NAVIGATION_LINKS.map(({ href, label }) => (
@@ -89,43 +111,59 @@ export function ProjectsContent({ children, className, ...props }: ComponentProp
   return (
     <div
       data-parallax={20}
-      className={cn(
-        "flex animate-fade-in flex-col border-t border-border animation-delay-100",
-        className,
-      )}
+      className={cn("relative flex flex-col border-t border-transparent", className)}
       {...props}
     >
+      <ProjectSeparator className="-top-px" index={0} />
       {children}
     </div>
+  );
+}
+
+function ProjectSeparator({ className, index }: { className: string; index: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "absolute inset-x-0 animate-fade-in border-t border-border animation-delay-800",
+        projectStagger(index),
+        className,
+      )}
+    />
   );
 }
 
 export function ProjectRow({
   children,
   className,
-  index,
+  separatorStep,
   ...props
-}: ComponentProps<"article"> & { index: number }) {
+}: ComponentProps<"article"> & { separatorStep: number }) {
   return (
     <article
-      data-fold=""
       className={cn(
-        "flex animate-fade-in flex-col gap-2 border-b border-border py-12 animation-delay-150 md:flex-row md:items-center md:gap-8",
-        PROJECT_ROW_STAGGERS[Math.min(index, PROJECT_ROW_STAGGERS.length - 1)],
+        "group/project relative flex flex-col gap-2 border-b border-transparent py-12 md:flex-row md:items-center md:gap-8",
         className,
       )}
       {...props}
     >
       {children}
+      <ProjectSeparator className="-bottom-px" index={separatorStep} />
     </article>
   );
 }
 
-export function ProjectRowNumber({ children, className, ...props }: ComponentProps<"span">) {
+export function ProjectRowNumber({
+  children,
+  className,
+  index,
+  ...props
+}: ComponentProps<"span"> & { index: number }) {
   return (
     <span
       className={cn(
-        "shrink-0 animate-fade-in text-sm text-page-accent animation-delay-500",
+        "shrink-0 animate-fade-up text-sm text-page-accent animation-delay-2250",
+        projectStagger(index),
         className,
       )}
       {...props}
@@ -139,12 +177,14 @@ export function ProjectRowTitle({
   children,
   className,
   href,
+  index,
   ...props
-}: ComponentProps<"h3"> & { href: string }) {
+}: ComponentProps<"h3"> & { href: string; index: number }) {
   return (
     <h3
       className={cn(
-        "animate-fade-up-24 font-heading text-8xl font-medium animation-delay-550 md:flex-1",
+        "animate-fade-up-24 font-heading text-8xl font-medium animation-delay-2650 md:flex-1",
+        projectStagger(index),
         className,
       )}
       {...props}
@@ -163,7 +203,13 @@ export function ProjectRowTitle({
 export function ProjectRowBody({ children, className, ...props }: ComponentProps<"p">) {
   return (
     <p
-      className={cn("animate-fade-up text-sm text-muted-foreground animation-delay-900", className)}
+      data-typewriter=""
+      data-typewriter-delay={PROJECT_TYPING_DELAY}
+      data-typewriter-caret="off"
+      className={cn(
+        "animate-fade-up-0/0 text-sm text-muted-foreground animation-delay-3050",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -191,19 +237,24 @@ export function ProjectRowTopic({
   children,
   className,
   index,
+  position,
   ...props
-}: ComponentProps<"li"> & { index: number }) {
+}: ComponentProps<"li"> & { index: number; position: number }) {
   return (
     <li
-      className={cn(
-        "animate-fade-in",
-        PROJECT_TOPIC_DELAYS[Math.min(index, PROJECT_TOPIC_DELAYS.length - 1)],
-        "inline-flex cursor-default items-center border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none",
-        className,
-      )}
+      className={cn("flex animate-fade-up animation-delay-800", projectStagger(index), className)}
       {...props}
     >
-      {children}
+      <span className="inline-flex cursor-default items-center border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none">
+        <span
+          className={cn(
+            "animate-fade-up animation-delay-3050 group-has-[.typewriter-active]/project:animation-delay-0 group-has-[.typewriter-active:not([data-typewriter-done])]/project:animate-none group-has-[.typewriter-active:not([data-typewriter-done])]/project:opacity-0",
+            projectStagger(position),
+          )}
+        >
+          {children}
+        </span>
+      </span>
     </li>
   );
 }

@@ -17,10 +17,11 @@ import {
 } from "@features/projects/projects";
 
 const entries = await getCollection("projects");
-const projects = entries.map((entry) => ({
+const projects = entries.map((entry, index) => ({
   title: entry.data.title,
   url: entry.data.url,
   topics: entry.data.topics,
+  topicOffset: entries.slice(0, index).reduce((total, previous) => total + previous.data.topics.length, 0),
   body: entry.body ?? "",
 }));
 ---
@@ -34,14 +35,14 @@ const projects = entries.map((entry) => ({
     <ProjectsContent>
       {
         projects.map((project, index) => (
-          <ProjectRow index={index}>
-            <ProjectRowNumber>{String(index + 1).padStart(2, "0")}</ProjectRowNumber>
-            <ProjectRowTitle href={project.url}>{project.title}</ProjectRowTitle>
+          <ProjectRow separatorStep={index + project.topicOffset + project.topics.length + 1}>
+            <ProjectRowNumber index={index}>{String(index + 1).padStart(2, "0")}</ProjectRowNumber>
+            <ProjectRowTitle href={project.url} index={index}>{project.title}</ProjectRowTitle>
             <ProjectRowContent>
               <ProjectRowBody>{project.body}</ProjectRowBody>
               <ProjectRowTopics>
                 {project.topics.map((topic, topicIndex) => (
-                  <ProjectRowTopic index={topicIndex}>{topic}</ProjectRowTopic>
+                  <ProjectRowTopic index={index + project.topicOffset + topicIndex + 1} position={topicIndex}>{topic}</ProjectRowTopic>
                 ))}
               </ProjectRowTopics>
             </ProjectRowContent>

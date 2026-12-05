@@ -3,7 +3,6 @@ import { afterFlight } from "@lib/page-lifecycle";
 const SELECTOR = "[data-typewriter]";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const CHAR_INTERVAL = 6;
-const START_DELAY = 4100;
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
 export const TYPEWRITER_CHAR_CLASS = "typewriter-char";
@@ -55,14 +54,19 @@ export function finishTypeText(element: HTMLElement) {
   for (const caret of Array.from(element.querySelectorAll(`.${CARET_CLASS}`))) caret.remove();
 }
 
-export function typeText(element: HTMLElement, options: TypewriterOptions = {}): TypewriterHandle {
-  const interval = options.interval ?? CHAR_INTERVAL;
-  const caret = options.caret ?? true;
-
+function hideText(element: HTMLElement) {
   element.classList.add(ACTIVE_CLASS);
   const chars = Array.from(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
   if (chars.length === 0) split(element, chars);
   for (const character of chars) character.classList.remove(TYPED_CLASS);
+  return chars;
+}
+
+export function typeText(element: HTMLElement, options: TypewriterOptions = {}): TypewriterHandle {
+  const interval = options.interval ?? CHAR_INTERVAL;
+  const caret = options.caret ?? true;
+
+  const chars = hideText(element);
 
   const caretNode = caret ? document.createElement("span") : null;
   if (caretNode) caretNode.className = CARET_CLASS;
@@ -128,22 +132,59 @@ export function startTypewriter(): () => void {
     return () => {};
   }
 
-  const target = document.querySelector<HTMLElement>(SELECTOR);
-  if (!target || target.classList.contains(ACTIVE_CLASS)) return () => {};
+  const targets = Array.from(document.querySelectorAll<HTMLElement>(SELECTOR));
+  if (targets.length === 0 || targets.some((target) => target.classList.contains(ACTIVE_CLASS))) {
+    return () => {};
+  }
 
-  const handle = typeText(target, {
-    startDelay: START_DELAY,
-    onFinish: () => {
-      finishCurrent = null;
-      window.dispatchEvent(new Event(TYPEWRITER_END_EVENT));
-    },
-  });
+  for (const target of targets) hideText(target);
 
-  finishCurrent = handle.finish;
+  let index = 0;
+  let current: TypewriterHandle | null = null;
+  let done = false;
+
+  const end = () => {
+    done = true;
+    finishCurrent = null;
+    window.dispatchEvent(new Event(TYPEWRITER_END_EVENT));
+  };
+
+  const next = () => {
+    if (done) return;
+    const target = targets[index];
+    if (!target) {
+      end();
+      return;
+    }
+    index += 1;
+    current = typeText(target, {
+      startDelay: index === 1 ? Number(target.dataset.typewriterDelay ?? 0) || 0 : 0,
+      caret: target.dataset.typewriterCaret !== "off",
+      onFinish: () => {
+        target.dataset.typewriterDone = "";
+        next();
+      },
+    });
+  };
+
+  const finish = () => {
+    if (done) return;
+    done = true;
+    current?.cancel();
+    for (const target of targets) {
+      finishTypeText(target);
+      target.dataset.typewriterDone = "";
+    }
+    end();
+  };
+
+  finishCurrent = finish;
   window.dispatchEvent(new Event(TYPEWRITER_START_EVENT));
+  next();
 
   return () => {
-    handle.cancel();
-    if (finishCurrent === handle.finish) finishCurrent = null;
+    done = true;
+    current?.cancel();
+    if (finishCurrent === finish) finishCurrent = null;
   };
 }

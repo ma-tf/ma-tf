@@ -44,9 +44,10 @@ island if it carries `suppressHydrationWarning`.
 
 ## Call sites
 
-- Project rows, vignette thumbnails, still-life and developers cards, the
-  photography description and cameras: every entry is a candidate at every
-  width.
+- Vignette thumbnails, still-life and developers cards, the photography
+  description and cameras: every entry is a candidate at every width.
+- Project rows are not candidates: the whole page plays its phased entrance,
+  below the fold included ([Projects entrance](motion-projects.md)).
 - The CV and blog posts have no page-load entrance or reveal: the CV is
   printable first, and a post is for reading. The prose components in
   `src/components/prose.tsx`, shared by posts and the FAQ answers, carry no

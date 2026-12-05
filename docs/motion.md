@@ -2,8 +2,7 @@
 
 `src/lib/parallax.ts` turns `data-parallax*` attributes into transforms, and
 `src/styles/global.css` defines the entrance and scroll-reveal utilities. This
-page covers the drivers; attributes, utilities and call-site contracts have
-their own files, listed at the end. For the timing rules see
+page covers the drivers; the rest of the topic is listed at the end. For the timing rules see
 [ADR 011](adr/011-motion-timing-budget.md); for the
 skip, replay and revisit control see
 [ADR 019](adr/019-replay-motion-control.md).
@@ -62,8 +61,8 @@ The loop is continuous decorative motion: exempt from the 150ms budget of
 [ADR 011](adr/011-motion-timing-budget.md) and not governed by the motion
 control. `prefers-reduced-motion` shows placed blocks whole, without typing or
 the loop, and a hovered title's fragments all at once. A `ResizeObserver`
-refreshes the reserved boxes when an obstacle grows; window resizes keep the
-visible count. Fragments follow a gentler 2000px curve, tilting up to 12°.
+refreshes the reserved boxes when an obstacle grows; resizes keep the visible
+count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 
 ## Also in this topic
 
@@ -76,5 +75,6 @@ visible count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 - [Reduced motion and the motion control](motion-control.md) — reduced-motion and `data-motion` gates.
 - [Animated icons](motion-icons.md) — hand-animated Phosphor icons.
 - [Reveal trigger](motion-reveal.md) — the reveal and the fold.
+- [Projects entrance](motion-projects.md) — phases, typewriter sequence.
 - [CSS animation utilities](motion-utilities.md) — entrances, reveals, delay tokens.
 - [CSS layout and driver state utilities](motion-layout-utilities.md) — layout utilities, `parallax-active`.
