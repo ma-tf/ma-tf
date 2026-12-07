@@ -5,6 +5,9 @@ discovery surface for agents. This glossary names the concepts of that surface.
 
 ## Language
 
+Terms for the header, footer and other chrome are in
+[GLOSSARY-chrome.md](GLOSSARY-chrome.md).
+
 ### Content
 
 **Page**:
@@ -77,11 +80,6 @@ _Avoid_: slide, pan transition
 The sphere flight between two sections: pull back, pan across the ring from one
 section sphere to the other, push in.
 _Avoid_: slide, swipe
-
-**Page scrollbar**:
-The overlay rail and steel plate thumb drawn at the right edge on desktop in
-place of the native scrollbar, so that it takes no page width.
-_Avoid_: custom scrollbar, scroll indicator
 
 **Page accent**:
 The colour of a page's section, taken from that section's homepage wash

@@ -30,6 +30,8 @@ chip's width once the control hides, and on `/cv` the top-left plate moves a
 chip's width further off the left edge because the CV chip is omitted, so each
 plate follows the chip group's width. Below `md`, the footer carries a top
 border instead of the fixed desktop bar.
+The play tab under the music controls is in
+[Header music](audio-music.md#play-tab).
 
 ### Page scrollbar
 

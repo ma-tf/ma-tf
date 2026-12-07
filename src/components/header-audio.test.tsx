@@ -195,6 +195,20 @@ function transport() {
   return button;
 }
 
+function playTab() {
+  const tab = host.querySelector<HTMLButtonElement>("button[data-play-tab]");
+  if (!tab) throw new Error("play tab missing");
+  return tab;
+}
+
+function tabShown() {
+  return playTab().dataset.playTab === "out";
+}
+
+async function settle() {
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 900)));
+}
+
 function context() {
   const [found] = contexts;
   if (!found) throw new Error("no AudioContext");
@@ -306,6 +320,73 @@ describe("Header audio", () => {
     await flush();
     expect(context().state).toBe("running");
     expect(transport().getAttribute("aria-label")).toBe("Pause music");
+  });
+
+  it("slides the play tab out after the grace delay while autoplay stays refused", async () => {
+    autoplayAllowed = false;
+    await mount();
+    expect(tabShown()).toBe(false);
+    expect(playTab().getAttribute("aria-hidden")).toBe("true");
+    expect(playTab().inert).toBe(true);
+
+    await settle();
+    expect(tabShown()).toBe(true);
+    expect(playTab().getAttribute("aria-hidden")).toBeNull();
+    expect(playTab().inert).toBe(false);
+    expect(playTab().getAttribute("aria-label")).toBe("Play music");
+  });
+
+  it("keeps the play tab in when autoplay runs", async () => {
+    await mount();
+    await settle();
+    expect(tabShown()).toBe(false);
+  });
+
+  it("keeps the play tab in when audio-paused is set", async () => {
+    autoplayAllowed = false;
+    window.localStorage.setItem("audio-paused", "true");
+    await mount();
+    await settle();
+    expect(tabShown()).toBe(false);
+  });
+
+  it("starts playback from the play tab and slides it back in", async () => {
+    autoplayAllowed = false;
+    await mount();
+    await settle();
+
+    autoplayAllowed = true;
+    await act(async () => {
+      playTab().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      playTab().click();
+    });
+    await flush();
+    expect(context().state).toBe("running");
+    expect(contexts).toHaveLength(1);
+    expect(transport().getAttribute("aria-label")).toBe("Pause music");
+    expect(tabShown()).toBe(false);
+  });
+
+  it("slides the play tab back in when a gesture elsewhere starts the music", async () => {
+    autoplayAllowed = false;
+    await mount();
+    await settle();
+
+    autoplayAllowed = true;
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true }));
+    });
+    await flush();
+    expect(tabShown()).toBe(false);
+  });
+
+  it("does not show the play tab when playback is resumed after a pause", async () => {
+    await mount();
+    await act(async () => transport().click());
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 40)));
+    await act(async () => transport().click());
+    await settle();
+    expect(tabShown()).toBe(false);
   });
 
   it("alternates bg3 and bg4 every fifteen seconds on the audio clock", async () => {

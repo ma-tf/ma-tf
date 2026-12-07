@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 
+import { PlayTab } from "@components/play-tab";
 import { CDN_BASE } from "@lib/cdn";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
@@ -150,6 +151,7 @@ function useLoopingAudio() {
   const loopRef = useRef<Loop | null>(null);
   const volumeRef = useRef(DEFAULT_VOLUME);
   const [playing, setPlaying] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
 
   const sync = useCallback(() => {
@@ -157,6 +159,7 @@ function useLoopingAudio() {
     setPlaying(
       loop !== null && loop.wanted && loop.source !== null && loop.context.state === "running",
     );
+    setRefused(loop !== null && loop.wanted && loop.context.state !== "running");
   }, []);
 
   const ensureLoop = useCallback((): Loop | null => {
@@ -206,6 +209,7 @@ function useLoopingAudio() {
     loop.wanted = true;
     window.clearTimeout(loop.suspendTimer);
     const resumed = loop.context.resume();
+    sync();
     const buffer = await loop.buffer;
     if (loopRef.current !== loop || !loop.wanted) return;
     if (!loop.source) {
@@ -313,7 +317,11 @@ function useLoopingAudio() {
     });
   }, [pause, play, sync]);
 
-  return { playing, volume, toggle, setVolume };
+  const start = useCallback(() => {
+    void play().catch(() => {});
+  }, [play]);
+
+  return { playing, refused, volume, toggle, start, setVolume };
 }
 
 function VolumeSlider({
@@ -401,14 +409,14 @@ function VolumeSlider({
 }
 
 export function HeaderAudio() {
-  const { playing, volume, toggle, setVolume } = useLoopingAudio();
+  const { playing, refused, volume, toggle, start, setVolume } = useLoopingAudio();
   const { hidden, toggleHidden } = useVolumeHidden();
 
   return (
     <div
       data-header-audio
       data-volume={hidden ? "hidden" : "shown"}
-      className="flex h-full items-center justify-center pr-2 md:justify-start"
+      className="relative flex h-full items-center justify-center pr-2 md:justify-start"
     >
       <button
         type="button"
@@ -438,6 +446,7 @@ export function HeaderAudio() {
           <CaretLeftIcon size={10} weight="bold" aria-hidden="true" />
         )}
       </button>
+      <PlayTab refused={refused} onPlay={start} />
     </div>
   );
 }
