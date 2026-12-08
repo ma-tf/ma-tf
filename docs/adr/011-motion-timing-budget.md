@@ -27,16 +27,23 @@ different interfaces, and the longer values made the site feel sluggish.
   glass that sweeps in 150ms reads as a glitch, not a gesture. Each icon's
   duration is declared in its own file or keyframe and may be retuned, but the
   budget does not cap it.
-- Also exempt: the sphere flight, whose route the two pages' places decide,
-  because a flight out of one sphere and into another in 150ms reads as a jump cut
-  ([motion-transitions](../motion-transitions.md)). It replaced the 450ms
-  rolodex turn. Forward and back take 900ms with no ease-in and a cubic
-  ease-out. The sideways flight, to a supplementary page (About, CV, Contact,
-  Privacy, Developers), between two of them, and from one to any other page, and
-  the section pan between two sections each take 1400ms so that the
-  pull-back, the one-second pan and the push in each read
-  ([motion-sideways](../motion-sideways.md)). Every other navigation keeps the
-  150ms root crossfade.
+- Also exempt: the sphere flight, whose route the two pages' fixed positions
+  decide, because a flight out of one sphere and into another in 150ms reads as
+  a jump cut ([motion-transitions](../motion-transitions.md)). It replaced the
+  450ms rolodex turn. A flight has no fixed duration: it moves at one speed
+  along its perceptual length (depth counted logarithmically, pans in canvas
+  widths), passing the spheres of the pages in between, limited to
+  **900–2800ms** so a short flight still reads and a long one never drags.
+  Fixed durations (900ms forward and back, 1400ms sideways and section pan)
+  were dropped once pages took fixed positions, because flights then vary from
+  one section depth to a run past four spheres; a long straight run cruises
+  faster rather than taking proportionally longer. The sideways flight and section
+  pan ease in from a moving start, brake for each sharp corner and ease out
+  over the whole route rather than in fixed phases. The limit is 2800ms, twice
+  the old fixed 1400ms sideways flight, so the corner on Blog to About (2640ms)
+  is not squeezed, and the camera's slight jostle is part of the flight, not
+  separate motion ([motion-flight-route](../motion-flight-route.md)).
+  Every other navigation keeps the 150ms root crossfade.
 
 ## Consequences
 

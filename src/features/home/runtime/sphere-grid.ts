@@ -54,7 +54,9 @@ export function startSphereGrid() {
     drawn = scene;
     const { theta, sway, frame } = scene;
     const fog = frame?.fog ?? DEPTH_FOG;
-    const views = frame ? [frame.leaving, frame.arriving] : [{ camera: AT_CENTRE, opacity: 1 }];
+    const views = frame
+      ? [frame.leaving, frame.arriving, ...frame.passing]
+      : [{ camera: AT_CENTRE, opacity: 1 }];
 
     const sketches: Sketch[] = views
       .filter(({ opacity }) => opacity > 0)

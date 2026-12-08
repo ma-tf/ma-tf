@@ -1,15 +1,20 @@
 // @vitest-environment happy-dom
-import { flightFrame, flightRoute, sphereBounds, startFlight } from "@features/home/runtime/flight";
+import type { Vec3 } from "@features/home/runtime/sphere-geometry";
+
+import {
+  flightFrame,
+  flightRoute,
+  positionOf,
+  sphereBounds,
+  startFlight,
+} from "@features/home/runtime/flight";
 import {
   cardKeyframes,
   focalPixels,
   frameAt,
-  panRoute,
-  sectionCentre,
-  sidewaysRoute,
+  sidewaysSpacing,
 } from "@features/home/runtime/flight-path";
 import { recordVisit, startRootState } from "@lib/root-state";
-import { sectionPaths } from "@lib/site-nav";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const sfx = vi.hoisted(() => ({ playSfx: vi.fn(), wakeSfx: vi.fn() }));
@@ -18,15 +23,19 @@ vi.mock("@lib/sfx", () => sfx);
 
 const SITE = "https://m4t.tf";
 const url = (path: string) => new URL(path, SITE);
-const ahead = sectionCentre();
 const SUPPLEMENTARY_PATHS = ["/about", "/cv", "/contact", "/privacy", "/developers"];
+const SLOTS = [1, -1, 2, 3, 4];
 const viewport = { width: 1920, height: 1080 };
-const sideways = (direction: "right" | "left") =>
-  sidewaysRoute(direction, viewport.width, viewport.height);
-const centreOf = (index: number) => sectionCentre(index / sectionPaths.length);
-const turnOf = (path: string) => centreOf(sectionPaths.indexOf(path));
-const pan = (from: string, to: string) =>
-  panRoute(turnOf(from), turnOf(to), viewport.width, viewport.height);
+const spacing = sidewaysSpacing(viewport);
+const placed = (path: string): Vec3 => {
+  const position = positionOf(path, viewport);
+  if (!position) throw new Error(`${path} has no place`);
+  return position;
+};
+const offsetOf = (from: string, to: string): Vec3 => {
+  const [a, b] = [placed(from), placed(to)];
+  return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+};
 const SECTION_PLACES = [
   ["/blog", "/blog"],
   ["/blog/design", "/blog"],
@@ -76,30 +85,79 @@ class FakeCard {
 const route = (from: string, to: string, reducedMotion = false) =>
   flightRoute({ from: url(from), to: url(to), reducedMotion, viewport });
 
-describe("flightRoute", () => {
-  it("flies forward from the homepage into every section's sphere, whatever the link", () => {
+const travelled = (journey: readonly string[]) =>
+  journey
+    .slice(1)
+    .map((to, i): Vec3 => {
+      const flight = route(journey[i] ?? to, to);
+      return flight ? frameAt(flight, 1).leaving.camera : [0, 0, 0];
+    })
+    .reduce((sum, step) => [sum[0] + step[0], sum[1] + step[1], sum[2] + step[2]], [0, 0, 0]);
+
+describe("positionOf", () => {
+  it("puts the homepage at the origin and each section page on its section sphere", () => {
+    expect(placed("/")).toEqual([0, 0, 0]);
     for (const [path, section] of SECTION_PLACES) {
-      expect(route("/", path)).toEqual({ direction: "forward", section: turnOf(section) });
+      const [x, y, z] = placed(path);
+      const [sx, sy, sz] = placed(section);
+      expect([x, y]).toEqual([sx, sy]);
+      expect(z).toBe(path.startsWith("/posts/") ? 2 * sz : sz);
+      expect(sz).toBe(14);
     }
   });
 
-  it("flies back home from every section place, from that section's sphere", () => {
-    for (const [path, section] of SECTION_PLACES) {
-      expect(route(path, "/")).toEqual({ direction: "back", section: turnOf(section) });
-      expect(route(`${path}/`, "/")).toEqual({ direction: "back", section: turnOf(section) });
+  it("lines CV up left of the homepage and the other supplementary pages right", () => {
+    for (const [i, path] of SUPPLEMENTARY_PATHS.entries()) {
+      const [x, y, z] = placed(path);
+      expect(x).toBeCloseTo((SLOTS[i] ?? 0) * spacing, 10);
+      expect([y, z]).toEqual([0, 0]);
     }
   });
 
-  it("flies a page with no place back home from straight ahead", () => {
+  it("gives a page with no place no position", () => {
     for (const path of ["/postscript", "/about/nothing", "/posts"]) {
-      expect(route(path, "/")).toEqual({ direction: "back", section: ahead });
+      expect(positionOf(path, viewport)).toBeUndefined();
+    }
+  });
+});
+
+describe("flightRoute", () => {
+  const shape = (from: string, to: string) => {
+    const flight = route(from, to);
+    return (
+      flight && { direction: flight.direction, offset: flight.offset, passing: flight.passing }
+    );
+  };
+  const expected = (direction: string, from: string, to: string, ...passing: string[]) => ({
+    direction,
+    offset: offsetOf(from, to),
+    passing: passing.map((path) => offsetOf(from, path)),
+  });
+  const ROW = ["/about", "/contact", "/privacy", "/developers"];
+
+  it("flies forward from the homepage to every section place, past Blog to a post", () => {
+    for (const [path] of SECTION_PLACES) {
+      const post = path.startsWith("/posts/");
+      expect(shape("/", path)).toEqual(expected("forward", "/", path, ...(post ? ["/blog"] : [])));
+    }
+    expect(route("/", "/posts/hello")?.offset[2]).toBe(28);
+  });
+
+  it("flies back home from every section place, from where it sits", () => {
+    for (const [path] of SECTION_PLACES) {
+      const post = path.startsWith("/posts/");
+      const back = expected("back", path, "/", ...(post ? ["/blog"] : []));
+      expect(shape(path, "/")).toEqual(back);
+      expect(shape(`${path}/`, "/")).toEqual(back);
     }
   });
 
-  it("flies between a section page and its subpage straight ahead, forward and back", () => {
+  it("flies between a section page and its subpage one section depth, forward and back", () => {
     for (const parent of ["/blog", "/blog/design"]) {
-      expect(route(parent, "/posts/hello")).toEqual({ direction: "forward", section: ahead });
-      expect(route("/posts/hello", parent)).toEqual({ direction: "back", section: ahead });
+      expect(route(parent, "/posts/hello")).toMatchObject({ direction: "forward", passing: [] });
+      expect(route(parent, "/posts/hello")?.offset).toEqual([0, 0, 14]);
+      expect(route("/posts/hello", parent)).toMatchObject({ direction: "back", passing: [] });
+      expect(route("/posts/hello", parent)?.offset).toEqual([0, 0, -14]);
     }
   });
 
@@ -116,54 +174,129 @@ describe("flightRoute", () => {
     }
   });
 
-  it("pans between sections at any level, the reverse along the negated heading", () => {
-    for (const [from, fromSection] of SECTION_PLACES) {
-      for (const [to, toSection] of SECTION_PLACES) {
-        if (fromSection === toSection) continue;
-        expect(route(from, to)).toEqual(pan(fromSection, toSection));
-      }
+  it("pans straight across the ring between sections, out of and into a post through Blog", () => {
+    const pairs = SECTION_PLACES.flatMap(([from, fromSection]) =>
+      SECTION_PLACES.filter(([, toSection]) => toSection !== fromSection).map(([to]) => [from, to]),
+    );
+    for (const [from = "/", to = "/"] of pairs) {
+      const via = `${from}${to}`.includes("/posts/") ? ["/blog"] : [];
+      expect(shape(from, to)).toEqual(expected("pan", from, to, ...via));
     }
-    const there = pan("/blog", "/photography");
-    const back = pan("/photography", "/blog");
-    expect(there.direction).toBe("pan");
-    expect(back.destination[0]).toBeCloseTo(-there.destination[0], 10);
-    expect(back.destination[1]).toBeCloseTo(-there.destination[1], 10);
+    expect(Math.hypot(...offsetOf("/blog", "/projects"))).toBeCloseTo(3.4, 10);
+    expect(route("/projects", "/blog")?.offset).toEqual(offsetOf("/projects", "/blog"));
+    expect(route("/posts/hello", "/music")?.offset[2]).toBe(-14);
   });
 
-  it("flies right from any place to a supplementary page", () => {
-    for (const to of SUPPLEMENTARY_PATHS) {
-      for (const from of ["/", "/blog", "/posts/hello", "/vignettes/first", "/postscript"]) {
-        expect(route(from, to)).toEqual(sideways("right"));
-        expect(route(from, `${to}/`)).toEqual(sideways("right"));
+  it("flies sideways along the row of supplementary pages, through the homepage", () => {
+    expect(shape("/", "/about")).toEqual(expected("right", "/", "/about"));
+    expect(shape("/about", "/")).toEqual(expected("left", "/about", "/"));
+    expect(shape("/about", "/contact")).toEqual(expected("right", "/about", "/contact"));
+    expect(shape("/", "/cv")).toEqual(expected("left", "/", "/cv"));
+    expect(shape("/about", "/cv")).toEqual(expected("left", "/about", "/cv", "/"));
+    expect(shape("/cv", "/about")).toEqual(expected("right", "/cv", "/about", "/"));
+    expect(shape("/blog", "/cv")).toEqual(expected("left", "/blog", "/cv", "/"));
+    expect(shape("/blog", "/about")).toEqual(expected("right", "/blog", "/about", "/"));
+    expect(shape("/blog", "/developers")).toEqual(
+      expected("right", "/blog", "/developers", "/", ...ROW.slice(0, 3)),
+    );
+    expect(shape("/posts/hello", "/developers")).toEqual(
+      expected("right", "/posts/hello", "/developers", "/blog", "/", ...ROW.slice(0, 3)),
+    );
+    expect(shape("/developers", "/")).toEqual(
+      expected("left", "/developers", "/", ...ROW.slice(0, 3).reverse()),
+    );
+    expect(shape("/about", "/music")).toEqual(expected("left", "/about", "/music", "/"));
+    for (const to of ROW) {
+      for (const from of ["/", "/blog", "/posts/hello", "/vignettes/first"]) {
+        expect(route(from, to)?.direction).toBe("right");
+        expect(route(to, from)?.direction).toBe("left");
+        expect(route(from, `${to}/`)).toEqual(route(from, to));
       }
       expect(route(to, `${to}/`)).toBeUndefined();
     }
+    expect(route("/blog", "/developers")?.offset[2]).toBe(-14);
   });
 
-  it("flies between supplementary pages right to a later one and left to an earlier one", () => {
-    for (const [i, from] of SUPPLEMENTARY_PATHS.entries()) {
-      for (const [j, to] of SUPPLEMENTARY_PATHS.entries()) {
-        if (i === j) continue;
-        expect(route(from, to)).toEqual(sideways(j > i ? "right" : "left"));
+  it("seeds each flight's jostle from its two pages alone", () => {
+    expect(route("/blog", "/about")?.seed).toBe(route("/blog/", "/about")?.seed);
+    expect(route("/blog", "/about")?.seed).not.toBe(route("/about", "/blog")?.seed);
+    expect(route("/", "/blog")?.seed).not.toBe(route("/", "/music")?.seed);
+  });
+
+  it("brings a journey back to where it started", () => {
+    for (const journey of [
+      ["/", "/blog", "/developers", "/"],
+      ["/about", "/blog", "/about"],
+      ["/", "/posts/hello", "/"],
+      ["/posts/hello", "/music", "/posts/hello"],
+      ["/blog", "/projects", "/photography", "/blog"],
+    ]) {
+      for (const axis of travelled(journey)) expect(axis).toBeCloseTo(0, 10);
+    }
+  });
+
+  it("adds every flight of any journey up to the offset between its two ends", () => {
+    const pages = ["/", ...SUPPLEMENTARY_PATHS, ...SECTION_PLACES.map(([path]) => path)];
+    let seed = 7;
+    const next = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (let run = 0; run < 60; run++) {
+      const journey = Array.from(
+        { length: 2 + Math.floor(next() * 8) },
+        () => pages[Math.floor(next() * pages.length)] ?? "/",
+      );
+      const total = travelled(journey);
+      const expected = offsetOf(journey[0] ?? "/", journey.at(-1) ?? "/");
+      for (const axis of [0, 1, 2] as const) expect(total[axis]).toBeCloseTo(expected[axis], 9);
+    }
+  });
+
+  it("passes in front of real pages' spheres, in the world they share", () => {
+    const pages = ["/", ...SUPPLEMENTARY_PATHS, ...SECTION_PLACES.map(([path]) => path)];
+    const world = pages.map(placed);
+    for (const from of pages) {
+      for (const to of pages) {
+        const flight = route(from, to);
+        if (!flight || !("passes" in flight)) continue;
+        const start = placed(from);
+        for (const [i, centre] of flight.passing.entries()) {
+          const sphere: Vec3 = [start[0] + centre[0], start[1] + centre[1], start[2] + centre[2]];
+          const nearest = Math.min(
+            ...world.map((place) =>
+              Math.hypot(place[0] - sphere[0], place[1] - sphere[1], place[2] - sphere[2]),
+            ),
+          );
+          expect(nearest).toBeLessThan(1e-9);
+          const camera = frameAt(flight, flight.passes[i] ?? 0).leaving.camera;
+          const eye: Vec3 = [start[0] + camera[0], start[1] + camera[1], start[2] + camera[2]];
+          expect(Math.hypot(eye[0] - sphere[0], eye[1] - sphere[1])).toBeLessThan(0.05);
+          expect(eye[2]).toBeLessThan(sphere[2]);
+        }
       }
     }
-    expect(route("/about", "/cv")).toEqual(sideways("right"));
-    expect(route("/cv", "/about")).toEqual(sideways("left"));
   });
 
-  it("flies left from a supplementary page to anything else, the CV home included", () => {
-    for (const from of SUPPLEMENTARY_PATHS) {
-      for (const to of ["/", "/postscript", ...SECTION_PLACES.map(([path]) => path)]) {
-        expect(route(from, to)).toEqual(sideways("left"));
+  it("keeps the root fade to and from a page with no place", () => {
+    for (const path of ["/postscript", "/about/nothing", "/posts"]) {
+      for (const other of ["/", "/blog", "/posts/hello", "/about"]) {
+        expect(route(path, other)).toBeUndefined();
+        expect(route(other, path)).toBeUndefined();
       }
     }
-    expect(route("/cv", "/")).toEqual(sideways("left"));
-  });
-
-  it("keeps the root fade from a page with no place to a section", () => {
-    expect(route("/postscript", "/blog")).toBeUndefined();
-    expect(route("/postscript", "/posts/hello")).toBeUndefined();
     expect(route("/", "/")).toBeUndefined();
+  });
+
+  it("declines on a viewport with no size", () => {
+    for (const size of [
+      { width: 0, height: 800 },
+      { width: 1280, height: 0 },
+    ]) {
+      expect(
+        flightRoute({ from: url("/"), to: url("/about"), reducedMotion: false, viewport: size }),
+      ).toBeUndefined();
+    }
   });
 
   it("declines under reduced motion and across origins", () => {
@@ -240,6 +373,18 @@ describe("startFlight", () => {
     afterSwap(newDocument);
     return newDocument;
   }
+
+  const windowRoute = (from: string, to: string) => {
+    const size = { width: view().innerWidth, height: view().innerHeight };
+    const planned = flightRoute({
+      from: url(from),
+      to: url(to),
+      reducedMotion: false,
+      viewport: size,
+    });
+    if (!planned) throw new Error(`${from} to ${to} does not fly`);
+    return planned;
+  };
 
   function expectLanded() {
     expect(html().dataset.flight).toBeUndefined();
@@ -390,7 +535,13 @@ describe("startFlight", () => {
     await settle();
 
     const [keyframes] = animate.mock.calls[1] as [Keyframe[]];
-    const canvasRoute = sidewaysRoute("right", 390, 664);
+    const canvasRoute = flightRoute({
+      from: url("/"),
+      to: url("/about"),
+      reducedMotion: false,
+      viewport: { width: 390, height: 664 },
+    });
+    if (!canvasRoute) throw new Error("the homepage to About does not fly");
     expect(keyframes).toEqual(cardKeyframes(canvasRoute, "arriving", focalPixels(390, 664)));
   });
 
@@ -406,13 +557,13 @@ describe("startFlight", () => {
     advance(450);
 
     expect(cards.map((card) => card.currentTime)).toEqual([450, 450]);
-    expect(flightFrame()).toEqual(frameAt({ direction: "forward", section: centreOf(0) }, 0.5));
+    expect(flightFrame()).toEqual(frameAt(windowRoute("/", "/blog"), 0.5));
 
     advance(600);
 
     for (const card of cards) expect(card.finish).toHaveBeenCalledTimes(1);
     expect(frames).toHaveLength(0);
-    expect(flightFrame()).toEqual(frameAt({ direction: "forward", section: centreOf(0) }, 1));
+    expect(flightFrame()).toEqual(frameAt(windowRoute("/", "/blog"), 1));
   });
 
   it("launches the cards on the first frame after ready, not the stale clock ready sees", async () => {
@@ -425,7 +576,7 @@ describe("startFlight", () => {
     advance(400);
 
     expect(cards.map((card) => card.currentTime)).toEqual([0, 0]);
-    expect(flightFrame()).toEqual(frameAt({ direction: "forward", section: centreOf(0) }, 0));
+    expect(flightFrame()).toEqual(frameAt(windowRoute("/", "/blog"), 0));
 
     advance(450);
 
@@ -468,16 +619,20 @@ describe("startFlight", () => {
     transition.resolveReady();
     await settle();
 
-    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([1400, 1400]);
+    const planned = windowRoute("/blog", "/about");
+    if (!("pulled" in planned)) throw new Error("Blog to About is not a sideways flight");
+    const cruising = Math.round((planned.ms * (planned.pulled + planned.pushing)) / 2);
+    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([
+      planned.ms,
+      planned.ms,
+    ]);
     expect(cards).toHaveLength(2);
     expect(animateBackdrop).not.toHaveBeenCalled();
     expect(backdrop.style.getPropertyValue("--depth-fog")).toBe("");
     expect(flightFrame()?.fog).toBe(0.3);
     advance(0);
-    advance(700);
-    expect(flightFrame()).toEqual(
-      frameAt(sidewaysRoute("right", view().innerWidth, view().innerHeight), 700 / 1400),
-    );
+    advance(cruising);
+    expect(flightFrame()).toEqual(frameAt(planned, cruising / planned.ms));
     expect(flightFrame()?.fog).toBeCloseTo(1, 10);
     cards[0]?.resolveReady();
     await settle();
@@ -504,7 +659,7 @@ describe("startFlight", () => {
     expect(back.documentElement.dataset.motion).toBeUndefined();
   });
 
-  it("pans between sections over 1400ms with the destination's entrance kept", async () => {
+  it("pans between sections on the route's clock with the destination's entrance kept", async () => {
     const transition = new FakeViewTransition();
     const newDocument = swap(prepare("/blog", "/photography"), transition);
 
@@ -515,24 +670,22 @@ describe("startFlight", () => {
     transition.resolveReady();
     await settle();
 
-    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([1400, 1400]);
+    const panned = windowRoute("/blog", "/photography");
+    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([
+      panned.ms,
+      panned.ms,
+    ]);
     advance(0);
-    advance(700);
-    const panned = panRoute(
-      turnOf("/blog"),
-      turnOf("/photography"),
-      view().innerWidth,
-      view().innerHeight,
-    );
+    advance(panned.ms / 2);
     expect(flightFrame()).toEqual(frameAt(panned, 0.5));
     expect(flightFrame()?.leaving.opacity).toBe(1);
     expect(flightFrame()?.arriving.opacity).toBe(1);
   });
 
-  it("flies between supplementary pages by their order, skipping only a revisit's entrance", () => {
+  it("flies between supplementary pages by where they sit, skipping only a revisit's entrance", () => {
     recordVisit("/contact");
     for (const [from, to, direction, motion] of [
-      ["/about", "/cv", "right", undefined],
+      ["/about", "/cv", "left", undefined],
       ["/developers", "/contact", "left", "revisit"],
     ] as const) {
       const newDocument = swap(prepare(from, to), new FakeViewTransition());

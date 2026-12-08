@@ -18,8 +18,8 @@ sphere centre's depth, so it scales and moves with that sphere's perspective.
 launch, and falls back to the window when the canvas has no box. The card must
 follow the surface the sphere is drawn on, not the viewport units:
 
-- Its larger side sets the focal length (`focalPixels`) and the sideways
-  spacing, as the sphere is drawn.
+- Its larger side sets the focal length (`focalPixels`) and the row
+  spacing of the supplementary pages, as the sphere is drawn.
 - `--flight-centre` is the canvas's vertical centre, the point each card scales
   about. Mobile `vh` measures the viewport with the browser toolbar hidden, so
   `50vh` would sit below the sphere's centre whenever the toolbar shows.

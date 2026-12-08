@@ -6,7 +6,8 @@ discovery surface for agents. This glossary names the concepts of that surface.
 ## Language
 
 Terms for the header, footer and other chrome are in
-[GLOSSARY-chrome.md](GLOSSARY-chrome.md).
+[GLOSSARY-chrome.md](GLOSSARY-chrome.md); terms for the sphere flight are in
+[GLOSSARY-flight.md](GLOSSARY-flight.md).
 
 ### Content
 
@@ -64,22 +65,6 @@ _Avoid_: glyph, marquee, ticker
 The wireframe sphere a section's pages sit in, one of six on a circle ahead of the
 homepage's sphere; all look alike, and the section's content tells them apart.
 _Avoid_: section globe, orb, planet
-
-**Sphere flight**:
-The page transition that flies between the spheres of two pages, whichever link
-was used: forward or back between spheres, a section pan or a sideways flight.
-_Avoid_: zoom, warp, page turn
-
-**Sideways flight**:
-The sphere flight to a supplementary page, between two, or from one to any page:
-the camera pulls back to show the whole sphere, pans to the one beside it and
-pushes in.
-_Avoid_: slide, pan transition
-
-**Section pan**:
-The sphere flight between two sections: pull back, pan across the ring from one
-section sphere to the other, push in.
-_Avoid_: slide, swipe
 
 **Page accent**:
 The colour of a page's section, taken from that section's homepage wash

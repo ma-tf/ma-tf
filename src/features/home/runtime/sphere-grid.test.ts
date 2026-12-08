@@ -357,7 +357,7 @@ describe("startSphereGrid", () => {
     expect(frames).toHaveLength(0);
   });
 
-  it("draws both spheres with their own opacity during a flight", async () => {
+  it("draws both spheres and those it passes, each with its own opacity, during a flight", async () => {
     const startSphereGrid = await loadDriver();
     const canvas = renderSphere();
     const stop = startSphereGrid();
@@ -365,16 +365,19 @@ describe("startSphereGrid", () => {
       leaving: { camera: [0, 0, 1], opacity: 0.4 },
       arriving: { camera: [0, 0, -12], opacity: 0.7 },
       fog: DEPTH_FOG,
+      passing: [{ camera: [0, 0, -5], opacity: 0.25 }],
     };
     step(1);
     stop?.();
 
-    const [leaving, arriving] = spheresIn(lastPaint(canvas));
-    expect(lastPaint(canvas).strokes).toHaveLength(2 * CIRCLES);
+    const [leaving, arriving, passed] = spheresIn(lastPaint(canvas));
+    expect(lastPaint(canvas).strokes).toHaveLength(3 * CIRCLES);
     expect(spheresOn(canvas)).toEqual([
       [0.4, CIRCLES],
       [0.7, CIRCLES],
+      [0.25, CIRCLES],
     ]);
+    expect(passed?.shape).not.toBe(arriving?.shape);
     expect(leaving?.shape).toMatch(/M \S+ \S+ L /);
     expect(arriving?.shape).toMatch(/M \S+ \S+ L /);
     expect(arriving?.shape).not.toBe(leaving?.shape);
@@ -389,6 +392,7 @@ describe("startSphereGrid", () => {
       leaving: { camera: [0, 0, 0.2], opacity: 1 },
       arriving: { camera: [0, 0, -12], opacity: 0 },
       fog: DEPTH_FOG,
+      passing: [],
     };
     step(1);
     const leavingOnly = spheresOn(canvas);
@@ -396,6 +400,7 @@ describe("startSphereGrid", () => {
       leaving: { camera: [0, 0, 13], opacity: 0 },
       arriving: { camera: [0, 0, 0.2], opacity: 0.5 },
       fog: DEPTH_FOG,
+      passing: [],
     };
     step(1);
     stop?.();
@@ -416,6 +421,7 @@ describe("startSphereGrid", () => {
       leaving: { camera: [0, 0, 0.2], opacity: 1 },
       arriving: { camera: [0, 0, -12], opacity: 0 },
       fog: DEPTH_FOG,
+      passing: [],
     };
     step(1, FRAME_STEP_MS);
     const flying = shapeOn(canvas);
@@ -439,6 +445,7 @@ describe("startSphereGrid", () => {
       leaving: { camera: [0, 0, 13], opacity: 0.2 },
       arriving: { camera: [0, 0, 0], opacity: 1 },
       fog: 1,
+      passing: [],
     };
     step(1);
     const inFlight = paintsOn(canvas).length;
@@ -480,10 +487,10 @@ describe("startSphereGrid", () => {
       leaving: { camera: [0, 0, -3], opacity: 0.5 },
       arriving: { camera: [8, 0, -3], opacity: 1 },
     } as const;
-    flight.frame = { ...views, fog: 0.6 };
+    flight.frame = { ...views, fog: 0.6, passing: [] };
     step(1, FRAME_STEP_MS);
     const lifting = lastPaint(canvas);
-    flight.frame = { ...views, fog: 1 };
+    flight.frame = { ...views, fog: 1, passing: [] };
     step(1, FRAME_STEP_MS);
     stop?.();
 
@@ -604,6 +611,7 @@ describe("startSphereGrid", () => {
       leaving: { camera: [0, 0, 1], opacity: 0.4 },
       arriving: { camera: [0, 0, -12], opacity: 0.7 },
       fog: DEPTH_FOG,
+      passing: [],
     };
     step(1);
     stop?.();

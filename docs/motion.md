@@ -19,7 +19,7 @@ breakpoint or motion condition stops holding.
 | Scroll  | width ≤ 767px | `scroll`    | `[data-parallax*]` layers inside every `[data-parallax-scroll]` frame, plus `[data-parallax-push]`    |
 | Sphere  | always        | `rAF` clock | every `canvas[data-sphere-grid]`; spin (one turn per 960s) and sway at 15fps, every frame in a flight |
 
-- The breakpoint is `(max-width: 767px)`; the pointer driver is the inverse.
+- The breakpoint is `(max-width: 767px)`; pointer is the inverse.
 - All three drivers stand down while `(prefers-reduced-motion: reduce)` matches.
 - The pointer driver eases toward the cursor; the scroll driver is written
   directly. The sphere driver re-projects the wireframe each frame, so rotation
@@ -67,14 +67,15 @@ count. Fragments follow a gentler 2000px curve, tilting up to 12°.
 ## Also in this topic
 
 - [Page transitions](motion-transitions.md) — theme sweep, crossfade, sphere flight.
-- [Sideways flight and section pan](motion-sideways.md) — supplementary pages; between sections.
-- [Motion attributes](motion-attributes.md) — `data-parallax*` attribute and default.
+- [Sideways flight and section pan](motion-sideways.md) — supplementary pages; sections.
+- [Flight route and timing](motion-flight-route.md) — waypoints, speed, jostle.
+- [Motion attributes](motion-attributes.md) — `data-parallax*`.
 - [Glyph resolve](motion-resolve.md) — alien-font titles and fragments.
 - [Cut lines](motion-cut-lines.md) — cropped text behind homepage titles.
 - [Still life background](motion-background.md) — still life and footer overlap.
-- [Reduced motion and the motion control](motion-control.md) — reduced-motion and `data-motion` gates.
-- [Animated icons](motion-icons.md) — hand-animated Phosphor icons.
+- [Reduced motion and the motion control](motion-control.md) — `data-motion` gates.
+- [Animated icons](motion-icons.md) — hand-animated icons.
 - [Reveal trigger](motion-reveal.md) — the reveal and the fold.
 - [Projects entrance](motion-projects.md) — phases, typewriter sequence.
 - [CSS animation utilities](motion-utilities.md) — entrances, reveals, delay tokens.
-- [CSS layout and driver state utilities](motion-layout-utilities.md) — layout utilities, `parallax-active`.
+- [CSS layout and driver state utilities](motion-layout-utilities.md) — `parallax-active`.
