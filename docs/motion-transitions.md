@@ -16,23 +16,24 @@ flight's timing exemption.
 
 ## Sphere flight
 
-Every placed page has a fixed position in one world (`positionOf` in
-`src/features/home/runtime/flight.ts`; units are sphere radii):
+Every placed page has a fixed place in one world (`placeOf` in
+`src/lib/page-inventory.ts`, located by `placeCentre` in
+`src/features/home/runtime/flight-path.ts`; units are sphere radii):
 
 - The homepage's sphere sits at the origin.
 - Each section sphere sits on an upright circle of radius 3.4, 14 ahead: Blog
-  at the top, the rest clockwise in `sectionPaths` order
-  (`src/lib/site-nav.ts`). Section pages and views share their section's sphere;
+  at the top, the rest clockwise in the page inventory's section order.
+  Section pages and views share their section's sphere;
   posts sit 14 further ahead of Blog's.
 - Supplementary pages sit in a row through the homepage at its depth, CV to its
   left and the rest to its right
   ([Sideways flight and section pan](motion-sideways.md)).
 
-`flightRoute` flies the difference between the two pages' positions, whatever
+`flightRoute` flies the difference between the two pages' places, whatever
 the link, so every journey lands where its pages sit and Back reverses it. It
 passes the spheres of the pages in between, at a speed set by the route's length
 ([Flight route and timing](motion-flight-route.md)). Two pages at the same
-position, such as two tags, and any page with no position keep the root fade. A
+place, such as two tags, and any page with no place keep the root fade. A
 page and its direct ancestor fly **forward** or **back** (the homepage and a
 section page, view or post; a section page or view and a post); every other
 pair flies **sideways** or, between two sections, by **section pan**.

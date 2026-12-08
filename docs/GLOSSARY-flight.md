@@ -26,6 +26,17 @@ The line of supplementary pages' spheres through the homepage's, one step
 apart: CV to its left; About, Contact, Privacy and Developers to its right.
 _Avoid_: strip, carousel, track
 
+**Place**:
+Where a page sits in the world: the homepage's sphere, a step along the row, or a
+section sphere, with a section's subpages one sphere deeper than its section page.
+A page with no place never flies.
+_Avoid_: position, location
+
+**Passage**:
+The places a sphere flight passes between two pages' places, and whether it goes
+deeper or back, pans across the ring or flies sideways.
+_Avoid_: path, itinerary
+
 **Waypoint**:
 A sphere a sphere flight passes on its route between the two pages, such as the
 homepage's on Blog to About; the route turns, or runs straight on, there.

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { Input as InputPrimitive } from "@base-ui/react/input";
+import { prefersReducedMotion } from "@lib/client/reduced-motion";
 import { cn } from "cn";
 import { useEffect, useState } from "react";
 
@@ -24,7 +25,7 @@ function FaqInput({ className, type, value, onFocus, onBlur, ...props }: Compone
   useEffect(() => {
     setFading(false);
     if (!idle) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     const timer = window.setInterval(() => {
       setFading(true);
     }, ROTATE_MS);

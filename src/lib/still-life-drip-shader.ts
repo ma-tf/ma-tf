@@ -1,3 +1,4 @@
+import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 const CYCLE_MS = 4000;
 const START_DELAY_MS = 2200;
 const FORM_END = 900;
@@ -7,7 +8,6 @@ const IMPACT = 2400;
 const SPLASH_END = 2950;
 const STATIC_FRAME_MS = 1250;
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const MOBILE_QUERY = "(max-width: 767px)";
 const CANVAS_SELECTOR = "[data-still-life-drip-canvas]";
 

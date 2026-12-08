@@ -1,21 +1,12 @@
 {
+  "permissions": {
+    "deny": [],
+    "ask": []
+  },
+  "disabledMcpjsonServers": [
+    "github"
+  ],
   "enabledPlugins": {
     "cloudflare@claude-plugins-official": true
-  },
-  "disabledMcpjsonServers": ["github"],
-  "permissions": {
-    "deny": [
-      "Bash(git switch -c *)",
-      "Bash(git switch -C *)",
-      "Bash(git switch --create *)",
-      "Bash(git switch --force-create *)",
-      "Bash(git switch --orphan *)",
-      "Bash(git checkout -b *)",
-      "Bash(git checkout -B *)",
-      "Bash(git checkout --orphan *)",
-      "Bash(git worktree add *)",
-      "EnterWorktree"
-    ],
-    "ask": ["Bash(git branch *)"]
   }
 }

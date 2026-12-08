@@ -1,4 +1,4 @@
-import type { PageEntry } from "@features/discovery/page-inventory";
+import type { PageEntry } from "@features/discovery/page-entries";
 
 import { escapeXml } from "@features/discovery/xml";
 

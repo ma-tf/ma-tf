@@ -1,12 +1,10 @@
 // @vitest-environment happy-dom
 import {
-  RESOLVE_END_EVENT,
-  RESOLVE_START_EVENT,
-  isResolveRunning,
-  startTitleResolve,
-} from "@lib/glyph-resolve";
+  createScriptedEntrance,
+  finishScriptedEntrances,
+  scriptedEntranceRunning,
+} from "@lib/client/entrance";
 import { startMotionControl } from "@lib/motion-control";
-import { TYPEWRITER_END_EVENT, TYPEWRITER_START_EVENT } from "@lib/typewriter";
 import { navigate } from "astro:transitions/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -47,6 +45,13 @@ function runningAnimation() {
   } as unknown as Animation;
 }
 
+function scriptedEntrance() {
+  const finish = vi.fn(() => entrance.end());
+  const entrance = createScriptedEntrance(finish);
+  entrance.start();
+  return { entrance, finish };
+}
+
 function press(control: HTMLElement, type: string, pointerType: string, clientX = 0) {
   control.dispatchEvent(new PointerEvent(type, { pointerType, clientX, clientY: 0 }));
 }
@@ -67,6 +72,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  finishScriptedEntrances();
   vi.restoreAllMocks();
   vi.mocked(navigate).mockClear();
   window.matchMedia = originalMatchMedia;
@@ -311,64 +317,41 @@ describe("startMotionControl", () => {
     expect(first.dataset.mode).toBe("reset");
     expect(second.dataset.mode).toBe("reset");
 
-    window.dispatchEvent(new Event(TYPEWRITER_START_EVENT));
+    scriptedEntrance();
 
     expect(first.dataset.mode).toBe("skip");
     expect(second.dataset.mode).toBe("skip");
     expect(second.getAttribute("aria-label")).toBe("Skip animations");
   });
 
-  it("typewriter start forces skip mode until it ends", () => {
+  it("stays on skip while a scripted entrance runs, until it ends", () => {
     addEntrance().getAnimations = () => [finishedAnimation()];
     const control = renderControl();
 
     startMotionControl();
-
     expect(control.dataset.mode).toBe("reset");
 
-    window.dispatchEvent(new Event(TYPEWRITER_START_EVENT));
-
+    const { entrance } = scriptedEntrance();
     expect(control.dataset.mode).toBe("skip");
     expect(control.getAttribute("aria-label")).toBe("Skip animations");
 
-    window.dispatchEvent(new Event(TYPEWRITER_END_EVENT));
-
+    entrance.end();
     expect(control.dataset.mode).toBe("reset");
   });
 
-  it("title resolve start forces skip mode until it ends", () => {
+  it("starts on skip over a running scripted entrance, and skip finishes it", () => {
     addEntrance().getAnimations = () => [finishedAnimation()];
+    const { finish } = scriptedEntrance();
     const control = renderControl();
 
     startMotionControl();
-    expect(control.dataset.mode).toBe("reset");
-
-    window.dispatchEvent(new Event(RESOLVE_START_EVENT));
-    expect(control.dataset.mode).toBe("skip");
-
-    window.dispatchEvent(new Event(RESOLVE_END_EVENT));
-    expect(control.dataset.mode).toBe("reset");
-  });
-
-  it("stays on skip while the title resolve runs, and skip finishes it", () => {
-    addEntrance().getAnimations = () => [finishedAnimation()];
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      '<span data-title><a href="/blog"><span data-glyph="B" data-glyph-index="0">B</span></a></span>',
-    );
-    const stop = startTitleResolve();
-    const control = renderControl();
-
-    startMotionControl();
-    expect(isResolveRunning()).toBe(true);
     expect(control.dataset.mode).toBe("skip");
 
     control.click();
 
-    expect(isResolveRunning()).toBe(false);
-    expect(document.querySelector("[data-glyph]")?.hasAttribute("data-resolved")).toBe(true);
+    expect(finish).toHaveBeenCalledOnce();
+    expect(scriptedEntranceRunning()).toBe(false);
     expect(document.documentElement.dataset.motion).toBe("skipped");
     expect(control.dataset.mode).toBe("reset");
-    stop();
   });
 });

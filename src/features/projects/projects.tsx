@@ -1,19 +1,10 @@
 import type { ComponentProps } from "react";
 
 import { Link } from "@components/link";
-import { NavButton } from "@components/nav-button";
+import { SectionNav } from "@components/section-nav";
 import { TitleStop } from "@components/title-stop";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
-
-const PROJECTS_NAVIGATION_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/blog", label: "Blog" },
-  { href: "/photography", label: "Photography" },
-  { href: "/vignettes", label: "Vignettes" },
-  { href: "/graphics", label: "Graphics" },
-  { href: "/music", label: "Music" },
-] as const;
 
 const PROJECT_ENTRANCE_STAGGERS = [
   "animation-stagger-0",
@@ -94,16 +85,10 @@ export function ProjectsTitle({ children, className, ...props }: ComponentProps<
 
 export function ProjectsNavigation() {
   return (
-    <nav
+    <SectionNav
+      path="/projects"
       className="flex w-fit animate-fade-in flex-col items-stretch gap-1 animation-delay-650"
-      aria-label="Section navigation"
-    >
-      {PROJECTS_NAVIGATION_LINKS.map(({ href, label }) => (
-        <NavButton key={href} href={href}>
-          {label}
-        </NavButton>
-      ))}
-    </nav>
+    />
   );
 }
 

@@ -2,7 +2,8 @@
 import { HomePage } from "@features/home/home";
 import { DEFAULT_PLACEMENT } from "@features/home/runtime/fragment-placement";
 import { SphereBackdrop } from "@features/home/sphere";
-import { HOME_TITLE_COUNT, HOME_TITLE_LETTERS } from "@lib/home-load";
+import { HOME_TITLE_LETTERS, HOME_TITLE_START_MS, HOME_TITLE_STEP_MS } from "@lib/home-load";
+import { sections } from "@lib/page-inventory";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -19,7 +20,7 @@ describe("HomePage title glyphs", () => {
     document.body.innerHTML = renderToStaticMarkup(<HomePage />);
     const glyphs = Array.from(document.querySelectorAll<HTMLElement>("[data-title] [data-glyph]"));
 
-    expect(document.querySelectorAll("[data-title]")).toHaveLength(HOME_TITLE_COUNT);
+    expect(document.querySelectorAll("[data-title]")).toHaveLength(sections.length);
     expect(glyphs).toHaveLength(HOME_TITLE_LETTERS);
     expect(glyphs.map((glyph) => Number(glyph.dataset.glyphIndex))).toEqual(
       glyphs.map((_, index) => index),
@@ -89,6 +90,20 @@ describe("HomePage decorators", () => {
       expect(html).toContain(`animation-delay-${delay}`);
     }
     expect(html).not.toMatch(/animate-fade-in[^"]*bg-muted\/50|bg-muted\/50[^"]*animate-fade-in/);
+  });
+
+  it("gives every section its own row tilt and title flicker in load order", () => {
+    document.body.innerHTML = renderToStaticMarkup(<HomePage />);
+    const rows = Array.from(document.querySelectorAll<HTMLElement>("nav > .section"));
+
+    expect(rows).toHaveLength(sections.length);
+    rows.forEach((row, index) => {
+      const flicker = row.querySelector("[data-title] a .animate-fade-in");
+      expect(row.className).toMatch(/(^| )-?tilt-x-\d+ tilt-z-\d+/);
+      expect(flicker?.classList).toContain(
+        `animation-delay-${HOME_TITLE_START_MS + index * HOME_TITLE_STEP_MS}`,
+      );
+    });
   });
 
   it("lifts the bottom plate only for washes that carry an image", () => {

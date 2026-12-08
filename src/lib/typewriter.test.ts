@@ -1,5 +1,10 @@
 // @vitest-environment happy-dom
-import { finishTypewriter, isTypewriterRunning, startTypewriter } from "@lib/typewriter";
+import {
+  finishScriptedEntrances,
+  scriptedEntranceRunning,
+  watchScriptedEntrances,
+} from "@lib/client/entrance";
+import { startTypewriter } from "@lib/typewriter";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const START_DELAY = 4100;
@@ -17,7 +22,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  finishTypewriter();
+  finishScriptedEntrances();
   vi.useRealTimers();
   vi.restoreAllMocks();
   delete document.documentElement.dataset.flight;
@@ -38,7 +43,7 @@ describe("startTypewriter", () => {
     document.documentElement.dataset.flight = "right";
     startTypewriter();
 
-    expect(isTypewriterRunning()).toBe(true);
+    expect(scriptedEntranceRunning()).toBe(true);
     await vi.advanceTimersByTimeAsync(START_DELAY);
     expect(typed()).toBe(0);
 
@@ -53,18 +58,12 @@ describe("startTypewriter", () => {
     document.documentElement.dataset.flight = "right";
     startTypewriter();
 
-    finishTypewriter();
+    finishScriptedEntrances();
     delete document.documentElement.dataset.flight;
     await vi.advanceTimersByTimeAsync(START_DELAY);
 
     expect(typed()).toBe(2);
-    expect(isTypewriterRunning()).toBe(false);
-  });
-
-  it("declines on a revisit", () => {
-    document.documentElement.dataset.motion = "revisit";
-    startTypewriter();
-    expect(isTypewriterRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
   });
 
   it("shows a caret unless the target turns it off", () => {
@@ -72,7 +71,7 @@ describe("startTypewriter", () => {
     vi.advanceTimersByTime(START_DELAY);
     expect(document.querySelectorAll(".typewriter-caret")).toHaveLength(1);
 
-    finishTypewriter();
+    finishScriptedEntrances();
     document.body.innerHTML = '<p data-typewriter data-typewriter-caret="off">Hi</p>';
     startTypewriter();
     vi.advanceTimersByTime(1);
@@ -119,7 +118,7 @@ describe("startTypewriter with several targets", () => {
       [2, 2, 0],
       [2, 2, 1],
     ]);
-    expect(isTypewriterRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
   });
 
   it("marks each target done as it finishes typing", () => {
@@ -140,7 +139,7 @@ describe("startTypewriter with several targets", () => {
   it("marks every target done when skipped", () => {
     startTypewriter();
     vi.advanceTimersByTime(100);
-    finishTypewriter();
+    finishScriptedEntrances();
     expect(document.querySelectorAll("[data-typewriter-done]")).toHaveLength(3);
   });
 
@@ -154,17 +153,40 @@ describe("startTypewriter with several targets", () => {
 
   it("finishes every target when skipped mid-sequence", () => {
     const ended = vi.fn();
-    window.addEventListener("typewriter:end", ended);
+    const stopWatching = watchScriptedEntrances((started) => {
+      if (!started) ended();
+    });
     startTypewriter();
     vi.advanceTimersByTime(100);
 
-    finishTypewriter();
+    finishScriptedEntrances();
     vi.advanceTimersByTime(1000);
 
     expect(typed()).toBe(5);
-    expect(isTypewriterRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
     expect(ended).toHaveBeenCalledTimes(1);
-    window.removeEventListener("typewriter:end", ended);
+    stopWatching();
+  });
+
+  it("finishes cleanly when a watcher skips as soon as it starts", () => {
+    const stopWatching = watchScriptedEntrances((started) => {
+      if (started) finishScriptedEntrances();
+    });
+
+    expect(() => startTypewriter()).not.toThrow();
+
+    expect(typed()).toBe(5);
+    expect(scriptedEntranceRunning()).toBe(false);
+    stopWatching();
+  });
+
+  it("declines on a revisit and leaves the text visible", () => {
+    document.documentElement.dataset.motion = "revisit";
+    startTypewriter();
+    vi.advanceTimersByTime(1000);
+    expect(scriptedEntranceRunning()).toBe(false);
+    expect(typed()).toBe(0);
+    expect(document.querySelector(".typewriter-active")).toBeNull();
   });
 
   it("declines under reduced motion and leaves the text visible", () => {
@@ -172,7 +194,7 @@ describe("startTypewriter with several targets", () => {
       (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,
     );
     startTypewriter();
-    expect(isTypewriterRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
     expect(document.querySelector(".typewriter-active")).toBeNull();
   });
 
@@ -182,6 +204,6 @@ describe("startTypewriter with several targets", () => {
     stop();
     vi.advanceTimersByTime(1000);
     expect(typed()).toBe(1);
-    expect(isTypewriterRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
   });
 });

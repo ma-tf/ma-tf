@@ -20,7 +20,7 @@ puts page-owned code in `src/features/{name}/`.
   so `tsconfig.json` and the alias loader in
   [ADR 021](021-build-scripts-resolve-path-aliases.md) are unchanged.
 - The top level of `src/lib` holds only modules shared across both tiers or
-  several features (`cdn`, `feature-flags`, `utils`, `site-nav`,
+  several features (`cdn`, `feature-flags`, `utils`, `page-inventory`,
   `command-menu`, `accept`).
 - `@lib/*` never imports `@features/*`. Shared timing a feature depends on,
   such as the **Load sequence** in `home-load`, stays in `lib` and the feature

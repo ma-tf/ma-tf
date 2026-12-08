@@ -1,3 +1,5 @@
+import type { Place } from "@lib/page-inventory";
+
 import {
   FOCAL,
   REST_CAMERA,
@@ -102,6 +104,17 @@ export function sidewaysSpacing(viewport: Viewport) {
   return pulledBackEye(viewport) * slope + SPHERE_RADIUS * Math.hypot(1, slope) + SPACING_MARGIN;
 }
 
+export function placeCentre(place: Place, viewport: Viewport): Vec3 {
+  switch (place.kind) {
+    case "homepage":
+      return [0, 0, 0];
+    case "row":
+      return [place.slot * sidewaysSpacing(viewport), 0, 0];
+    case "section":
+      return sectionCentre(place.turn, place.depth);
+  }
+}
+
 const zoomLength = (from: number, to: number) => Math.abs(Math.log(to / from));
 
 const msFor = (length: number) => {
@@ -175,16 +188,16 @@ function curvePoint(points: readonly Vec3[], segment: number, u: number): Vec3 {
 
 export function lateralRoute(
   direction: LateralRoute["direction"],
-  stops: readonly Vec3[],
+  spheres: readonly Vec3[],
   viewport: Viewport,
   seed = 0,
 ): LateralRoute {
-  const offset = stops.at(-1) ?? ORIGIN;
+  const offset = spheres.at(-1) ?? ORIGIN;
   const eye = pulledBackEye(viewport);
   const stride = sidewaysSpacing(viewport);
   const lift: Vec3 = [0, 0, REST_DEPTH - eye];
   const screen = 2 * eye * slopeOf(Math.max(viewport.width, viewport.height), viewport);
-  const pulledPoints = [ORIGIN, ...stops].map((stop) => plus(stop, lift));
+  const pulledPoints = [ORIGIN, ...spheres].map((sphere) => plus(sphere, lift));
   const points = [ORIGIN, ...pulledPoints, offset];
   const steps = pulledPoints.slice(1).map((point, i) => {
     const from = pulledPoints[i] ?? point;
@@ -250,7 +263,7 @@ export function lateralRoute(
   return {
     direction,
     offset,
-    passing: stops.slice(0, -1),
+    passing: spheres.slice(0, -1),
     eye,
     points,
     legs: routeLegs,

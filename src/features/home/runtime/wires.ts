@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@lib/client/reduced-motion";
 type WirePoint = {
   x: number;
   y: number;
@@ -50,7 +51,6 @@ const SWOOP_PER_Y = 0.12;
 const SAG_MID_SHARE = 0.5;
 const VELOCITY_SMOOTHING = 0.3;
 const FRAME_CLAMP_S = 0.05;
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 const WIRE_SHAPES: [WireShape, WireShape] = [
   { bowNear: 0.3, spanPull: 0.55, bowFar: 0.7, dropNear: 0.4, dropFar: 0.62 },
@@ -260,7 +260,7 @@ export function startHomeWires(): () => void {
     }
   };
 
-  if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
+  if (prefersReducedMotion()) {
     const repaint = () => paintRest();
     repaint();
     window.addEventListener("resize", repaint, { passive: true, signal });

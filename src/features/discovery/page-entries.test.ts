@@ -1,10 +1,11 @@
 import {
-  buildPageInventory,
+  buildPageEntries,
   routableEntries,
   routableKinds,
   staticPages,
   type PageEntry,
-} from "@features/discovery/page-inventory";
+} from "@features/discovery/page-entries";
+import { placeOf } from "@lib/page-inventory";
 import { describe, expect, it } from "vite-plus/test";
 
 const posts = [
@@ -26,9 +27,9 @@ const vignettes = [
   { slug: "fuji-sunset", title: "Fuji Sunset", description: "Sunset over Mount Fuji" },
 ];
 
-const inventory = buildPageInventory({ posts, tags, vignettes });
+const inventory = buildPageEntries({ posts, tags, vignettes });
 
-describe("buildPageInventory", () => {
+describe("buildPageEntries", () => {
   it("gives every entry a known kind and usable metadata", () => {
     const kinds = new Set(["page", "post", "tag", "vignette"]);
 
@@ -75,7 +76,7 @@ describe("buildPageInventory", () => {
   });
 
   it("encodes slugs and tags in paths", () => {
-    const encoded = buildPageInventory({
+    const encoded = buildPageEntries({
       posts: [{ slug: "a b", title: "A b", description: "x", publicationDate: new Date(0) }],
       tags: [{ tag: "c++" }],
       vignettes: [{ slug: "d/e", title: "D", description: "y" }],
@@ -100,5 +101,15 @@ describe("routableEntries", () => {
     expect(routable.some((entry) => entry.kind === "page")).toBe(true);
     expect(routable.some((entry) => entry.kind === "post")).toBe(true);
     expect(routable.some((entry) => entry.kind === "vignette")).toBe(true);
+  });
+});
+
+describe("places", () => {
+  it("gives every routable page and tag view a place in the world", () => {
+    const paths = inventory.map(({ path }) => path);
+
+    expect(paths).toContain("/posts/newer-post");
+    expect(paths).toContain("/vignettes/fuji-sunset");
+    for (const path of paths) expect(placeOf(path), path).toBeDefined();
   });
 });

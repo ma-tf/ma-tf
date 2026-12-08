@@ -1,19 +1,22 @@
-import { afterFlight } from "@lib/page-lifecycle";
+import { afterFlight, entranceDeclined } from "@lib/client/entrance";
+import { sections } from "@lib/page-inventory";
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
-export const HOME_TITLE_COUNT = 6;
 export const HOME_TITLE_START_MS = 400;
 export const HOME_TITLE_STEP_MS = 150;
 export const HOME_TITLE_FLICKER_MS = 1000;
-export const HOME_TITLE_LETTERS = 45;
+const HOME_TITLE_GLYPH_BOUNDS = sections.reduce<readonly number[]>(
+  (bounds, { label }) => [...bounds, (bounds.at(-1) ?? 0) + label.length],
+  [0],
+);
+export const HOME_TITLE_GLYPH_OFFSETS = HOME_TITLE_GLYPH_BOUNDS.slice(0, -1);
+export const HOME_TITLE_LETTERS = HOME_TITLE_GLYPH_BOUNDS.at(-1) ?? 0;
 
 export const HOME_RESOLVE_STEP_MS = 20;
 export const HOME_RESOLVE_MS = 90;
 export const HOME_RESOLVE_FRAMES = 3;
 
 export const HOME_RESOLVE_START_MS =
-  HOME_TITLE_START_MS + (HOME_TITLE_COUNT - 1) * HOME_TITLE_STEP_MS + HOME_TITLE_FLICKER_MS;
+  HOME_TITLE_START_MS + (sections.length - 1) * HOME_TITLE_STEP_MS + HOME_TITLE_FLICKER_MS;
 
 export function resolveSpan(letters: number) {
   if (letters <= 0) return 0;
@@ -22,20 +25,9 @@ export function resolveSpan(letters: number) {
 
 export const HOME_LOAD_MS = HOME_RESOLVE_START_MS + resolveSpan(HOME_TITLE_LETTERS);
 
-export function homeMotionDeclined() {
-  return (
-    window.matchMedia(REDUCED_MOTION_QUERY).matches ||
-    Boolean(document.documentElement.dataset.motion)
-  );
-}
-
-export function homeLoadDelay() {
-  return homeMotionDeclined() ? 0 : HOME_LOAD_MS;
-}
-
 export function startAfterHomeLoad(start: () => (() => void) | void): () => void {
   let cleanup: (() => void) | void;
-  const delay = homeLoadDelay();
+  const delay = entranceDeclined() ? 0 : HOME_LOAD_MS;
   if (delay === 0) {
     cleanup = start();
     return () => cleanup?.();

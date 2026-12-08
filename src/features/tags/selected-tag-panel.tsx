@@ -1,8 +1,9 @@
 import type { PlainPost } from "@features/blog/post-data";
 import type { Tag } from "@features/tags/tag-data";
+import type { PerSection } from "@lib/page-inventory";
 import type { CSSProperties, ComponentProps } from "react";
 
-import { NavButton } from "@components/nav-button";
+import { SectionNav } from "@components/section-nav";
 import { TitleStop } from "@components/title-stop";
 import { TagPostsProvider, useTagPosts } from "@features/tags/tag-posts-context";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
@@ -251,16 +252,7 @@ function TagPosts() {
   );
 }
 
-const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/projects", label: "Projects" },
-  { href: "/photography", label: "Photography" },
-  { href: "/vignettes", label: "Vignettes" },
-  { href: "/graphics", label: "Graphics" },
-  { href: "/music", label: "Music" },
-];
-
-const NAV_LINK_DELAYS = [
+const NAV_LINK_DELAYS: PerSection<string> = [
   "animation-delay-2000",
   "animation-delay-2050",
   "animation-delay-2100",
@@ -271,19 +263,14 @@ const NAV_LINK_DELAYS = [
 
 function PanelNav() {
   return (
-    <nav className="hidden items-center justify-end md:flex">
-      <div className="flex flex-col gap-1">
-        {NAV_LINKS.map(({ href, label }, index) => (
-          <NavButton
-            key={href}
-            href={href}
-            className={cn("animate-fade-in", NAV_LINK_DELAYS[index])}
-          >
-            {label}
-          </NavButton>
-        ))}
-      </div>
-    </nav>
+    <div className="hidden items-center justify-end md:flex">
+      <SectionNav
+        path="/blog"
+        entrance="animate-fade-in"
+        delays={NAV_LINK_DELAYS}
+        className="flex flex-col gap-1"
+      />
+    </div>
   );
 }
 

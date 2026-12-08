@@ -1,5 +1,5 @@
+import { prefersReducedMotion } from "@lib/client/reduced-motion";
 const SELECTOR = "[data-scroll-to-top]";
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 export function startScrollToTop() {
   const button = document.querySelector<HTMLElement>(SELECTOR);
@@ -17,9 +17,7 @@ export function startScrollToTop() {
   observer?.observe(document.body);
 
   button.addEventListener("click", () => {
-    const behavior: ScrollBehavior = window.matchMedia(REDUCED_MOTION_QUERY).matches
-      ? "auto"
-      : "smooth";
+    const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
     window.scrollTo({ top: 0, behavior });
   });
 

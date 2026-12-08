@@ -2,12 +2,12 @@ import type { APIContext, APIRoute } from "astro";
 
 import { siteUrl } from "@features/discovery/catalog";
 import { buildSitemap } from "@features/discovery/documents/sitemap";
-import { getPageInventory } from "@features/discovery/page-inventory-source";
+import { getPageEntries } from "@features/discovery/page-entries-source";
 
 export const GET = (async (context: APIContext) => {
   const site = context.site ?? new URL(siteUrl);
 
-  const inventory = await getPageInventory();
+  const inventory = await getPageEntries();
 
   const body = buildSitemap(inventory, site);
 

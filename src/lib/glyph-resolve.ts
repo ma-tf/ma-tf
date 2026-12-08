@@ -1,11 +1,10 @@
+import { afterFlight, createScriptedEntrance, entranceDeclined } from "@lib/client/entrance";
 import {
   HOME_RESOLVE_FRAMES,
   HOME_RESOLVE_MS,
   HOME_RESOLVE_START_MS,
   HOME_RESOLVE_STEP_MS,
-  homeMotionDeclined,
 } from "@lib/home-load";
-import { afterFlight } from "@lib/page-lifecycle";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const LETTER = /^[A-Za-z]$/;
@@ -15,9 +14,6 @@ const GLYPH_SELECTOR = "[data-glyph]";
 
 export const GLYPH_CLASS =
   "alien:relative alien:[-webkit-text-fill-color:transparent] alien:after:pointer-events-none alien:after:absolute alien:after:top-0 alien:after:left-1/2 alien:after:-translate-x-1/2 alien:after:font-precursor alien:after:[line-height:normal] alien:after:tracking-normal alien:after:content-glyph alien:after:[-webkit-text-fill-color:currentcolor]";
-
-export const RESOLVE_START_EVENT = "resolve:start";
-export const RESOLVE_END_EVENT = "resolve:end";
 
 type ResolveOptions = {
   startDelay?: number;
@@ -132,18 +128,8 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
   };
 }
 
-let finishCurrent: (() => void) | null = null;
-
-export function isResolveRunning() {
-  return finishCurrent !== null;
-}
-
-export function finishResolve() {
-  finishCurrent?.();
-}
-
 export function startTitleResolve(): () => void {
-  if (homeMotionDeclined()) return () => {};
+  if (entranceDeclined()) return () => {};
 
   const chars = Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR))
     .sort((a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex))
@@ -151,12 +137,12 @@ export function startTitleResolve(): () => void {
   if (chars.length === 0) return () => {};
 
   const listeners = new AbortController();
+  const entrance = createScriptedEntrance(() => handle.finish());
   const handle = resolveGlyphs(chars, {
     startDelay: HOME_RESOLVE_START_MS,
     onFinish: () => {
       listeners.abort();
-      finishCurrent = null;
-      window.dispatchEvent(new Event(RESOLVE_END_EVENT));
+      entrance.end();
     },
   });
 
@@ -166,12 +152,11 @@ export function startTitleResolve(): () => void {
     title.addEventListener("focusin", finishTitle, { signal: listeners.signal });
   }
 
-  finishCurrent = handle.finish;
-  window.dispatchEvent(new Event(RESOLVE_START_EVENT));
+  entrance.start();
 
   return () => {
     listeners.abort();
     handle.cancel();
-    if (finishCurrent === handle.finish) finishCurrent = null;
+    entrance.cancel();
   };
 }

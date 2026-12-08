@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@lib/client/reduced-motion";
 import { atom } from "nanostores";
 
 type Theme = "light" | "dark";
@@ -16,9 +17,9 @@ function applyTheme(next: Theme) {
 
 export function toggleTheme() {
   const next: Theme = theme.get() === "light" ? "dark" : "light";
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = prefersReducedMotion();
 
-  if (prefersReducedMotion || typeof document.startViewTransition !== "function") {
+  if (reducedMotion || typeof document.startViewTransition !== "function") {
     applyTheme(next);
     return;
   }

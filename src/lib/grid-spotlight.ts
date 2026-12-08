@@ -1,12 +1,12 @@
+import { prefersReducedMotion } from "@lib/client/reduced-motion";
 const FINE_QUERY = "(pointer: fine)";
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const LAYER_SELECTOR = "[data-grid]";
 
 export function startGridSpotlight() {
   const layer = document.querySelector<HTMLElement>(LAYER_SELECTOR);
   if (!layer) return;
   if (!window.matchMedia(FINE_QUERY).matches) return;
-  if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
+  if (prefersReducedMotion()) return;
   const page = document.documentElement;
 
   let raf = 0;

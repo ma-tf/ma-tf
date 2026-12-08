@@ -22,8 +22,7 @@ imperative `src/lib/motion-control.ts`, run from the component's `<script>`, a
 deferred module that runs before React hydration. The control has three states:
 
 - **skip** — shown while the page-load entrance is running. A press sets
-  `data-motion="skipped"` on `<html>` and completes the `/developers` typewriter
-  at once.
+  `data-motion="skipped"` on `<html>` and finishes every scripted entrance.
 - **reset** — shown once the entrance finishes, or immediately on a page that
   already carries a `data-motion` value. A press removes the current pathname
   from `sessionStorage["visited-pages"]` and reloads to replay the entrance; a
@@ -82,8 +81,9 @@ the tag orbit.
 - The control persists in the header on any page with an entrance, so it is
   standing rather than transient, and a return within the tab shows no entrance,
   so content appears immediately and can read as abrupt.
-- A new entrance utility must be added to both the entrance rule and the
-  reduced-motion off-switches in `global.css`, and the `visited-pages` key and
+- A new entrance utility must be added to the entrance rule and the
+  reduced-motion off-switches in `global.css` and to `ENTRANCE_SELECTOR`,
+  which a test holds to that rule, and the `visited-pages` key and
   pathname normalisation are written by the component but read by the inline
   script — two places for each.
 - The auto-hide sampling and 5s fallback are best-effort, and the control cannot
@@ -93,6 +93,7 @@ the tag orbit.
 
 - `src/components/MotionControlButton.astro`
 - `src/lib/motion-control.ts`
+- `src/lib/client/entrance.ts`
 - `src/lib/typewriter.ts`
 - `src/components/Header.astro`
 - `src/styles/global.css`

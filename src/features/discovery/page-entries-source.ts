@@ -1,16 +1,16 @@
 import { getRawPosts } from "@features/blog/post-data";
-import { buildPageInventory, type PageEntry } from "@features/discovery/page-inventory";
+import { buildPageEntries, type PageEntry } from "@features/discovery/page-entries";
 import { getTagIndex } from "@features/tags/tag-data";
 import { getCollection, type CollectionEntry } from "astro:content";
 
-export async function getPageInventory(): Promise<readonly PageEntry[]> {
+export async function getPageEntries(): Promise<readonly PageEntry[]> {
   const [posts, tagIndex, vignettes] = await Promise.all([
     getRawPosts(),
     getTagIndex(),
     getCollection("vignettes"),
   ]);
 
-  return buildPageInventory({
+  return buildPageEntries({
     posts: posts.map((post) => ({
       slug: post.data.slug,
       title: post.data.title,

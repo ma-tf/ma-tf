@@ -1,19 +1,14 @@
 // @vitest-environment happy-dom
 import type { Vec3 } from "@features/home/runtime/sphere-geometry";
 
-import {
-  flightFrame,
-  flightRoute,
-  positionOf,
-  sphereBounds,
-  startFlight,
-} from "@features/home/runtime/flight";
+import { flightFrame, flightRoute, sphereBounds, startFlight } from "@features/home/runtime/flight";
 import {
   cardKeyframes,
   focalPixels,
   frameAt,
-  sidewaysSpacing,
+  placeCentre,
 } from "@features/home/runtime/flight-path";
+import { placeOf } from "@lib/page-inventory";
 import { recordVisit, startRootState } from "@lib/root-state";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -24,13 +19,11 @@ vi.mock("@lib/sfx", () => sfx);
 const SITE = "https://m4t.tf";
 const url = (path: string) => new URL(path, SITE);
 const SUPPLEMENTARY_PATHS = ["/about", "/cv", "/contact", "/privacy", "/developers"];
-const SLOTS = [1, -1, 2, 3, 4];
 const viewport = { width: 1920, height: 1080 };
-const spacing = sidewaysSpacing(viewport);
 const placed = (path: string): Vec3 => {
-  const position = positionOf(path, viewport);
-  if (!position) throw new Error(`${path} has no place`);
-  return position;
+  const place = placeOf(path);
+  if (!place) throw new Error(`${path} has no place`);
+  return placeCentre(place, viewport);
 };
 const offsetOf = (from: string, to: string): Vec3 => {
   const [a, b] = [placed(from), placed(to)];
@@ -93,33 +86,6 @@ const travelled = (journey: readonly string[]) =>
       return flight ? frameAt(flight, 1).leaving.camera : [0, 0, 0];
     })
     .reduce((sum, step) => [sum[0] + step[0], sum[1] + step[1], sum[2] + step[2]], [0, 0, 0]);
-
-describe("positionOf", () => {
-  it("puts the homepage at the origin and each section page on its section sphere", () => {
-    expect(placed("/")).toEqual([0, 0, 0]);
-    for (const [path, section] of SECTION_PLACES) {
-      const [x, y, z] = placed(path);
-      const [sx, sy, sz] = placed(section);
-      expect([x, y]).toEqual([sx, sy]);
-      expect(z).toBe(path.startsWith("/posts/") ? 2 * sz : sz);
-      expect(sz).toBe(14);
-    }
-  });
-
-  it("lines CV up left of the homepage and the other supplementary pages right", () => {
-    for (const [i, path] of SUPPLEMENTARY_PATHS.entries()) {
-      const [x, y, z] = placed(path);
-      expect(x).toBeCloseTo((SLOTS[i] ?? 0) * spacing, 10);
-      expect([y, z]).toEqual([0, 0]);
-    }
-  });
-
-  it("gives a page with no place no position", () => {
-    for (const path of ["/postscript", "/about/nothing", "/posts"]) {
-      expect(positionOf(path, viewport)).toBeUndefined();
-    }
-  });
-});
 
 describe("flightRoute", () => {
   const shape = (from: string, to: string) => {

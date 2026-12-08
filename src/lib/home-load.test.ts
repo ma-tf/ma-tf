@@ -3,15 +3,14 @@ import {
   HOME_RESOLVE_MS,
   HOME_RESOLVE_START_MS,
   HOME_RESOLVE_STEP_MS,
-  HOME_TITLE_COUNT,
   HOME_TITLE_LETTERS,
   HOME_TITLE_FLICKER_MS,
   HOME_TITLE_START_MS,
   HOME_TITLE_STEP_MS,
-  homeLoadDelay,
   resolveSpan,
   startAfterHomeLoad,
 } from "@lib/home-load";
+import { sections } from "@lib/page-inventory";
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -30,7 +29,7 @@ afterEach(() => {
 
 describe("home load", () => {
   it("starts the resolve when the last title has finished flickering", () => {
-    const lastStart = HOME_TITLE_START_MS + (HOME_TITLE_COUNT - 1) * HOME_TITLE_STEP_MS;
+    const lastStart = HOME_TITLE_START_MS + (sections.length - 1) * HOME_TITLE_STEP_MS;
     expect(HOME_RESOLVE_START_MS).toBe(lastStart + HOME_TITLE_FLICKER_MS);
     expect(HOME_RESOLVE_START_MS).toBe(2150);
   });
@@ -99,7 +98,11 @@ describe("home load", () => {
 
   it("starts immediately on a revisit or skip", () => {
     mockReduced(false);
-    document.documentElement.dataset.motion = "revisit";
-    expect(homeLoadDelay()).toBe(0);
+    for (const motion of ["revisit", "skipped"]) {
+      document.documentElement.dataset.motion = motion;
+      const start = vi.fn();
+      startAfterHomeLoad(start);
+      expect(start).toHaveBeenCalledOnce();
+    }
   });
 });

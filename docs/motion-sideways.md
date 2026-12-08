@@ -6,8 +6,8 @@ connect are listed in [Page transitions](motion-transitions.md).
 
 The sideways flight serves the supplementary pages, which sit in a row through
 the homepage: CV one step to its left; About, Contact, Privacy and Developers
-one to four steps to its right (`SUPPLEMENTARY_SLOTS` in
-`src/features/home/runtime/flight.ts`). It also joins
+one to four steps to its right (each page's slot in
+`src/lib/page-inventory.ts`). It also joins
 any two pages that are neither a page and its direct ancestor nor two sections,
 such as a post to Developers. Its direction, **right** or **left**, follows
 where the destination sits, on browser Back or Forward too.
@@ -57,7 +57,7 @@ in the tab as an empty card and plays its entrance once it lands. While
 `html[data-flight]` is present, `global.css` pauses the page-load entrances on
 their first keyframe, so the card flies in with its content hidden; landing
 removes the attribute and they run from the start. The scripted parts count
-their delays from the landing through `afterFlight` (`src/lib/page-lifecycle.ts`):
+their delays from the landing through `afterFlight` (`src/lib/client/entrance.ts`):
 the `/developers` typewriter, the homepage's glyph resolve and fragment loop,
 and the scroll reveals, which start observing only then; the fold is measured
 before landing ([The fold](motion-reveal.md#the-fold)). A revisit keeps

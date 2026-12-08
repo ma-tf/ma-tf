@@ -1,5 +1,5 @@
 import { buildSitemap } from "@features/discovery/documents/sitemap";
-import { staticPages, type PageEntry } from "@features/discovery/page-inventory";
+import { staticPages, type PageEntry } from "@features/discovery/page-entries";
 import { describe, expect, it } from "vite-plus/test";
 
 const site = new URL("https://m4t.tf");

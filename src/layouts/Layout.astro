@@ -8,6 +8,7 @@ import { CDN_BASE } from "@lib/cdn";
 import { SphereBackdrop } from "@features/home/sphere";
 import { mcpPath, resourceByRel } from "@features/discovery/catalog";
 import { askEnabled } from "@lib/feature-flags";
+import { pageAccent, type PageAccent } from "@lib/page-inventory";
 import {
 	pageDescriptionFor,
 	pageNameFor,
@@ -24,10 +25,9 @@ const {
 	showHeader = true,
 	showFooter = "both",
 	noindex = false,
-	accent,
 } = Astro.props;
 
-const pageAccents = {
+const pageAccents: Record<PageAccent, string> = {
 	emerald:
 		"[--page-accent:var(--color-emerald-400)] [--page-accent-deep:var(--color-emerald-800)] [--page-accent-mix:45%]",
 	plum: "[--page-accent:var(--color-plum-400)] [--page-accent-deep:var(--color-plum-800)] [--page-accent-mix:45%]",
@@ -37,7 +37,6 @@ const pageAccents = {
 	taupe:
 		"[--page-accent:var(--color-taupe-400)] [--page-accent-deep:var(--color-taupe-800)] [--page-accent-mix:45%]",
 };
-const accentClass = accent ? pageAccents[accent as keyof typeof pageAccents] : undefined;
 
 const siteUrl = Astro.site ?? new URL("https://m4t.tf");
 
@@ -46,6 +45,8 @@ const pathname =
 		.replace(/\/index\.html$/, "/")
 		.replace(/\.html$/, "")
 		.replace(/\/+$/, "") || "/";
+const accent = noindex ? undefined : pageAccent(pathname);
+const accentClass = accent && pageAccents[accent];
 const canonicalUrl = new URL(pathname, siteUrl).href;
 const markdownPath = pathname === "/" ? "/index.md" : `${pathname}.md`;
 const markdownUrl = new URL(markdownPath, siteUrl).href;

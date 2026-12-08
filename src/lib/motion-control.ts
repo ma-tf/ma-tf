@@ -1,24 +1,15 @@
 import {
-  RESOLVE_END_EVENT,
-  RESOLVE_START_EVENT,
-  finishResolve,
-  isResolveRunning,
-} from "@lib/glyph-resolve";
+  ENTRANCE_SELECTOR,
+  finishScriptedEntrances,
+  pageHasEntrance,
+  scriptedEntranceRunning,
+  watchScriptedEntrances,
+} from "@lib/client/entrance";
+import { prefersReducedMotion } from "@lib/client/reduced-motion";
 import { forgetAllVisits, forgetVisit } from "@lib/root-state";
-import {
-  TYPEWRITER_END_EVENT,
-  TYPEWRITER_START_EVENT,
-  finishTypewriter,
-  isTypewriterRunning,
-} from "@lib/typewriter";
 import { navigate } from "astro:transitions/client";
 
 const CONTROL_SELECTOR = "[data-motion-control]";
-const ENTRANCE_SELECTOR =
-  '[class*="animate-fade-up"], [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])';
-const TYPEWRITER_SELECTOR = "[data-typewriter]";
-const ENTRANCE_OR_TYPEWRITER = `${ENTRANCE_SELECTOR}, ${TYPEWRITER_SELECTOR}`;
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const FALLBACK_TIMEOUT = 5000;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP_PX = 10;
@@ -65,7 +56,7 @@ export function startMotionControl(): () => void {
   };
 
   const settleIfIdle = () => {
-    if (running.size === 0 && !(isTypewriterRunning() || isResolveRunning())) setMode("reset");
+    if (running.size === 0 && !scriptedEntranceRunning()) setMode("reset");
   };
 
   const settle = (animation: Animation) => {
@@ -137,14 +128,10 @@ export function startMotionControl(): () => void {
       replayHere();
     } else {
       document.documentElement.dataset.motion = "skipped";
-      finishTypewriter();
-      finishResolve();
+      finishScriptedEntrances();
       setMode("reset");
     }
   };
-
-  const onScriptedStart = () => setMode("skip");
-  const onScriptedEnd = () => settleIfIdle();
 
   const listenerScope = new AbortController();
   for (const control of controls) {
@@ -157,28 +144,23 @@ export function startMotionControl(): () => void {
     control.addEventListener("pointerleave", cancelPress, options);
     control.addEventListener("contextmenu", onContextMenu, options);
   }
-  window.addEventListener(TYPEWRITER_START_EVENT, onScriptedStart);
-  window.addEventListener(TYPEWRITER_END_EVENT, onScriptedEnd);
-  window.addEventListener(RESOLVE_START_EVENT, onScriptedStart);
-  window.addEventListener(RESOLVE_END_EVENT, onScriptedEnd);
+  const stopWatching = watchScriptedEntrances((started) => {
+    if (started) setMode("skip");
+    else settleIfIdle();
+  });
 
   teardown = () => {
     window.clearTimeout(fallback);
     cancelPress();
     listenerScope.abort();
-    window.removeEventListener(TYPEWRITER_START_EVENT, onScriptedStart);
-    window.removeEventListener(TYPEWRITER_END_EVENT, onScriptedEnd);
-    window.removeEventListener(RESOLVE_START_EVENT, onScriptedStart);
-    window.removeEventListener(RESOLVE_END_EVENT, onScriptedEnd);
+    stopWatching();
     running.clear();
     activeControls = new Set();
     teardown = null;
   };
 
-  const reduced = window.matchMedia(REDUCED_MOTION_QUERY).matches;
-  const hasEntrance = document.querySelector(ENTRANCE_OR_TYPEWRITER) !== null;
   let mode: MotionMode | null = null;
-  if (reduced || !hasEntrance) mode = "hidden";
+  if (prefersReducedMotion() || !pageHasEntrance()) mode = "hidden";
   else if (document.documentElement.dataset.motion) mode = "reset";
   if (mode) {
     setMode(mode);

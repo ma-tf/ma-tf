@@ -1,7 +1,7 @@
 import { resourceByPath, siteUrl } from "@features/discovery/catalog";
 import { agentSkillSummaries, skillUrl } from "@features/discovery/documents/agent-skills";
-import { routableEntries, type PageEntry } from "@features/discovery/page-inventory";
-import { getPageInventory } from "@features/discovery/page-inventory-source";
+import { routableEntries, type PageEntry } from "@features/discovery/page-entries";
+import { getPageEntries } from "@features/discovery/page-entries-source";
 
 export type McpResource = {
   uri: string;
@@ -50,7 +50,7 @@ function skillResource(skill: { name: string; description: string }): McpResourc
 }
 
 export async function listResourceMetadata(): Promise<McpResource[]> {
-  const inventory = await getPageInventory();
+  const inventory = await getPageEntries();
 
   return [
     ...routableEntries(inventory).map(pageResource),

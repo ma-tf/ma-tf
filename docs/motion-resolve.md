@@ -47,9 +47,9 @@ normal font one letter at a time. `src/lib/glyph-resolve.ts` runs both sweeps;
 
 - Hovering or focusing a `[data-title]` resolves that title's remaining letters
   at once; the sweep carries on with the other titles on its schedule.
-- `startTitleResolve` follows the typewriter's pattern: it declines under
-  reduced motion or any `data-motion` value, dispatches `resolve:start` and
-  `resolve:end`, and exposes `finishResolve()`. The motion control stays on
+- `startTitleResolve` is a scripted entrance, like the typewriter: it declines
+  under reduced motion or any `data-motion` value and registers with the
+  entrance gate ([Reduced motion](motion-control.md)). The motion control stays on
   skip while it runs, a skip finishes it at once, and the control turns to
   reset only after it ends ([ADR 019](adr/019-replay-motion-control.md)).
 - Both starters are page-scoped through `onEveryPage` and cancel their timers

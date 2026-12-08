@@ -9,7 +9,27 @@ import { HomePrev } from "@features/home/home-prev";
 import { HomeWires } from "@features/home/home-wires";
 import { CDN_BASE } from "@lib/cdn";
 import { GLYPH_CLASS } from "@lib/glyph-resolve";
+import { HOME_TITLE_GLYPH_OFFSETS } from "@lib/home-load";
+import { sections, type PerSection } from "@lib/page-inventory";
 import { cn } from "cn";
+
+const HOME_SECTION_ROWS: PerSection<string> = [
+  "-tilt-x-19 tilt-z-53",
+  "-translate-x-2 -tilt-x-11 tilt-z-19 md:translate-x-0",
+  "-translate-x-3 -tilt-x-4 tilt-z-2 md:translate-x-0",
+  "-translate-x-3 tilt-x-4 tilt-z-2 md:translate-x-0",
+  "-translate-x-2 tilt-x-11 tilt-z-19 md:translate-x-0",
+  "tilt-x-19 tilt-z-53",
+];
+
+const HOME_SECTION_FLICKERS: PerSection<string> = [
+  "animation-delay-400",
+  "animation-delay-550",
+  "animation-delay-700",
+  "animation-delay-850",
+  "animation-delay-1000",
+  "animation-delay-1150",
+];
 
 function HomeSectionNumber({ className, ...props }: ComponentProps<"span">) {
   return (
@@ -58,8 +78,8 @@ function HomeSectionTitle({
 }: Omit<ComponentProps<"a">, "children"> & {
   children: string;
   "data-wash"?: string;
-  flickerClassName?: string;
-  glyphOffset?: number;
+  flickerClassName?: string | undefined;
+  glyphOffset?: number | undefined;
 }) {
   return (
     <span
@@ -158,77 +178,19 @@ export function HomePage() {
         aria-label="Sections"
         className="relative z-10 mt-9 -ml-28 flex w-3xl shrink-0 flex-col gap-y-10 px-16 py-16 perspective-distant sm:-ml-14 md:absolute md:top-1/2 md:mt-0 md:ml-0 md:w-auto md:-translate-y-1/2 md:gap-y-8 md:py-0 md:perspective-midrange has-[[data-title]:focus-within]:[&>div:not(:has([data-title]:hover,[data-title]:focus-within))]:opacity-35 has-[[data-title]:hover]:[&>div:not(:has([data-title]:hover,[data-title]:focus-within))]:opacity-35"
       >
-        <HomeSectionRow className="-tilt-x-19 tilt-z-53">
-          <HomeSectionDecorators />
-          <HomeSectionTitle
-            flickerClassName="animation-delay-400"
-            data-wash="emerald"
-            href="/blog"
-            glyphOffset={0}
-          >
-            Blog
-          </HomeSectionTitle>
-        </HomeSectionRow>
-
-        <HomeSectionRow className="-translate-x-2 -tilt-x-11 tilt-z-19 md:translate-x-0">
-          <HomeSectionDecorators />
-          <HomeSectionTitle
-            flickerClassName="animation-delay-550"
-            data-wash="plum"
-            href="/projects"
-            glyphOffset={4}
-          >
-            Projects
-          </HomeSectionTitle>
-        </HomeSectionRow>
-
-        <HomeSectionRow className="-translate-x-3 -tilt-x-4 tilt-z-2 md:translate-x-0">
-          <HomeSectionDecorators />
-          <HomeSectionTitle
-            flickerClassName="animation-delay-700"
-            data-wash="ember"
-            href="/photography"
-            glyphOffset={12}
-          >
-            Photography
-          </HomeSectionTitle>
-        </HomeSectionRow>
-
-        <HomeSectionRow className="-translate-x-3 tilt-x-4 tilt-z-2 md:translate-x-0">
-          <HomeSectionDecorators />
-          <HomeSectionTitle
-            flickerClassName="animation-delay-850"
-            data-wash="blue"
-            href="/vignettes"
-            glyphOffset={23}
-          >
-            Vignettes
-          </HomeSectionTitle>
-        </HomeSectionRow>
-
-        <HomeSectionRow className="-translate-x-2 tilt-x-11 tilt-z-19 md:translate-x-0">
-          <HomeSectionDecorators />
-          <HomeSectionTitle
-            flickerClassName="animation-delay-1000"
-            data-wash="gray"
-            href="/graphics"
-            glyphOffset={32}
-          >
-            Graphics
-          </HomeSectionTitle>
-        </HomeSectionRow>
-
-        <HomeSectionRow className="tilt-x-19 tilt-z-53">
-          <HomeSectionDecorators />
-          <HomeSectionTitle
-            flickerClassName="animation-delay-1150"
-            data-wash="taupe"
-            href="/music"
-            glyphOffset={40}
-          >
-            Music
-          </HomeSectionTitle>
-        </HomeSectionRow>
+        {sections.map(({ path, label, wash }, index) => (
+          <HomeSectionRow key={path} className={HOME_SECTION_ROWS[index]}>
+            <HomeSectionDecorators />
+            <HomeSectionTitle
+              flickerClassName={HOME_SECTION_FLICKERS[index]}
+              data-wash={wash}
+              href={path}
+              glyphOffset={HOME_TITLE_GLYPH_OFFSETS[index]}
+            >
+              {label}
+            </HomeSectionTitle>
+          </HomeSectionRow>
+        ))}
       </nav>
       <HomePrev />
     </div>

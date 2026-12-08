@@ -9,8 +9,9 @@ import {
   type FragmentSize,
   type PlacementOptions,
 } from "@features/home/runtime/fragment-placement";
+import { entranceDeclined } from "@lib/client/entrance";
+import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 import { markGlyphs, resolveGlyphs, settleGlyphs, type ResolveHandle } from "@lib/glyph-resolve";
-import { homeMotionDeclined } from "@lib/home-load";
 import { TYPEWRITER_CHAR_CLASS, finishTypeText, typeText } from "@lib/typewriter";
 
 type RuntimeConfig = {
@@ -501,7 +502,6 @@ const LAYER_SELECTOR = "[data-home-fragments]";
 const FRAGMENT_SELECTOR = "[data-home-fragment]";
 const OBSTACLE_SELECTOR = "[data-fragments-avoid]";
 const TITLE_SELECTOR = "[data-title][data-wash]";
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const startedLayers = new WeakSet<Element>();
 
 type RevealToken = {
@@ -637,7 +637,7 @@ export function startHomeFragments(): () => void {
           settleGlyphs(element);
           return;
         }
-        const resolving = !homeMotionDeclined();
+        const resolving = !entranceDeclined();
         let marked: HTMLElement[] = [];
         let resolve: ResolveHandle | undefined;
         const typing = typeText(element, {

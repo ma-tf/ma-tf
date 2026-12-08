@@ -119,10 +119,45 @@ describe("siteJsonLd", () => {
       { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
       { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/blog` },
     ]);
+
+    expect(nodeOfType(graphFor("/blog/design"), "BreadcrumbList")["itemListElement"]).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+      { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/blog` },
+    ]);
+
+    expect(nodeOfType(graphFor("/projects"), "BreadcrumbList")["itemListElement"]).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+      { "@type": "ListItem", position: 2, name: "Projects", item: `${siteUrl}/projects` },
+    ]);
+
+    expect(nodeOfType(graphFor("/nothing-here"), "BreadcrumbList")["itemListElement"]).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+    ]);
   });
 });
 
+const NAMED_PATHS = {
+  "/about": "About",
+  "/blog": "Blog",
+  "/blog/design": "Blog",
+  "/posts/20260908-1-llms-are-tactical-programmers": "Blog",
+  "/contact": "Contact",
+  "/cv": "CV",
+  "/developers": "Developers",
+  "/graphics": "Graphics",
+  "/music": "Music",
+  "/photography": "Photography",
+  "/privacy": "Privacy",
+  "/projects": "Projects",
+  "/vignettes": "Vignettes",
+  "/vignettes/bolex": "Vignettes",
+};
+
 describe("pageNameFor", () => {
+  it("names every inventory page and its dynamic children", () => {
+    for (const [path, name] of Object.entries(NAMED_PATHS)) expect(pageNameFor(path)).toBe(name);
+  });
+
   it("names the mapped sections, including dynamic children", () => {
     expect(pageNameFor("/about")).toBe("About");
     expect(pageNameFor("/developers")).toBe("Developers");
@@ -149,5 +184,14 @@ describe("pageDescriptionFor", () => {
   it("describes the homepage and returns undefined for unknown paths", () => {
     expect(pageDescriptionFor("/")).toContain("Matt Fehrenbach");
     expect(pageDescriptionFor("/nothing-here")).toBeUndefined();
+  });
+
+  it("describes every named page but Projects, and children as their page", () => {
+    for (const path of Object.keys(NAMED_PATHS)) {
+      if (path === "/projects") expect(pageDescriptionFor(path)).toBeUndefined();
+      else expect(pageDescriptionFor(path)?.length).toBeGreaterThan(0);
+    }
+    expect(pageDescriptionFor("/blog/design")).toBe(pageDescriptionFor("/blog"));
+    expect(pageDescriptionFor("/vignettes/bolex")).toBe(pageDescriptionFor("/vignettes"));
   });
 });

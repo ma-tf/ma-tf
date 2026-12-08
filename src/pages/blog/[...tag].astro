@@ -19,7 +19,6 @@ const selected = data.tags.find(({ tag }) => tag === Astro.params.tag) ?? null;
 
 <Layout
   hideOverflow
-  accent="emerald"
   title={selected ? `Posts tagged ${selected.tag}` : "Blog"}
   description={
     selected

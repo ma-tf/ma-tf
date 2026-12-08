@@ -47,3 +47,14 @@ describe("formatMarkdownResponse", () => {
     expect(await response.text()).toBe(await htmlToMarkdown(page));
   });
 });
+
+describe("htmlToMarkdown", () => {
+  it("leaves drawn SVG text such as the play tab's stamp out of the Markdown", async () => {
+    const markdown = await htmlToMarkdown(
+      '<body><button aria-label="Play music"><svg><text>PLAY</text></svg><svg><text>PLAY</text></svg></button><p>Prose</p></body>',
+    );
+
+    expect(markdown).not.toContain("PLAY");
+    expect(markdown).toContain("Prose");
+  });
+});

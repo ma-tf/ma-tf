@@ -9,6 +9,7 @@ import {
   swayCamera,
   type Vec3,
 } from "@features/home/runtime/sphere-geometry";
+import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 
 type Surface = {
   canvas: HTMLCanvasElement;
@@ -20,7 +21,6 @@ type Sketch = { circles: number[][][]; opacity: number };
 type Wireframe = { circles: Path2D[]; opacity: number };
 
 const SELECTOR = "canvas[data-sphere-grid]";
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const ROTATION_PERIOD_MS = 960_000;
 const FRAME_MS = 1000 / 15;
 const MAX_DELTA_MS = 250;

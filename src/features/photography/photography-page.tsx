@@ -1,6 +1,7 @@
+import type { PerSection } from "@lib/page-inventory";
 import type { ReactNode } from "react";
 
-import { NavButton } from "@components/nav-button";
+import { SectionNav } from "@components/section-nav";
 import {
   Photography,
   PhotographyCameras,
@@ -10,6 +11,15 @@ import {
   PhotographyHeader,
   PhotographyTitle,
 } from "@features/photography/photography";
+
+const PHOTOGRAPHY_NAVIGATION_DELAYS: PerSection<string> = [
+  "animation-delay-250",
+  "animation-delay-325",
+  "animation-delay-400",
+  "animation-delay-475",
+  "animation-delay-550",
+  "animation-delay-625",
+];
 
 export function PhotographyPage({ children }: { children: ReactNode }) {
   return (
@@ -21,26 +31,12 @@ export function PhotographyPage({ children }: { children: ReactNode }) {
             .
           </span>
         </PhotographyTitle>
-        <nav className="flex w-fit flex-col items-stretch gap-1" aria-label="Section navigation">
-          <NavButton href="/" className="animate-fade-up animation-delay-250">
-            Home
-          </NavButton>
-          <NavButton href="/blog" className="animate-fade-up animation-delay-325">
-            Blog
-          </NavButton>
-          <NavButton href="/projects" className="animate-fade-up animation-delay-400">
-            Projects
-          </NavButton>
-          <NavButton href="/vignettes" className="animate-fade-up animation-delay-475">
-            Vignettes
-          </NavButton>
-          <NavButton href="/graphics" className="animate-fade-up animation-delay-550">
-            Graphics
-          </NavButton>
-          <NavButton href="/music" className="animate-fade-up animation-delay-625">
-            Music
-          </NavButton>
-        </nav>
+        <SectionNav
+          path="/photography"
+          entrance="animate-fade-up"
+          delays={PHOTOGRAPHY_NAVIGATION_DELAYS}
+          className="flex w-fit flex-col items-stretch gap-1"
+        />
       </PhotographyHeader>
       <PhotographyContent>
         <PhotographyDescription>

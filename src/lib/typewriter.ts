@@ -1,7 +1,10 @@
-import { afterFlight } from "@lib/page-lifecycle";
+import {
+  afterFlight,
+  createScriptedEntrance,
+  entranceDeclined,
+  TYPEWRITER_SELECTOR,
+} from "@lib/client/entrance";
 
-const SELECTOR = "[data-typewriter]";
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const CHAR_INTERVAL = 6;
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
@@ -9,9 +12,6 @@ export const TYPEWRITER_CHAR_CLASS = "typewriter-char";
 const TYPED_CLASS = "typewriter-char-typed";
 const ACTIVE_CLASS = "typewriter-active";
 const CARET_CLASS = "typewriter-caret";
-
-export const TYPEWRITER_START_EVENT = "typewriter:start";
-export const TYPEWRITER_END_EVENT = "typewriter:end";
 
 type TypewriterOptions = {
   interval?: number;
@@ -114,25 +114,10 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   return { finish, cancel };
 }
 
-let finishCurrent: (() => void) | null = null;
-
-export function isTypewriterRunning() {
-  return finishCurrent !== null;
-}
-
-export function finishTypewriter() {
-  finishCurrent?.();
-}
-
 export function startTypewriter(): () => void {
-  if (
-    window.matchMedia(REDUCED_MOTION_QUERY).matches ||
-    Boolean(document.documentElement.dataset.motion)
-  ) {
-    return () => {};
-  }
+  if (entranceDeclined()) return () => {};
 
-  const targets = Array.from(document.querySelectorAll<HTMLElement>(SELECTOR));
+  const targets = Array.from(document.querySelectorAll<HTMLElement>(TYPEWRITER_SELECTOR));
   if (targets.length === 0 || targets.some((target) => target.classList.contains(ACTIVE_CLASS))) {
     return () => {};
   }
@@ -145,8 +130,7 @@ export function startTypewriter(): () => void {
 
   const end = () => {
     done = true;
-    finishCurrent = null;
-    window.dispatchEvent(new Event(TYPEWRITER_END_EVENT));
+    entrance.end();
   };
 
   const next = () => {
@@ -178,13 +162,13 @@ export function startTypewriter(): () => void {
     end();
   };
 
-  finishCurrent = finish;
-  window.dispatchEvent(new Event(TYPEWRITER_START_EVENT));
+  const entrance = createScriptedEntrance(finish);
+  entrance.start();
   next();
 
   return () => {
     done = true;
     current?.cancel();
-    if (finishCurrent === finish) finishCurrent = null;
+    entrance.cancel();
   };
 }

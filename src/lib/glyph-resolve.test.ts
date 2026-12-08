@@ -1,14 +1,10 @@
 // @vitest-environment happy-dom
 import {
-  RESOLVE_END_EVENT,
-  RESOLVE_START_EVENT,
-  finishResolve,
-  isResolveRunning,
-  markGlyphs,
-  randomGlyph,
-  resolveGlyphs,
-  startTitleResolve,
-} from "@lib/glyph-resolve";
+  finishScriptedEntrances,
+  scriptedEntranceRunning,
+  watchScriptedEntrances,
+} from "@lib/client/entrance";
+import { markGlyphs, randomGlyph, resolveGlyphs, startTitleResolve } from "@lib/glyph-resolve";
 import {
   HOME_LOAD_MS,
   HOME_RESOLVE_MS,
@@ -62,7 +58,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  finishResolve();
+  finishScriptedEntrances();
   vi.useRealTimers();
   vi.restoreAllMocks();
   delete document.documentElement.dataset.motion;
@@ -161,13 +157,12 @@ describe("startTitleResolve", () => {
     const chars = renderTitles();
     const start = vi.fn();
     const end = vi.fn();
-    window.addEventListener(RESOLVE_START_EVENT, start);
-    window.addEventListener(RESOLVE_END_EVENT, end);
+    const stopWatching = watchScriptedEntrances((started) => (started ? start() : end()));
 
     startTitleResolve();
 
     expect(start).toHaveBeenCalledOnce();
-    expect(isResolveRunning()).toBe(true);
+    expect(scriptedEntranceRunning()).toBe(true);
     vi.advanceTimersByTime(HOME_RESOLVE_START_MS + HOME_RESOLVE_MS - 1);
     expect(resolved(chars)).toHaveLength(0);
     vi.advanceTimersByTime(1);
@@ -176,13 +171,12 @@ describe("startTitleResolve", () => {
     vi.advanceTimersByTime((chars.length - 1) * HOME_RESOLVE_STEP_MS);
     expect(resolved(chars)).toEqual(chars);
     expect(end).toHaveBeenCalledOnce();
-    expect(isResolveRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
     expect(HOME_RESOLVE_START_MS + (chars.length - 1) * HOME_RESOLVE_STEP_MS).toBeLessThan(
       HOME_LOAD_MS,
     );
 
-    window.removeEventListener(RESOLVE_START_EVENT, start);
-    window.removeEventListener(RESOLVE_END_EVENT, end);
+    stopWatching();
   });
 
   it("resolves a hovered or focused title's letters at once", () => {
@@ -197,7 +191,7 @@ describe("startTitleResolve", () => {
 
     blog?.dispatchEvent(new Event("focusin"));
     expect(resolved(chars)).toEqual(chars);
-    expect(isResolveRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
   });
 
   it("finishes the sweep when the motion control skips", () => {
@@ -205,10 +199,24 @@ describe("startTitleResolve", () => {
     const chars = renderTitles();
     startTitleResolve();
 
-    finishResolve();
+    finishScriptedEntrances();
 
     expect(resolved(chars)).toEqual(chars);
-    expect(isResolveRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
+  });
+
+  it("finishes cleanly when a watcher skips as soon as it starts", () => {
+    mockReduced();
+    const chars = renderTitles();
+    const stopWatching = watchScriptedEntrances((started) => {
+      if (started) finishScriptedEntrances();
+    });
+
+    expect(() => startTitleResolve()).not.toThrow();
+
+    expect(resolved(chars)).toEqual(chars);
+    expect(scriptedEntranceRunning()).toBe(false);
+    stopWatching();
   });
 
   it("counts its start from the flight's landing", async () => {
@@ -217,7 +225,7 @@ describe("startTitleResolve", () => {
     document.documentElement.dataset.flight = "left";
     startTitleResolve();
 
-    expect(isResolveRunning()).toBe(true);
+    expect(scriptedEntranceRunning()).toBe(true);
     await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
     expect(resolved(chars)).toHaveLength(0);
 
@@ -234,12 +242,12 @@ describe("startTitleResolve", () => {
     document.documentElement.dataset.flight = "left";
     startTitleResolve();
 
-    finishResolve();
+    finishScriptedEntrances();
     delete document.documentElement.dataset.flight;
     await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
 
     expect(resolved(chars)).toEqual(chars);
-    expect(isResolveRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
   });
 
   it("stops the sweep on cleanup", () => {
@@ -251,14 +259,14 @@ describe("startTitleResolve", () => {
     vi.advanceTimersByTime(HOME_LOAD_MS);
 
     expect(resolved(chars)).toHaveLength(0);
-    expect(isResolveRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
   });
 
   it("declines under reduced motion", () => {
     mockReduced(true);
     renderTitles();
     startTitleResolve();
-    expect(isResolveRunning()).toBe(false);
+    expect(scriptedEntranceRunning()).toBe(false);
   });
 
   it("declines on a revisit or skip", () => {
@@ -267,7 +275,7 @@ describe("startTitleResolve", () => {
     for (const motion of ["revisit", "skipped"]) {
       document.documentElement.dataset.motion = motion;
       startTitleResolve();
-      expect(isResolveRunning()).toBe(false);
+      expect(scriptedEntranceRunning()).toBe(false);
     }
   });
 });

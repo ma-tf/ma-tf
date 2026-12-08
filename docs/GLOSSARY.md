@@ -20,8 +20,8 @@ The page at `/`, whose titles open the sections.
 _Avoid_: index, landing page
 
 **Section page**:
-The top page of one of the six sections the homepage titles open; Blog's posts are
-its subpages.
+The top page of one of the sections the homepage titles open; Blog's posts are its
+subpages.
 _Avoid_: title page, category
 
 **Section view**:
@@ -35,14 +35,25 @@ Privacy or Developers.
 _Avoid_: side page, sideways page
 
 **Page inventory**:
-The single list of the site's pages and their kinds that the agent guide, the
-sitemap and the decision gate derive their page lists from.
+The single list of the site's pages, their kinds and places, from which the agent
+guide, the sitemap, the decision gate, the site's links, the homepage titles, page
+accents and sphere flights derive.
 _Avoid_: page list, route table
 
 **Fragment**:
 A decorative, seeded block of text that types in and fades out across the homepage,
 cycling a section's copy while its title is hovered.
 _Avoid_: random text, lorem block
+
+**Entrance**:
+The motion that brings a page's content in on load; it waits for a sphere flight
+to land, and reduced motion, a skip or a revisit suppress it.
+_Avoid_: intro, page-load animation
+
+**Scripted entrance**:
+An entrance driven by script rather than CSS, such as the typewriter or the
+title resolve; a skip finishes it at once.
+_Avoid_: JS animation
 
 **Load sequence**:
 The homepage entrance in which section title text flickers in one title after another
@@ -62,8 +73,8 @@ homepage background.
 _Avoid_: glyph, marquee, ticker
 
 **Section sphere**:
-The wireframe sphere a section's pages sit in, one of six on a circle ahead of the
-homepage's sphere; all look alike, and the section's content tells them apart.
+The wireframe sphere a section's pages sit in, one per section on a circle ahead of
+the homepage's sphere; all look alike, and the section's content tells them apart.
 _Avoid_: section globe, orb, planet
 
 **Page accent**:

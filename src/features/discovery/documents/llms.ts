@@ -6,7 +6,7 @@ import {
   sectionGuides,
   siteUrl,
 } from "@features/discovery/catalog";
-import { staticPages } from "@features/discovery/page-inventory";
+import { staticPages } from "@features/discovery/page-entries";
 import { askEnabled } from "@lib/feature-flags";
 import { askRateLimit } from "@lib/server/rate-limits";
 

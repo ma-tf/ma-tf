@@ -1,5 +1,5 @@
+import { afterFlight } from "@lib/client/entrance";
 import { BELOW_FOLD_SELECTOR, settleFold } from "@lib/fold";
-import { afterFlight } from "@lib/page-lifecycle";
 
 const REVEAL_SELECTOR = `[class*="animate-reveal"], ${BELOW_FOLD_SELECTOR}`;
 const REVEALED_CLASS = "is-revealed";

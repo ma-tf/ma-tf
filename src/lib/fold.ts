@@ -1,6 +1,7 @@
+import { ENTRANCE_KEYFRAMES } from "@lib/client/entrance";
+
 export const BELOW_FOLD_SELECTOR = '[data-fold="below"]';
 const CANDIDATE_SELECTOR = '[data-fold=""]';
-const ENTRANCE_KEYFRAMES = new Set(["fadeUpFade", "fadeUpMove", "flickerIn"]);
 
 type Box = { top: number; bottom: number };
 

@@ -12,13 +12,17 @@
   leaving parallax to its own reduced-motion handling.
 - A [sphere flight](motion-sideways.md#entrances) holds a first visit's entrance
   until it lands, then plays it; a revisit stays a revisit.
-- The typewriter on `/developers` is treated as an entrance: `startTypewriter`
-  declines under reduced motion or any `data-motion` value, and the control can
-  finish it at once (ADR 019).
-- The homepage glyph resolve is treated the same way: `startTitleResolve`
-  declines under reduced motion or any `data-motion` value, holds the control on
-  skip while it runs, and a skip finishes it at once
-  ([Glyph resolve](motion-resolve.md)). The alien font itself is gated in CSS,
+- `src/lib/client/entrance.ts` is the entrance gate: `entranceDeclined()`
+  (reduced motion or any `data-motion` value), `afterFlight` and the entrance
+  selector, which a test holds to the `:is(...)` rule in `global.css`. The
+  shared reduced-motion query is `src/lib/client/reduced-motion.ts`. A scripted
+  entrance is created with `createScriptedEntrance` once its work exists, then
+  started; the control watches them and a skip calls
+  `finishScriptedEntrances()` without naming any of them.
+- The `/developers` typewriter and the homepage glyph resolve are scripted
+  entrances: each declines when `entranceDeclined()`, holds the control on skip
+  while it runs, and a skip finishes it at once (ADR 019,
+  [Glyph resolve](motion-resolve.md)). The alien font itself is gated in CSS,
   so every gated state shows readable titles and fragments.
 - Every `[data-motion-control]` stays in sync: the header renders one in each
   bar, and `startMotionControl()` drives them all. The control is a

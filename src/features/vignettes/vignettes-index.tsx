@@ -1,20 +1,11 @@
+import type { PerSection } from "@lib/page-inventory";
 import type { CollectionEntry } from "astro:content";
 
-import { NavButton } from "@components/nav-button";
+import { SectionNav } from "@components/section-nav";
 import { VignetteThumbnail } from "@features/vignettes/vignette-thumbnail";
 import { VignetteThumbnailProvider } from "@features/vignettes/vignette-thumbnail-context";
-import { cn } from "cn";
 
-const VIGNETTE_NAVIGATION_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/blog", label: "Blog" },
-  { href: "/projects", label: "Projects" },
-  { href: "/photography", label: "Photography" },
-  { href: "/graphics", label: "Graphics" },
-  { href: "/music", label: "Music" },
-];
-
-const NAVIGATION_DELAYS = [
+const NAVIGATION_DELAYS: PerSection<string> = [
   "animation-delay-1700",
   "animation-delay-1750",
   "animation-delay-1800",
@@ -25,22 +16,14 @@ const NAVIGATION_DELAYS = [
 
 function VignettesNavigation() {
   return (
-    <nav
+    <SectionNav
+      path="/vignettes"
+      entrance="animate-fade-in"
+      delays={NAVIGATION_DELAYS}
+      variant="solid"
       data-parallax={50}
       className="hidden flex-col items-stretch gap-1 md:flex"
-      aria-label="Section navigation"
-    >
-      {VIGNETTE_NAVIGATION_LINKS.map(({ href, label }, index) => (
-        <NavButton
-          key={href}
-          href={href}
-          variant="solid"
-          className={cn("animate-fade-in", NAVIGATION_DELAYS[index])}
-        >
-          {label}
-        </NavButton>
-      ))}
-    </nav>
+    />
   );
 }
 

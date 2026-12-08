@@ -1,5 +1,6 @@
 import profile from "@content/profile.json";
 import { siteUrl } from "@features/discovery/catalog";
+import { pageOf } from "@lib/page-inventory";
 
 export const siteIdentity = {
   name: profile.name,
@@ -21,87 +22,34 @@ export const service = {
   contactPath: "/contact",
 } as const;
 
-type PageSection = { name: string; path: string; description: string };
-
-const blogSection: PageSection = {
-  name: "Blog",
-  path: "/blog",
-  description: "Writing about web development, creative coding, and things learned along the way.",
-};
-
-const pageSections: Record<string, PageSection> = {
-  about: {
-    name: "About",
-    path: "/about",
-    description:
-      "About Matt Fehrenbach, a full-stack developer, and the work and interests collected on this site.",
-  },
-  blog: blogSection,
-  contact: {
-    name: "Contact",
-    path: "/contact",
-    description:
-      "How to contact Matt Fehrenbach about his work, projects, or professional experience.",
-  },
-  cv: {
-    name: "CV",
-    path: "/cv",
-    description:
-      "The curriculum vitae of Matt Fehrenbach: professional experience, technical strengths, projects, and education.",
-  },
-  developers: {
-    name: "Developers",
-    path: "/developers",
-    description:
-      "The machine-readable interface of m4t.tf: its discovery resources, API behaviour, errors, and versioning for developers and agents.",
-  },
-  graphics: {
-    name: "Graphics",
-    path: "/graphics",
-    description: "Graphic design and visual work by Matt Fehrenbach.",
-  },
-  music: {
-    name: "Music",
-    path: "/music",
-    description:
-      "Music by Matt Fehrenbach, including DJ recordings and released tracks, with notes on how they were made.",
-  },
-  photography: {
-    name: "Photography",
-    path: "/photography",
-    description:
-      "Photography by Matt Fehrenbach of quiet, overlooked places, shot on film and digital cameras.",
-  },
-  posts: blogSection,
-  privacy: {
-    name: "Privacy",
-    path: "/privacy",
-    description:
-      "How m4t.tf handles privacy: no first-party analytics or tracking, and the third-party services embedded in some pages.",
-  },
-  vignettes: {
-    name: "Vignettes",
-    path: "/vignettes",
-    description: "Short films and video vignettes by Matt Fehrenbach.",
-  },
+const pageDescriptions: Record<string, string> = {
+  "/": "The personal site of Matt Fehrenbach, a full-stack developer, collecting his software projects, writing, photography, graphics, and music.",
+  "/about":
+    "About Matt Fehrenbach, a full-stack developer, and the work and interests collected on this site.",
+  "/blog": "Writing about web development, creative coding, and things learned along the way.",
+  "/contact":
+    "How to contact Matt Fehrenbach about his work, projects, or professional experience.",
+  "/cv":
+    "The curriculum vitae of Matt Fehrenbach: professional experience, technical strengths, projects, and education.",
+  "/developers":
+    "The machine-readable interface of m4t.tf: its discovery resources, API behaviour, errors, and versioning for developers and agents.",
+  "/graphics": "Graphic design and visual work by Matt Fehrenbach.",
+  "/music":
+    "Music by Matt Fehrenbach, including DJ recordings and released tracks, with notes on how they were made.",
+  "/photography":
+    "Photography by Matt Fehrenbach of quiet, overlooked places, shot on film and digital cameras.",
+  "/privacy":
+    "How m4t.tf handles privacy: no first-party analytics or tracking, and the third-party services embedded in some pages.",
+  "/vignettes": "Short films and video vignettes by Matt Fehrenbach.",
 };
 
 export function pageNameFor(pathname: string): string | undefined {
-  const [segment] = pathname.split("/").filter(Boolean);
-
-  if (!segment) return "Home";
-
-  return pageSections[segment]?.name;
+  return pageOf(pathname)?.label;
 }
 
 export function pageDescriptionFor(pathname: string): string | undefined {
-  const [segment] = pathname.split("/").filter(Boolean);
-
-  if (!segment) {
-    return "The personal site of Matt Fehrenbach, a full-stack developer, collecting his software projects, writing, photography, graphics, and music.";
-  }
-
-  return pageSections[segment]?.description;
+  const page = pageOf(pathname);
+  return page && pageDescriptions[page.path];
 }
 
 export function siteJsonLd(
@@ -121,15 +69,13 @@ export function siteJsonLd(
     },
   ];
 
-  for (const segment of pathname.split("/").filter(Boolean)) {
-    const crumb = pageSections[segment];
-    if (!crumb) continue;
-
+  const page = pageOf(pathname);
+  if (page && page.kind !== "homepage") {
     breadcrumbs.push({
       "@type": "ListItem",
-      position: breadcrumbs.length + 1,
-      name: crumb.name,
-      item: `${siteUrl}${crumb.path}`,
+      position: 2,
+      name: page.label,
+      item: `${siteUrl}${page.path}`,
     });
   }
 

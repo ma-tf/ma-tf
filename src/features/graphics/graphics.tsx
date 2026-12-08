@@ -1,25 +1,17 @@
+import type { PerSection } from "@lib/page-inventory";
 import type { ComponentProps } from "react";
 
-import { NavButton } from "@components/nav-button";
+import { SectionNav } from "@components/section-nav";
 import { cn } from "cn";
 
-const GRAPHICS_NAVIGATION_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/blog", label: "Blog" },
-  { href: "/projects", label: "Projects" },
-  { href: "/photography", label: "Photography" },
-  { href: "/vignettes", label: "Vignettes" },
-  { href: "/music", label: "Music" },
-] as const;
-
-const GRAPHICS_NAVIGATION_DELAYS = [
+const GRAPHICS_NAVIGATION_DELAYS: PerSection<string> = [
   "animation-delay-100",
   "animation-delay-150",
   "animation-delay-200",
   "animation-delay-250",
   "animation-delay-300",
   "animation-delay-350",
-] as const;
+];
 
 export function Graphics({ children, className, ...props }: ComponentProps<"div">) {
   return (
@@ -58,20 +50,12 @@ export function GraphicsDescription({ children, className, ...props }: Component
 
 export function GraphicsNavigation() {
   return (
-    <nav
+    <SectionNav
+      path="/graphics"
+      entrance="animate-fade-in"
+      delays={GRAPHICS_NAVIGATION_DELAYS}
       data-parallax={50}
       className="flex w-fit flex-col items-stretch gap-1 md:absolute md:top-8 md:right-8"
-      aria-label="Section navigation"
-    >
-      {GRAPHICS_NAVIGATION_LINKS.map(({ href, label }, index) => (
-        <NavButton
-          key={href}
-          href={href}
-          className={cn("animate-fade-in", GRAPHICS_NAVIGATION_DELAYS[index])}
-        >
-          {label}
-        </NavButton>
-      ))}
-    </nav>
+    />
   );
 }
