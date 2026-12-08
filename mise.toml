@@ -2,3 +2,4 @@
 betterleaks = "latest"
 doppler = "latest"
 git-lfs = "latest"
+"npm:wrangler" = "latest"
