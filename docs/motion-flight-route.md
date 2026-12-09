@@ -1,7 +1,8 @@
 # Flight route and card
 
-Code: `flightRoute` in `src/features/home/runtime/flight.ts` and
-`flight-path.ts` beside it.
+Code: `flightRoute` in `src/features/home/runtime/flight.ts` guards the
+navigation; `planFlight` in `flight-plan.ts` turns two pages' places into a
+route through the passage between them; `flight-path.ts` flies it.
 
 ## Timing
 

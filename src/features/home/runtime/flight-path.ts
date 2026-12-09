@@ -1,5 +1,3 @@
-import type { Place } from "@lib/page-inventory";
-
 import {
   FOCAL,
   REST_CAMERA,
@@ -104,17 +102,6 @@ function pulledBackEye(viewport: Viewport) {
 export function sidewaysSpacing(viewport: Viewport) {
   const slope = slopeOf(viewport.width, viewport);
   return pulledBackEye(viewport) * slope + SPHERE_RADIUS * Math.hypot(1, slope) + SPACING_MARGIN;
-}
-
-export function placeCentre(place: Place, viewport: Viewport): Vec3 {
-  switch (place.kind) {
-    case "homepage":
-      return [0, 0, 0];
-    case "row":
-      return [place.slot * sidewaysSpacing(viewport), 0, 0];
-    case "section":
-      return sectionCentre(place.turn, place.depth);
-  }
 }
 
 const zoomLength = (from: number, to: number) => Math.abs(Math.log(to / from));

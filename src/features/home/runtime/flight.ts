@@ -1,18 +1,12 @@
-import type { Vec3 } from "@features/home/runtime/sphere-geometry";
-import type { Place } from "@lib/page-inventory";
-
 import {
   cardKeyframes,
-  depthRoute,
   focalPixels,
-  lateralRoute,
-  placeCentre,
   type FlightFrame,
   type FlightRole,
   type FlightRoute,
 } from "@features/home/runtime/flight-path";
+import { planFlight } from "@features/home/runtime/flight-plan";
 import { createFlightSession, type Flight } from "@features/home/runtime/flight-session";
-import { passage } from "@features/home/runtime/passage";
 import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 import { AFTER_SWAP_EVENT, BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
 import { startRootState, visitPath } from "@lib/root-state";
@@ -60,26 +54,7 @@ export function flightRoute({
 }: RouteRequest): FlightRoute | undefined {
   if (reducedMotion || from.origin !== to.origin) return undefined;
   if (!(viewport.width > 0 && viewport.height > 0)) return undefined;
-  const fromPath = visitPath(from.pathname);
-  const toPath = visitPath(to.pathname);
-  const flightPassage = passage(fromPath, toPath);
-  if (!flightPassage) return undefined;
-  const start = placeCentre(flightPassage.from, viewport);
-  const relative = (place: Place): Vec3 => {
-    const [x, y, z] = placeCentre(place, viewport);
-    return [x - start[0], y - start[1], z - start[2]];
-  };
-  const offset = relative(flightPassage.to);
-  const waypoints = flightPassage.waypoints.map(relative);
-  let seed = 2166136261;
-  for (const char of `${fromPath}>${toPath}`) {
-    seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
-  }
-  if (flightPassage.kind === "depth") {
-    return depthRoute(offset, waypoints, (seed >>> 0) / 2 ** 32, viewport);
-  }
-  const heading = flightPassage.kind === "pan" ? "pan" : offset[0] > 0 ? "right" : "left";
-  return lateralRoute(heading, [...waypoints, offset], viewport, (seed >>> 0) / 2 ** 32);
+  return planFlight(visitPath(from.pathname), visitPath(to.pathname), viewport);
 }
 
 export function sphereBounds(root: Document): Bounds {
