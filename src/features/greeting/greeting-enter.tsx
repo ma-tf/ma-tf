@@ -34,10 +34,13 @@ export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
     event.preventDefault();
     if (page?.hasAttribute("data-leaving")) return;
 
-    let left = false;
+    let fallback = 0;
+    const ended = (end: TransitionEvent) => {
+      if (end.target === page && end.propertyName === "opacity") go();
+    };
     const go = () => {
-      if (left) return;
-      left = true;
+      window.clearTimeout(fallback);
+      page?.removeEventListener("transitionend", ended);
       if (!overlay) {
         void navigate("/");
         return;
@@ -49,10 +52,8 @@ export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
       go();
       return;
     }
-    page.addEventListener("transitionend", (end) => {
-      if (end.target === page && end.propertyName === "opacity") go();
-    });
-    window.setTimeout(go, LEAVE_FALLBACK_MS);
+    page.addEventListener("transitionend", ended);
+    fallback = window.setTimeout(go, LEAVE_FALLBACK_MS);
     page.setAttribute("data-leaving", "");
   };
 
