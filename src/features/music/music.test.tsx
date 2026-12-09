@@ -17,11 +17,11 @@ describe("Music", () => {
     expect(html).not.toContain("animate-fade-in");
   });
 
-  it("flickers the backdrop in", () => {
+  it("flickers the backdrop in, separator included", () => {
     const html = renderToStaticMarkup(<MusicBackdrop />);
 
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain("animate-fade-in");
+    expect(html).toMatch(/class="[^"]*animate-fade-in[^"]*lg:border-l lg:border-foreground/);
   });
 
   it("offsets each column left to right and holds the last offset", () => {

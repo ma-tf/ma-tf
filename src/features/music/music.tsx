@@ -30,7 +30,7 @@ export function MusicBackdrop({ className, style, ...props }: ComponentProps<"di
     <div
       aria-hidden="true"
       className={cn(
-        "absolute inset-y-0 -right-(--page-scrollbar-gutter) box-content w-0 animate-fade-in bg-taupe-400/70 pr-(--page-scrollbar-gutter) lg:w-(--music-backdrop-width) dark:bg-taupe-800/70",
+        "absolute inset-y-0 -right-(--page-scrollbar-gutter) box-content w-0 animate-fade-in bg-taupe-400/70 pr-(--page-scrollbar-gutter) lg:w-(--music-backdrop-width) lg:border-l lg:border-foreground dark:bg-taupe-800/70",
         className,
       )}
       style={{ "--music-backdrop-width": "max(25%, calc(50% - 480px))", ...style } as CSSProperties}
@@ -43,7 +43,7 @@ export function Music({ children, className, ...props }: ComponentProps<"div">) 
   return (
     <div
       className={cn(
-        "flex w-full max-w-360 flex-col justify-center self-center px-8 py-24 lg:w-3/4 lg:border-r lg:border-foreground",
+        "flex w-full max-w-360 flex-col justify-center self-center px-8 py-24 lg:w-3/4",
         className,
       )}
       {...props}
