@@ -9,7 +9,10 @@ export type SfxName =
   | "flight"
   | "fadeUp"
   | "resolve"
-  | "typewriter";
+  | "typewriter"
+  | "previewOpen"
+  | "previewClose"
+  | "flicker";
 
 const SOUND_URLS: Record<SfxName, string> = {
   default: `${CDN_BASE}/misc/menu2.ogg`,
@@ -20,6 +23,9 @@ const SOUND_URLS: Record<SfxName, string> = {
   fadeUp: `${CDN_BASE}/misc/fade-up.ogg`,
   resolve: `${CDN_BASE}/misc/resolve.ogg`,
   typewriter: `${CDN_BASE}/misc/typewrite.ogg`,
+  previewOpen: `${CDN_BASE}/misc/placeholder-preview-open.ogg`,
+  previewClose: `${CDN_BASE}/misc/placeholder-preview-close.ogg`,
+  flicker: `${CDN_BASE}/misc/flicker-computachat-fade.ogg`,
 };
 
 const MIN_INTERVAL_MS = 80;
@@ -28,8 +34,11 @@ const RESOLVE_SAMPLE_RATE = 24_000;
 const SAMPLE_RATES: Partial<Record<SfxName, number>> = {
   flight: 48_000,
   resolve: RESOLVE_SAMPLE_RATE,
+  flicker: 24_000,
 };
-const VOLUME = 0.2;
+export const SFX_VOLUME = 1;
+const VOLUME = 0.2 * SFX_VOLUME;
+const SILENCED = new Set<SfxName>(["previewOpen", "previewClose"]);
 const MUTED_KEY = "sfx-muted";
 const FADE_S = 0.04;
 const MAX_VOICES = 4;
@@ -38,7 +47,7 @@ const LOOP_END_S: Partial<Record<SfxName, number>> = {
   typewriter: 4645 / SAMPLE_RATE,
 };
 const DETUNE_CENTS = 200;
-const DETUNED = new Set<SfxName>(["fadeUp", "resolve", "typewriter"]);
+const DETUNED = new Set<SfxName>(["fadeUp", "resolve", "typewriter", "flicker"]);
 
 let context: AudioContext | null = null;
 const lastPlayed = new Map<SfxName, number>();
@@ -52,6 +61,12 @@ type Voice = { source: AudioBufferSourceNode; gain: GainNode; loop: boolean };
 
 const voices: Voice[] = [];
 const loops = new Set<() => void>();
+
+export function sfxAudio(src?: string): HTMLAudioElement {
+  const audio = new Audio(src);
+  audio.volume = SFX_VOLUME;
+  return audio;
+}
 
 export function isSfxMuted(): boolean {
   try {
@@ -134,6 +149,7 @@ function startVoice(
 }
 
 export function playSfx(name: SfxName = "default", maxMs?: number) {
+  if (SILENCED.has(name)) return;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? Number.NEGATIVE_INFINITY) < MIN_INTERVAL_MS) return;
 
@@ -306,6 +322,7 @@ export function startSfx(root: Document | HTMLElement = document) {
   startedRoots.add(root);
   if (typeof window.OfflineAudioContext === "function") {
     for (const name of Object.keys(SOUND_URLS) as SfxName[]) {
+      if (SILENCED.has(name)) continue;
       void fetch(SOUND_URLS[name])
         .then(async (response) => {
           if (!response.ok) return;

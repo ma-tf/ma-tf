@@ -16,13 +16,13 @@ const audioUrl = `${CDN_BASE}/misc/rock.ogg`;
 
 <script>
   import { onEveryPage } from "@lib/page-lifecycle";
-  import { isSfxMuted } from "@lib/sfx";
+  import { isSfxMuted, sfxAudio } from "@lib/sfx";
 
   onEveryPage(() => {
     const ball = document.querySelector<HTMLElement>("[data-rock-ball]");
     if (!ball) return;
 
-    const audio = new Audio(ball.dataset.audioSrc);
+    const audio = sfxAudio(ball.dataset.audioSrc);
     audio.preload = "auto";
 
     const syncDuration = () => {

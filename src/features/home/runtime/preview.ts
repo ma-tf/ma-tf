@@ -1,3 +1,5 @@
+import { playSfx } from "@lib/sfx";
+
 const SCREEN_SELECTOR = "[data-prev-screen]";
 const REVEAL_SELECTOR = "[data-prev-reveal]";
 const TITLE_SELECTOR = "[data-title][data-wash]";
@@ -19,7 +21,14 @@ export function startHomePreview() {
 
   let topic: string | null = null;
   let closing = false;
+  let open = false;
   let loadingTimer: number | undefined;
+
+  const sound = (next: boolean) => {
+    if (next === open) return;
+    open = next;
+    playSfx(next ? "previewOpen" : "previewClose");
+  };
 
   const settle = (event: TransitionEvent) => {
     if (event.target !== reveal || event.propertyName !== "grid-template-rows") return;
@@ -33,6 +42,7 @@ export function startHomePreview() {
     if (!next || next === topic) return;
     closing = !imageWashes.has(next);
     topic = next;
+    sound(!closing);
     delete screen.dataset.loading;
     void screen.getBoundingClientRect();
     screen.dataset.loading = "";
@@ -51,6 +61,7 @@ export function startHomePreview() {
     if (next instanceof Node && title.contains(next)) return;
     closing = true;
     topic = null;
+    sound(false);
   };
 
   reveal.addEventListener("transitionend", settle);

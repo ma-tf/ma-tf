@@ -51,10 +51,29 @@ describe("startEntranceSfx", () => {
 
     start(target, "fadeUpFade");
     start(target, "fadeUpMove");
-    start(target, "flickerIn");
 
     expect(playSfx).toHaveBeenCalledTimes(1);
     expect(playSfx).toHaveBeenCalledWith("fadeUp");
+  });
+
+  it("plays the flicker sound on the flicker keyframe", () => {
+    const target = document.createElement("span");
+    document.body.append(target);
+
+    start(target, "flickerIn");
+
+    expect(vi.mocked(playSfx).mock.calls).toEqual([["flicker"]]);
+  });
+
+  it("plays each held sound once when a flight lands", async () => {
+    html().dataset.flight = "right";
+    start(element());
+    start(element(), "flickerIn");
+    start(element(), "flickerIn");
+    delete html().dataset.flight;
+    await landed();
+
+    expect(vi.mocked(playSfx).mock.calls).toEqual([["fadeUp"], ["flicker"]]);
   });
 
   it("stays silent on a revisit, a skip or under reduced motion", () => {

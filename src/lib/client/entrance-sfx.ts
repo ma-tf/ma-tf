@@ -1,29 +1,36 @@
 import { afterFlight, entranceDeclined } from "@lib/client/entrance";
-import { playSfx } from "@lib/sfx";
+import { playSfx, type SfxName } from "@lib/sfx";
 
-const FADE_UP_KEYFRAME = "fadeUpFade";
+const ENTRANCE_SOUNDS: Record<string, SfxName> = {
+  fadeUpFade: "fadeUp",
+  flickerIn: "flicker",
+};
 const FLIGHT_ATTRIBUTE = "data-flight";
 
 type Cleanup = () => void;
 
 export function startEntranceSfx(root: Document = document): Cleanup {
   let stopWaiting: Cleanup | undefined;
+  const held = new Set<SfxName>();
 
   const onAnimationStart = (event: Event) => {
     const { animationName, target } = event as AnimationEvent;
-    if (animationName !== FADE_UP_KEYFRAME || entranceDeclined(root)) return;
+    const name = ENTRANCE_SOUNDS[animationName];
+    if (!name || entranceDeclined(root)) return;
     const timing = (target as Element)
       .getAnimations?.()
-      .find((item) => (item as CSSAnimation).animationName === FADE_UP_KEYFRAME)
+      .find((item) => (item as CSSAnimation).animationName === animationName)
       ?.effect?.getTiming();
     if (timing?.duration === 0) return;
     if (!root.documentElement.hasAttribute(FLIGHT_ATTRIBUTE)) {
-      playSfx("fadeUp");
+      playSfx(name);
       return;
     }
+    held.add(name);
     stopWaiting ??= afterFlight(() => {
       stopWaiting = undefined;
-      playSfx("fadeUp");
+      for (const sound of held) playSfx(sound);
+      held.clear();
     }, root);
   };
 
@@ -32,5 +39,6 @@ export function startEntranceSfx(root: Document = document): Cleanup {
     root.removeEventListener("animationstart", onAnimationStart, true);
     stopWaiting?.();
     stopWaiting = undefined;
+    held.clear();
   };
 }

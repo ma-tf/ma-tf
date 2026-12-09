@@ -32,7 +32,9 @@ and only a cache purge clears it. To replace a sound, encode, upload and point
 ## Interaction sound
 
 A sound that does not go through `playSfx()` (pigeon, cameras, rock ball) must
-check `isSfxMuted()` itself.
+check `isSfxMuted()` itself and build its element with `sfxAudio()`, so
+`SFX_VOLUME` in `sfx.ts` scales it with every other effect. That constant is the
+master level for sound effects; music has its own.
 
 `html[data-switching]` sets `--open-delay` while a home title is open and just
 after it closes (`src/features/home/runtime/switch.ts`); a `data-sfx-settle`
@@ -87,3 +89,16 @@ refused. It waits 800ms so it never shows when autoplay succeeds. Clicking it
 calls `play()` directly, since the unlock listener skips targets inside
 `[data-header-audio]`. It has no dismiss control: any gesture on the page
 starts the music and retracts it.
+
+## Flicker sound
+
+`misc/flicker-computachat-fade.ogg` plays for every `flickerIn` entrance and
+follows the fade-up's rules, detune included. It is the first 0.4s of
+`Computachat 2.wav` with a 0.1s fade-out, mono, 24 kHz, `-q:a 2` (~6 KB): 4% of
+its energy sits above 8 kHz.
+
+## Placeholders
+
+`misc/placeholder-preview-*.ogg` are deliberately harsh synth stand-ins for
+`previewOpen` and `previewClose`, awaiting real sounds. Both are muted for now:
+`SILENCED` in `sfx.ts` neither fetches nor plays them.

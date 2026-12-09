@@ -1,15 +1,9 @@
 // @vitest-environment happy-dom
 import { startHomePreview } from "@features/home/runtime/preview";
+import { playSfx } from "@lib/sfx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-function renderPage() {
-  document.body.innerHTML = [
-    '<div data-prev-band><div data-prev-reveal><div data-prev-screen><div data-prev-image="emerald"></div><div data-prev-image="blue"></div></div></div></div>',
-    '<span data-title data-wash="emerald"><a href="/blog">Blog</a></span>',
-    '<span data-title data-wash="blue"><a href="/vignettes">Vignettes</a></span>',
-    '<span data-title data-wash="plum"><a href="/projects">Projects</a></span>',
-  ].join("");
-}
+vi.mock("@lib/sfx", () => ({ playSfx: vi.fn() }));
 
 function screen() {
   const element = document.querySelector<HTMLElement>("[data-prev-screen]");
@@ -36,7 +30,15 @@ function endReveal(propertyName = "grid-template-rows") {
 }
 
 describe("startHomePreview", () => {
-  beforeEach(renderPage);
+  beforeEach(() => {
+    document.body.innerHTML = [
+      '<div data-prev-band><div data-prev-reveal><div data-prev-screen><div data-prev-image="emerald"></div><div data-prev-image="blue"></div></div></div></div>',
+      '<span data-title data-wash="emerald"><a href="/blog">Blog</a></span>',
+      '<span data-title data-wash="blue"><a href="/vignettes">Vignettes</a></span>',
+      '<span data-title data-wash="plum"><a href="/projects">Projects</a></span>',
+    ].join("");
+    vi.mocked(playSfx).mockClear();
+  });
 
   afterEach(() => {
     vi.useRealTimers();
@@ -173,6 +175,29 @@ describe("startHomePreview", () => {
     title("blue").dispatchEvent(new Event("pointerenter"));
 
     expect(previewOpened()).toBe(false);
+  });
+
+  it("sounds the open and the close once each", () => {
+    startHomePreview();
+
+    title("emerald").dispatchEvent(new Event("pointerenter"));
+    title("emerald").dispatchEvent(new Event("focusin"));
+    title("blue").dispatchEvent(new Event("pointerenter"));
+    title("blue").dispatchEvent(new MouseEvent("pointerleave"));
+
+    expect(vi.mocked(playSfx).mock.calls).toEqual([["previewOpen"], ["previewClose"]]);
+  });
+
+  it("sounds the close when a title without an image takes over", () => {
+    startHomePreview();
+
+    title("plum").dispatchEvent(new Event("pointerenter"));
+    expect(playSfx).not.toHaveBeenCalled();
+
+    title("emerald").dispatchEvent(new Event("pointerenter"));
+    title("plum").dispatchEvent(new Event("pointerenter"));
+
+    expect(vi.mocked(playSfx).mock.calls).toEqual([["previewOpen"], ["previewClose"]]);
   });
 
   it("does nothing without a preview screen", () => {

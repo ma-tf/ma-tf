@@ -16,6 +16,7 @@ const sources: {
   onended: (() => void) | null;
 }[] = [];
 const sampleRates: number[] = [];
+const gains: { gain: { value: number } }[] = [];
 
 class FakeOfflineAudioContext {
   constructor(_channels: number, _length: number, sampleRate: number) {
@@ -34,7 +35,7 @@ class FakeAudioContext {
     return state;
   }
   createGain() {
-    return {
+    const node = {
       gain: {
         value: 1,
         cancelScheduledValues: () => {},
@@ -43,6 +44,8 @@ class FakeAudioContext {
       },
       connect: () => {},
     };
+    gains.push(node);
+    return node;
   }
   createBufferSource() {
     const source = {
@@ -113,6 +116,7 @@ beforeEach(() => {
   looped.length = 0;
   sources.length = 0;
   sampleRates.length = 0;
+  gains.length = 0;
   resume.mockClear();
   state = "running";
   now = 0;
@@ -215,11 +219,11 @@ describe("playSfx", () => {
     expect(played).toEqual([6]);
   });
 
-  it("decodes the resolve at 24 kHz and only the flight sound at 48 kHz", async () => {
+  it("decodes the resolve and the flicker at 24 kHz and only the flight sound at 48 kHz", async () => {
     await setup("");
 
     expect(sampleRates.toSorted((a, b) => a - b)).toEqual([
-      16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 24_000, 48_000,
+      16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 24_000, 24_000, 48_000,
     ]);
   });
 
@@ -285,15 +289,43 @@ describe("playSfx", () => {
   });
 });
 
+describe("volume", () => {
+  it("scales every sound effect by the master volume", async () => {
+    const { playSfx, sfxAudio, SFX_VOLUME } = await setup("");
+
+    playSfx();
+
+    expect(gains[0]?.gain.value).toBeCloseTo(0.2 * SFX_VOLUME);
+    expect(sfxAudio("/bird.ogg").volume).toBeCloseTo(SFX_VOLUME);
+  });
+});
+
+describe("silenced sounds", () => {
+  it("neither fetches nor plays the preview open and close", async () => {
+    const { playSfx } = await setup("");
+
+    playSfx("previewOpen");
+    playSfx("previewClose");
+
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining("preview"));
+    expect(played).toEqual([]);
+  });
+});
+
 describe("detune", () => {
   it("gives each entrance sound its own fixed pitch within two semitones", async () => {
-    const random = vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValueOnce(1);
+    const random = vi
+      .spyOn(Math, "random")
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(1)
+      .mockReturnValueOnce(0.75);
     const { playSfx, loopSfx } = await setup("");
 
     playSfx("fadeUp");
     loopSfx("resolve");
+    playSfx("flicker");
 
-    expect(sources.map((source) => source.detune.value)).toEqual([-200, 200]);
+    expect(sources.map((source) => source.detune.value)).toEqual([-200, 200, 100]);
     random.mockRestore();
   });
 

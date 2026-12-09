@@ -1,4 +1,4 @@
-import { isSfxMuted } from "@lib/sfx";
+import { isSfxMuted, sfxAudio } from "@lib/sfx";
 
 const SHAKE_SELECTOR = "[data-shake]";
 const SHAKE_CLASS = "animate-bird-shake";
@@ -17,7 +17,7 @@ export function startShakeButtons(root: ParentNode = document): () => void {
     bound.add(button);
     const src = button.dataset.shakeSound;
     if (src && !sounds.has(src)) {
-      const audio = new Audio(src);
+      const audio = sfxAudio(src);
       audio.preload = "auto";
       audio.preservesPitch = false;
       sounds.set(src, audio);
