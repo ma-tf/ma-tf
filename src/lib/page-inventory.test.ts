@@ -23,14 +23,14 @@ const HOMEPAGE: Place = { kind: "homepage" };
 const NOWHERE = ["/postscript", "/about/nothing", "/posts", "/blogger", "/404"];
 
 describe("the page inventory", () => {
-  it("gives every page a place and every section but Graphics a page accent", () => {
+  it("gives every page a place and every section a page accent", () => {
     for (const page of sitePages) {
       expect(placeOf(page.path)).toBeDefined();
       expect(page.label.length).toBeGreaterThan(0);
       expect(page.description.length).toBeGreaterThan(0);
     }
     for (const { path, wash } of sections) {
-      expect(pageAccent(path)).toBe(wash === "gray" ? undefined : wash);
+      expect(pageAccent(path)).toBe(wash);
     }
   });
 
@@ -78,8 +78,9 @@ describe("pageAccent", () => {
     expect(pageAccent("/projects")).toBe("plum");
     expect(pageAccent("/photography")).toBe("ember");
     expect(pageAccent("/vignettes/first")).toBe("blue");
+    expect(pageAccent("/graphics")).toBe("cyan");
     expect(pageAccent("/music")).toBe("taupe");
-    for (const path of ["/", "/graphics", "/about", "/cv", ...NOWHERE]) {
+    for (const path of ["/", "/about", "/cv", ...NOWHERE]) {
       expect(pageAccent(path)).toBeUndefined();
     }
   });

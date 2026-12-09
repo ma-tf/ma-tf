@@ -9,6 +9,7 @@ const homeLightVariants = cva("", {
       gray: "bg-steel-50 mix-blend-screen",
       taupe: "bg-taupe-400 mix-blend-color-dodge",
       blue: "bg-vignettes-400 mix-blend-color-dodge",
+      cyan: "bg-cyan-400 mix-blend-color-dodge",
       emerald: "bg-emerald-400 mix-blend-color-dodge",
       ember: "bg-ember-400 mix-blend-color-dodge",
       plum: "bg-plum-400 mix-blend-color-dodge",

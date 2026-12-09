@@ -9,6 +9,7 @@ const homePrevImages: Partial<Record<WashColor, string>> = {
   plum: `${CDN_BASE}/misc/projects-prev2.avif`,
   ember: `${CDN_BASE}/photography/luxembourg-19-statues.avif`,
   blue: `${CDN_BASE}/misc/bolex-dither-anon3.png`,
+  cyan: `${CDN_BASE}/misc/repha-skate1.avif`,
   taupe: `${CDN_BASE}/music/japan-6-19.avif`,
 };
 

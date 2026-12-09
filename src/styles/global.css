@@ -389,6 +389,7 @@ html[data-motion="skipped"] [data-fold="below"] {
     animation: preview-wipe-out 300ms ease-out both;
   }
   &:has([data-wash="gray"]:is(:hover, :focus-within)) [data-wash="gray"],
+  &:has([data-wash="cyan"]:is(:hover, :focus-within)) [data-wash="cyan"],
   &:has([data-wash="taupe"]:is(:hover, :focus-within)) [data-wash="taupe"],
   &:has([data-wash="blue"]:is(:hover, :focus-within)) [data-wash="blue"],
   &:has([data-wash="emerald"]:is(:hover, :focus-within)) [data-wash="emerald"],
@@ -401,6 +402,7 @@ html[data-motion="skipped"] [data-fold="below"] {
   &:has([data-wash="plum"]:is(:hover, :focus-within)) [data-prev-image="plum"],
   &:has([data-wash="ember"]:is(:hover, :focus-within)) [data-prev-image="ember"],
   &:has([data-wash="blue"]:is(:hover, :focus-within)) [data-prev-image="blue"],
+  &:has([data-wash="cyan"]:is(:hover, :focus-within)) [data-prev-image="cyan"],
   &:has([data-wash="taupe"]:is(:hover, :focus-within)) [data-prev-image="taupe"] {
     clip-path: inset(0 0 0 0);
     animation: preview-wipe-in 300ms ease-out 800ms both;
@@ -420,10 +422,14 @@ html[data-motion="skipped"] [data-fold="below"] {
   &:has([data-wash="taupe"]:is(:hover, :focus-within)) [data-prev-screen] {
     aspect-ratio: 2213 / 1440;
   }
+  &:has([data-wash="cyan"]:is(:hover, :focus-within)) [data-prev-screen] {
+    aspect-ratio: 4 / 3;
+  }
   &:has([data-wash="emerald"]:is(:hover, :focus-within)) [data-prev-reveal],
   &:has([data-wash="plum"]:is(:hover, :focus-within)) [data-prev-reveal],
   &:has([data-wash="ember"]:is(:hover, :focus-within)) [data-prev-reveal],
   &:has([data-wash="blue"]:is(:hover, :focus-within)) [data-prev-reveal],
+  &:has([data-wash="cyan"]:is(:hover, :focus-within)) [data-prev-reveal],
   &:has([data-wash="taupe"]:is(:hover, :focus-within)) [data-prev-reveal] {
     grid-template-rows: 1fr;
   }
@@ -440,6 +446,7 @@ html[data-motion="skipped"] [data-fold="below"] {
   &:has([data-wash="plum"]:is(:hover, :focus-within)) [data-preview-bottom],
   &:has([data-wash="ember"]:is(:hover, :focus-within)) [data-preview-bottom],
   &:has([data-wash="blue"]:is(:hover, :focus-within)) [data-preview-bottom],
+  &:has([data-wash="cyan"]:is(:hover, :focus-within)) [data-preview-bottom],
   &:has([data-wash="taupe"]:is(:hover, :focus-within)) [data-preview-bottom] {
     translate: 0 calc(var(--spacing) * -10);
   }

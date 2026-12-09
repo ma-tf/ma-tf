@@ -270,7 +270,7 @@ describe("fragment runtime", () => {
   it("holds a single-fragment topic without rotating", () => {
     const hovered = reduceFragments(grown(), {
       type: "topic",
-      topic: "gray",
+      topic: "cyan",
       slots: [3],
     }).state;
     const state = reduceFragments(hovered, { type: "tick" }).state;
@@ -353,13 +353,13 @@ describe("startHomeFragments", () => {
   function renderPage() {
     document.body.innerHTML = [
       "<div data-home-fragments>",
-      ...["ember", "ember", "ember", "ember", "gray", "taupe", "taupe"].map(
+      ...["ember", "ember", "ember", "ember", "cyan", "taupe", "taupe"].map(
         (topic, index) =>
           `<p data-home-fragment data-fragment-topic="${topic}" hidden class="invisible opacity-0">fragment ${index}</p>`,
       ),
       "</div>",
       '<span data-title data-wash="ember"><a href="/photography">ember</a></span>',
-      '<span data-title data-wash="gray"><a href="/graphics">gray</a></span>',
+      '<span data-title data-wash="cyan"><a href="/graphics">cyan</a></span>',
       '<span data-title data-wash="taupe"><a href="/music">taupe</a></span>',
       '<span data-fragments-avoid data-kind="title"></span>',
       '<div data-fragments-avoid data-kind="prev"></div>',
@@ -723,13 +723,13 @@ describe("startHomeFragments", () => {
     startHomeFragments();
 
     const ember = document.querySelector<HTMLElement>('[data-title][data-wash="ember"]');
-    const gray = document.querySelector<HTMLElement>('[data-title][data-wash="gray"]');
+    const cyan = document.querySelector<HTMLElement>('[data-title][data-wash="cyan"]');
     const focused = ember?.querySelector<HTMLAnchorElement>("a");
-    if (!ember || !gray || !focused) throw new Error("missing titles");
+    if (!ember || !cyan || !focused) throw new Error("missing titles");
     focused.focus();
     expect(document.activeElement).toBe(focused);
 
-    gray.dispatchEvent(new Event("pointerenter"));
+    cyan.dispatchEvent(new Event("pointerenter"));
 
     expect(document.activeElement).not.toBe(focused);
   });

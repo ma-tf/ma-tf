@@ -143,7 +143,7 @@ describe("HomePage decorators", () => {
 
     expect(html).toContain("data-prev-screen");
     expect(html).toContain("data-prev-loading");
-    expect(html.match(/data-prev-image=/g)).toHaveLength(5);
+    expect(html.match(/data-prev-image=/g)).toHaveLength(6);
     expect(html).not.toContain("transition-[display]");
     expect(html).toContain("object-contain");
     expect(html.match(/animate-scanline/g)).toHaveLength(1);
@@ -159,7 +159,7 @@ describe("HomePage decorators", () => {
   it("gives every title four fragments to rotate through", () => {
     const html = renderToStaticMarkup(<HomePage />);
 
-    for (const topic of ["emerald", "plum", "ember", "blue", "gray", "taupe"]) {
+    for (const topic of ["emerald", "plum", "ember", "blue", "cyan", "taupe"]) {
       expect(html.match(new RegExp(`data-fragment-topic="${topic}"`, "g"))).toHaveLength(4);
     }
   });

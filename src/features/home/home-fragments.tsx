@@ -64,19 +64,19 @@ export const homeFragmentCopy = [
     text: "Each vignette is a brief study of motion and place: rain at Ōgimachi, a train between buildings, a sunset over Fuji.",
   },
   {
-    topic: "gray",
+    topic: "cyan",
     text: "Visual experiments and illustrations made for the joy of it. Studies of form and colour, and other loose ends.",
   },
   {
-    topic: "gray",
+    topic: "cyan",
     text: "Fractal flames, generative studies and odd bits of visual play, made in whatever tool suits the idea.",
   },
   {
-    topic: "gray",
+    topic: "cyan",
     text: "Nothing here is commissioned. It is a sketchbook kept in public, updated whenever the mood takes me.",
   },
   {
-    topic: "gray",
+    topic: "cyan",
     text: "Colour, texture and repetition are reasons to look at something closely for a while.",
   },
   {

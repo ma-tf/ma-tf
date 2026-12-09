@@ -7,7 +7,17 @@ const TRANSPARENT_IMAGE =
 export function HomeGrid() {
   return (
     <>
-      <Wash color="gray" className="-inset-4" data-parallax={30} />
+      <Wash color="cyan" className="-inset-4" data-parallax={30}>
+        <img
+          src={TRANSPARENT_IMAGE}
+          data-src={`${CDN_BASE}/misc/repha-skate1.avif`}
+          alt=""
+          hidden
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full mask-l-from-black mask-l-to-transparent mask-l-to-75% object-cover opacity-60"
+        />
+      </Wash>
       <Wash color="plum" className="-inset-4" data-parallax={30} />
       <Wash color="ember" className="-inset-4" data-parallax={30}>
         <div aria-hidden="true" className="absolute inset-0 flex items-start justify-end">

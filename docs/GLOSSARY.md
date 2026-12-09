@@ -81,7 +81,7 @@ _Avoid_: section globe, orb, planet
 
 **Page accent**:
 The colour of a page's section, taken from that section's homepage wash
-(emerald, plum, ember, blue or taupe); pages outside those sections have none.
+(emerald, plum, ember, blue, cyan or taupe); pages outside those sections have none.
 _Avoid_: theme colour, brand colour, `--accent`
 
 **Discovery resource**:

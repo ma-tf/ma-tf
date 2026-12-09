@@ -12,6 +12,7 @@ const sectionIndicatorVariants = cva(
         taupe:
           "group-has-[[data-title]:hover]:bg-taupe-400 group-has-[[data-title]:hover]:dark:bg-taupe-800 group-has-[[data-title]:focus-within]:bg-taupe-400 group-has-[[data-title]:focus-within]:dark:bg-taupe-800",
         blue: "group-has-[[data-title]:hover]:bg-vignettes-400 group-has-[[data-title]:hover]:dark:bg-vignettes-800 group-has-[[data-title]:focus-within]:bg-vignettes-400 group-has-[[data-title]:focus-within]:dark:bg-vignettes-800",
+        cyan: "group-has-[[data-title]:hover]:bg-cyan-400 group-has-[[data-title]:hover]:dark:bg-cyan-800 group-has-[[data-title]:focus-within]:bg-cyan-400 group-has-[[data-title]:focus-within]:dark:bg-cyan-800",
         emerald:
           "group-has-[[data-title]:hover]:bg-emerald-400 group-has-[[data-title]:hover]:dark:bg-emerald-800 group-has-[[data-title]:focus-within]:bg-emerald-400 group-has-[[data-title]:focus-within]:dark:bg-emerald-800",
         ember:

@@ -8,6 +8,7 @@ export const washTintClasses = {
   taupe:
     "bg-linear-to-l from-taupe-400/75 via-taupe-400/45 to-taupe-400/20 dark:from-taupe-800/75 dark:via-taupe-800/45 dark:to-taupe-800/20",
   blue: "bg-linear-to-l from-vignettes-400/75 via-vignettes-400/45 to-vignettes-400/20 dark:from-vignettes-800/75 dark:via-vignettes-800/45 dark:to-vignettes-800/20",
+  cyan: "bg-linear-to-l from-cyan-400/75 via-cyan-400/45 to-cyan-400/20 dark:from-cyan-800/75 dark:via-cyan-800/45 dark:to-cyan-800/20",
   emerald:
     "bg-linear-to-l from-emerald-100/75 via-emerald-100/45 to-emerald-100/20 dark:from-emerald-900/75 dark:via-emerald-900/45 dark:to-emerald-900/20",
   ember:

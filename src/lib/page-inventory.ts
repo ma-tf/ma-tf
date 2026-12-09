@@ -1,8 +1,8 @@
 import profile from "@content/profile.json";
 
-type SectionWash = "emerald" | "plum" | "ember" | "blue" | "gray" | "taupe";
+type SectionWash = "emerald" | "plum" | "ember" | "blue" | "cyan" | "taupe";
 
-export type PageAccent = Exclude<SectionWash, "gray">;
+export type PageAccent = SectionWash;
 
 type PageLink = { label: string; href: string };
 
@@ -59,7 +59,7 @@ const SECTIONS = [
     description: "graphics and creative coding work",
     discoverable: true,
     kind: "section",
-    wash: "gray",
+    wash: "cyan",
   },
   {
     path: "/music",
@@ -166,8 +166,7 @@ export function placeOf(path: string): Place | undefined {
 }
 
 export function pageAccent(path: string): PageAccent | undefined {
-  const wash = sectionOf(path)?.section.wash;
-  return wash === "gray" ? undefined : wash;
+  return sectionOf(path)?.section.wash;
 }
 
 export function sectionLinks(path: string): PageLink[] {
