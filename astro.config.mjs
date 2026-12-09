@@ -4,12 +4,31 @@ import netlify from "@astrojs/netlify";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
+import { execSync } from "node:child_process";
 
 import { htmlToMarkdown } from "./src/features/discovery/html-markdown.ts";
 import { staticHomepage } from "./src/features/discovery/static-homepage.ts";
 import { remarkPostBirdBreak } from "./src/features/posts/remark-post-bird-break.ts";
 import { cspHeaderName, policyForPages } from "./src/lib/server/content-security-policy.ts";
 import { remarkReadingTime } from "./src/remark-reading-time.mjs";
+
+function git(command) {
+  try {
+    return (
+      execSync(command, { stdio: ["ignore", "pipe", "ignore"] })
+        .toString()
+        .trim() || undefined
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+const siteVersion =
+  git("git describe --tags --exact-match") ??
+  process.env.COMMIT_REF?.slice(0, 7) ??
+  git("git rev-parse --short HEAD") ??
+  "dev";
 
 export default defineConfig({
   site: "https://m4t.tf",
@@ -43,6 +62,9 @@ export default defineConfig({
     staticHomepage(htmlToMarkdown, { headerName: cspHeaderName, policyForPages }),
   ],
   vite: {
+    define: {
+      __SITE_VERSION__: JSON.stringify(siteVersion),
+    },
     plugins: [tailwindcss()],
     server: {
       allowedHosts: [".ts.net"],

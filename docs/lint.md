@@ -16,6 +16,13 @@ frontmatter and `<script>` blocks, never the markup, so they cannot find
 anything there. The Tailwind rules read astro markup from disk for the same
 reason.
 
+## Greeting textures
+
+`src/features/greeting/**` extends the `no-arbitrary-values` allow list with
+`bg-[*`, `bg-size-[*`, `object-[*`, `[mask-image:*` and `text-[*`: its dot,
+grid and gradient textures, the grid's diagonal mask and the 4px decorative
+fragments have no utility alternative.
+
 ## Documentation budget
 
 `docs/vite-plus.md` is exempt from `docs/max-chars` because the toolchain

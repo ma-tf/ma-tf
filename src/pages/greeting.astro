@@ -1,0 +1,33 @@
+---
+import Layout from "@layouts/Layout.astro";
+import {
+  Greeting,
+  GreetingBackground,
+  GreetingContent,
+  GreetingDots,
+  GreetingHeader,
+  GreetingPlate,
+} from "@features/greeting/greeting";
+import { GreetingEnter } from "@features/greeting/greeting-enter";
+import { GreetingIcon } from "@features/greeting/greeting-icon";
+import { GreetingModeToggle } from "@features/greeting/greeting-mode-toggle";
+import { getGreetingCaption } from "@features/greeting/greeting-data";
+
+const caption = await getGreetingCaption();
+---
+
+<Layout title="Greeting" showHeader={false} showFooter="none">
+  <GreetingBackground>
+    <GreetingDots />
+    <Greeting>
+      <GreetingHeader>
+        <GreetingIcon slot="icon" client:load />
+        <GreetingModeToggle client:load />
+      </GreetingHeader>
+      <GreetingPlate />
+      <GreetingContent caption={caption} version={__SITE_VERSION__}>
+        <GreetingEnter client:load />
+      </GreetingContent>
+    </Greeting>
+  </GreetingBackground>
+</Layout>

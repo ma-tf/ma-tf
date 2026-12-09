@@ -112,6 +112,26 @@ export default defineConfig({
         },
       },
       {
+        files: ["src/features/greeting/**"],
+        rules: {
+          "shadcn/no-arbitrary-values": [
+            "error",
+            {
+              allow: [
+                "transition-*",
+                "origin-*",
+                "grid-rows-*",
+                "bg-[*",
+                "bg-size-[*",
+                "object-[*",
+                "[mask-image:*",
+                "text-[*",
+              ],
+            },
+          ],
+        },
+      },
+      {
         files: ["src/components/ui/**"],
         rules: {
           "modules/no-barrel-exports": "off",
