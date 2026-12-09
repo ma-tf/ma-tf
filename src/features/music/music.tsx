@@ -92,7 +92,7 @@ export function MusicNavigation() {
   return (
     <SectionNav
       path="/music"
-      entrance="animate-fade-in"
+      entrance="animate-fade-up"
       delays={MUSIC_NAVIGATION_DELAYS}
       className="flex w-fit flex-col items-stretch gap-1 self-end md:w-full md:flex-row md:flex-wrap md:justify-end"
     />

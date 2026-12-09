@@ -18,7 +18,7 @@ function VignettesNavigation() {
   return (
     <SectionNav
       path="/vignettes"
-      entrance="animate-fade-in"
+      entrance="animate-fade-up"
       delays={NAVIGATION_DELAYS}
       variant="solid"
       data-parallax={50}

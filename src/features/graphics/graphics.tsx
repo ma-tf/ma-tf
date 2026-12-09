@@ -52,7 +52,7 @@ export function GraphicsNavigation() {
   return (
     <SectionNav
       path="/graphics"
-      entrance="animate-fade-in"
+      entrance="animate-fade-up"
       delays={GRAPHICS_NAVIGATION_DELAYS}
       data-parallax={50}
       className="flex w-fit flex-col items-stretch gap-1 md:absolute md:top-8 md:right-8"

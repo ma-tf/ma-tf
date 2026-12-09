@@ -39,7 +39,7 @@ describe("VignettesIndex", () => {
   it("staggers the section navigation", () => {
     const html = render();
 
-    expect(html).toContain("animate-fade-in animation-delay-1700");
-    expect(html).toContain("animate-fade-in animation-delay-1850");
+    expect(html).toContain("animate-fade-up animation-delay-1700");
+    expect(html).toContain("animate-fade-up animation-delay-1850");
   });
 });

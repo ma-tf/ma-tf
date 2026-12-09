@@ -12,9 +12,9 @@ describe("Music", () => {
   it("staggers the section navigation", () => {
     const html = renderToStaticMarkup(<MusicNavigation />);
 
-    expect(html).toContain("animate-fade-in animation-delay-250");
-    expect(html).toContain("animate-fade-in animation-delay-400");
-    expect(html).not.toContain("animate-fade-up");
+    expect(html).toContain("animate-fade-up animation-delay-250");
+    expect(html).toContain("animate-fade-up animation-delay-400");
+    expect(html).not.toContain("animate-fade-in");
   });
 
   it("flickers the backdrop in", () => {
