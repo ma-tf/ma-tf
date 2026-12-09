@@ -1,5 +1,5 @@
 import { gateEntrance } from "@lib/client/entrance";
-import { BELOW_FOLD_SELECTOR, settleFold } from "@lib/fold";
+import { BELOW_FOLD_SELECTOR, fontsReady, settleFold } from "@lib/fold";
 
 const REVEAL_SELECTOR = `[class*="animate-reveal"], ${BELOW_FOLD_SELECTOR}`;
 const REVEALED_CLASS = "is-revealed";
@@ -11,8 +11,7 @@ export function startReveal() {
   let stopped = false;
   let stopWaiting: (() => void) | undefined;
 
-  const fontsReady: Promise<unknown> = document.fonts?.ready ?? Promise.resolve();
-  void fontsReady.then(() => {
+  void fontsReady().then(() => {
     if (stopped) return;
     settleFold();
     const elements = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));

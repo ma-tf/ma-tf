@@ -1,6 +1,9 @@
 import {
+  ProjectRow,
   ProjectRowBody,
   ProjectRowTopic,
+  ProjectsContent,
+  ProjectsHeader,
   ProjectsNavigation,
   ProjectsTitle,
 } from "@features/projects/projects";
@@ -38,5 +41,14 @@ describe("Projects", () => {
     expect([...nav.matchAll(/--delay:(\d+)ms/g)].map(([, ms]) => Number(ms)).slice(0, 2)).toEqual([
       650, 700,
     ]);
+  });
+
+  it("settles the header, the rows and the leading separator when out of view", () => {
+    const settles = /^<(div|span|article) [^>]*data-fold="settle"/;
+    const content = renderToStaticMarkup(<ProjectsContent />);
+
+    expect(renderToStaticMarkup(<ProjectsHeader />)).toMatch(settles);
+    expect(renderToStaticMarkup(<ProjectRow separatorStep={1} />)).toMatch(settles);
+    expect(content.slice(content.indexOf("<span"))).toMatch(settles);
   });
 });

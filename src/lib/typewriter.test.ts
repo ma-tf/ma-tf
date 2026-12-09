@@ -29,6 +29,16 @@ vi.mock("@lib/sfx", async (importOriginal) => ({
 
 const START_DELAY = 4100;
 
+async function settled() {
+  for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
+}
+
+async function startTyping() {
+  const stop = startTypewriter();
+  await settled();
+  return stop;
+}
+
 function typed() {
   return document.querySelectorAll(".typewriter-char-typed").length;
 }
@@ -49,8 +59,8 @@ afterEach(() => {
 });
 
 describe("startTypewriter", () => {
-  it("types after its start delay", () => {
-    startTypewriter();
+  it("types after its start delay", async () => {
+    await startTyping();
 
     vi.advanceTimersByTime(START_DELAY - 1);
     expect(typed()).toBe(0);
@@ -58,14 +68,14 @@ describe("startTypewriter", () => {
     expect(typed()).toBe(1);
   });
 
-  it("shows a caret unless the target turns it off", () => {
-    startTypewriter();
+  it("shows a caret unless the target turns it off", async () => {
+    await startTyping();
     vi.advanceTimersByTime(START_DELAY);
     expect(document.querySelectorAll(".typewriter-caret")).toHaveLength(1);
 
     finishScriptedEntrances();
     document.body.innerHTML = '<p data-typewriter data-typewriter-caret="off">Hi</p>';
-    startTypewriter();
+    await startTyping();
     vi.advanceTimersByTime(1);
     expect(document.querySelectorAll(".typewriter-caret")).toHaveLength(0);
   });
@@ -84,8 +94,8 @@ describe("startTypewriter with several targets", () => {
     return document.querySelectorAll(`#${id} .typewriter-char-typed`).length;
   }
 
-  it("hides every target before the first starts", () => {
-    startTypewriter();
+  it("hides every target before the first starts", async () => {
+    await startTyping();
     for (const id of ["a", "b", "x"]) {
       expect(document.getElementById(id)?.classList.contains("typewriter-active")).toBe(true);
       expect(typedIn(id)).toBe(0);
@@ -94,7 +104,7 @@ describe("startTypewriter with several targets", () => {
 
   it("types one target after another, in document order", async () => {
     const seen: number[][] = [];
-    startTypewriter();
+    await startTyping();
 
     for (let elapsed = 0; elapsed < 200; elapsed += 1) {
       vi.advanceTimersByTime(1);
@@ -110,16 +120,16 @@ describe("startTypewriter with several targets", () => {
       [2, 2, 0],
       [2, 2, 1],
     ]);
-    await Promise.resolve();
+    await settled();
     expect(scriptedEntranceRunning()).toBe(false);
   });
 
-  it("marks each target done as it finishes typing", () => {
+  it("marks each target done as it finishes typing", async () => {
     const done = () =>
       ["a", "b", "x"].map((id) =>
         document.getElementById(id)?.hasAttribute("data-typewriter-done"),
       );
-    startTypewriter();
+    await startTyping();
 
     vi.advanceTimersByTime(106);
     expect(done()).toEqual([false, false, false]);
@@ -129,27 +139,27 @@ describe("startTypewriter with several targets", () => {
     expect(done()).toEqual([true, true, true]);
   });
 
-  it("marks every target done when skipped", () => {
-    startTypewriter();
+  it("marks every target done when skipped", async () => {
+    await startTyping();
     vi.advanceTimersByTime(100);
     finishScriptedEntrances();
     expect(document.querySelectorAll("[data-typewriter-done]")).toHaveLength(3);
   });
 
-  it("counts the first target's delay only", () => {
-    startTypewriter();
+  it("counts the first target's delay only", async () => {
+    await startTyping();
     vi.advanceTimersByTime(99);
     expect(typed()).toBe(0);
     vi.advanceTimersByTime(1);
     expect(typed()).toBe(1);
   });
 
-  it("finishes every target when skipped mid-sequence", () => {
+  it("finishes every target when skipped mid-sequence", async () => {
     const ended = vi.fn();
     const stopWatching = watchScriptedEntrances((started) => {
       if (!started) ended();
     });
-    startTypewriter();
+    await startTyping();
     vi.advanceTimersByTime(100);
 
     finishScriptedEntrances();
@@ -173,13 +183,77 @@ describe("startTypewriter with several targets", () => {
     stopWatching();
   });
 
-  it("stops typing when cleaned up", () => {
-    const stop = startTypewriter();
+  it("stops typing when cleaned up", async () => {
+    const stop = await startTyping();
     vi.advanceTimersByTime(100);
     stop();
     vi.advanceTimersByTime(1000);
     expect(typed()).toBe(1);
     expect(scriptedEntranceRunning()).toBe(false);
+  });
+});
+
+describe("startTypewriter with descriptions settled off screen", () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <article data-fold="above">
+        <p id="a" data-typewriter data-typewriter-delay="100" data-typewriter-caret="off">ab</p>
+      </article>
+      <article data-fold="settled">
+        <p id="b" data-typewriter data-typewriter-delay="100" data-typewriter-caret="off">cd</p>
+      </article>
+    `;
+  });
+
+  const target = (id: string) => document.getElementById(id);
+
+  it("shows a settled description whole without typing it", async () => {
+    await startTyping();
+
+    expect(target("b")?.textContent).toBe("cd");
+    expect(target("b")?.querySelectorAll(".typewriter-char-typed")).toHaveLength(2);
+    expect(target("b")?.hasAttribute("data-typewriter-done")).toBe(true);
+    expect(target("a")?.querySelectorAll(".typewriter-char-typed")).toHaveLength(0);
+  });
+
+  it("types the description in view and ends without waiting on the settled one", async () => {
+    await startTyping();
+
+    vi.advanceTimersByTime(100);
+    expect(target("a")?.querySelectorAll(".typewriter-char-typed")).toHaveLength(1);
+    vi.advanceTimersByTime(12);
+    expect(target("a")?.hasAttribute("data-typewriter-done")).toBe(true);
+    await settled();
+    expect(scriptedEntranceRunning()).toBe(false);
+  });
+
+  it("gives the first description in view the start delay", async () => {
+    document.querySelector("article")?.setAttribute("data-fold", "settled");
+    document.querySelectorAll("article")[1]?.setAttribute("data-fold", "above");
+    await startTyping();
+
+    vi.advanceTimersByTime(99);
+    expect(target("b")?.querySelectorAll(".typewriter-char-typed")).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(target("b")?.querySelectorAll(".typewriter-char-typed")).toHaveLength(1);
+  });
+
+  it("counts the wait for the fonts against the start delay", async () => {
+    const fonts: { loaded?: () => void } = {};
+    const ready = new Promise<void>((resolve) => {
+      fonts.loaded = resolve;
+    });
+    Object.defineProperty(document, "fonts", { value: { ready }, configurable: true });
+    startTypewriter();
+
+    vi.advanceTimersByTime(60);
+    fonts.loaded?.();
+    await settled();
+    vi.advanceTimersByTime(39);
+    expect(target("a")?.querySelectorAll(".typewriter-char-typed")).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(target("a")?.querySelectorAll(".typewriter-char-typed")).toHaveLength(1);
+    Reflect.deleteProperty(document, "fonts");
   });
 });
 
@@ -191,8 +265,8 @@ describe("typing sound", () => {
     `;
   });
 
-  it("loops from the first typed character until the target finishes", () => {
-    startTypewriter();
+  it("loops from the first typed character until the target finishes", async () => {
+    await startTyping();
 
     vi.advanceTimersByTime(99);
     expect(sfx.holds).toEqual([]);
@@ -205,9 +279,9 @@ describe("typing sound", () => {
     expect(sfx.held()).toBe(0);
   });
 
-  it("releases each target's loop before the next takes a fresh one", () => {
+  it("releases each target's loop before the next takes a fresh one", async () => {
     const peak: number[] = [];
-    startTypewriter();
+    await startTyping();
 
     for (let elapsed = 0; elapsed < 200; elapsed += 1) {
       vi.advanceTimersByTime(1);
@@ -218,8 +292,8 @@ describe("typing sound", () => {
     expect(sfx.holds.map((hold) => hold.name)).toEqual(["typewriter", "typewriter"]);
   });
 
-  it("releases the loop when skipped", () => {
-    startTypewriter();
+  it("releases the loop when skipped", async () => {
+    await startTyping();
     vi.advanceTimersByTime(100);
     expect(sfx.held()).toBe(1);
 
@@ -230,8 +304,8 @@ describe("typing sound", () => {
     expect(sfx.holds).toHaveLength(1);
   });
 
-  it("releases the loop when cleaned up", () => {
-    const stop = startTypewriter();
+  it("releases the loop when cleaned up", async () => {
+    const stop = await startTyping();
     vi.advanceTimersByTime(100);
 
     stop();

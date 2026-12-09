@@ -41,7 +41,8 @@ function foldDocument(candidate: ReturnType<typeof foldCandidate>, extra: object
     },
     querySelectorAll: (selector: string) => {
       selectors.push(selector);
-      if (selector === '[data-fold=""]') return candidate.dataset.fold === "" ? [candidate] : [];
+      if (selector === '[data-fold=""], [data-fold="settle"]')
+        return candidate.dataset.fold === "" ? [candidate] : [];
       return candidate.dataset.fold === "below" ? [candidate] : [];
     },
     ...extra,
@@ -62,7 +63,7 @@ describe("startReveal with fold candidates", () => {
     startReveal();
     await settle();
 
-    expect(selectors[0]).toBe('[data-fold=""]');
+    expect(selectors[0]).toBe('[data-fold=""], [data-fold="settle"]');
     expect(below.dataset.fold).toBe("revealed");
   });
 

@@ -32,6 +32,7 @@ export function ProjectsHeader({ children, className, ...props }: ComponentProps
   return (
     <div
       data-parallax={30}
+      data-fold="settle"
       className={cn(
         "flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between",
         className,
@@ -76,16 +77,21 @@ export function ProjectsContent({ children, className, ...props }: ComponentProp
       className={cn("relative flex flex-col border-t border-transparent", className)}
       {...props}
     >
-      <ProjectSeparator className="-top-px" index={0} />
+      <ProjectSeparator data-fold="settle" className="-top-px" index={0} />
       {children}
     </div>
   );
 }
 
-function ProjectSeparator({ className, index }: { className: string; index: number }) {
+function ProjectSeparator({
+  className,
+  index,
+  ...props
+}: ComponentProps<"span"> & { className: string; index: number }) {
   return (
     <span
       aria-hidden="true"
+      {...props}
       className={cn(
         "absolute inset-x-0 animate-fade-in border-t border-border animation-delay-800",
         className,
@@ -103,6 +109,7 @@ export function ProjectRow({
 }: ComponentProps<"article"> & { separatorStep: number }) {
   return (
     <article
+      data-fold="settle"
       className={cn(
         "group/project relative flex flex-col gap-2 border-b border-transparent py-12 md:flex-row md:items-center md:gap-8",
         className,

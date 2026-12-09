@@ -1,11 +1,16 @@
 import { ENTRANCE_KEYFRAMES } from "@lib/client/entrance";
 
 export const BELOW_FOLD_SELECTOR = '[data-fold="below"]';
-const CANDIDATE_SELECTOR = '[data-fold=""]';
+export const SETTLED_FOLD_SELECTOR = '[data-fold="settled"]';
+const CANDIDATE_SELECTOR = '[data-fold=""], [data-fold="settle"]';
 
 type Box = { top: number; bottom: number };
 
 type FoldPlace = "above" | "below";
+
+export function fontsReady(root: Document = document): Promise<unknown> {
+  return root.fonts?.ready ?? Promise.resolve();
+}
 
 export function foldPlace(box: Box, viewport: Box): FoldPlace {
   const top = Math.max(box.top, viewport.top);
@@ -40,5 +45,8 @@ export function settleFold(root: Document = document) {
       return { element, place: foldPlace(box, viewport) };
     });
 
-  for (const { element, place } of places) element.dataset.fold = place;
+  for (const { element, place } of places) {
+    const settles = element.dataset.fold === "settle";
+    element.dataset.fold = settles && place === "below" ? "settled" : place;
+  }
 }

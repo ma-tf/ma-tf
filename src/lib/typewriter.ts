@@ -1,4 +1,5 @@
 import { startScriptedEntrance, TYPEWRITER_SELECTOR } from "@lib/client/entrance";
+import { fontsReady, SETTLED_FOLD_SELECTOR, settleFold } from "@lib/fold";
 import { holdLoop } from "@lib/sfx";
 
 const CHAR_INTERVAL = 6;
@@ -126,9 +127,21 @@ export function startTypewriter(): () => void {
     for (const target of targets) hideTypeText(target);
 
     let current: TypewriterHandle | null = null;
+    let waited = 0;
     let done = false;
 
-    const typeFrom = (index: number, typed: () => void) => {
+    const settle = (target: HTMLElement) => {
+      finishTypeText(target);
+      target.dataset.typewriterDone = "";
+    };
+
+    const measured = fontsReady().then(() => {
+      if (done) return;
+      settleFold();
+      for (const target of targets) if (target.closest(SETTLED_FOLD_SELECTOR)) settle(target);
+    });
+
+    const typeFrom = (index: number, typed: () => void, first: boolean) => {
       if (done) return;
       const target = targets[index];
       if (!target) {
@@ -136,27 +149,35 @@ export function startTypewriter(): () => void {
         typed();
         return;
       }
+      if (target.dataset.typewriterDone !== undefined) {
+        typeFrom(index + 1, typed, first);
+        return;
+      }
+      const delay = Number(target.dataset.typewriterDelay ?? 0) || 0;
       current = typeText(target, {
-        startDelay: index === 0 ? Number(target.dataset.typewriterDelay ?? 0) || 0 : 0,
+        startDelay: first ? Math.max(0, delay - waited) : 0,
         caret: target.dataset.typewriterCaret !== "off",
         sound: true,
         onFinish: () => {
           target.dataset.typewriterDone = "";
-          typeFrom(index + 1, typed);
+          typeFrom(index + 1, typed, false);
         },
       });
     };
 
     return {
-      play: () => new Promise<void>((typed) => typeFrom(0, typed)),
+      play: () => {
+        const playedAt = performance.now();
+        return measured.then(() => {
+          waited = performance.now() - playedAt;
+          return new Promise<void>((typed) => typeFrom(0, typed, true));
+        });
+      },
       finish: () => {
         if (done) return;
         done = true;
         current?.cancel();
-        for (const target of targets) {
-          finishTypeText(target);
-          target.dataset.typewriterDone = "";
-        }
+        for (const target of targets) settle(target);
       },
       cancel: () => {
         done = true;

@@ -54,16 +54,18 @@ It answers only `fadeUpFade`, so an element sounds once even when
 zero duration and the browser still fires `animationstart` for each, so the
 sound goes through `gateEntrance` with `declined: "drop"`, which drops it then
 and again if a skip lands before the flight does. The fold's
-`[data-fold="below"]` and `[data-fold="revealed"]` set `animation: none`, so no
-event fires ([Reveal and the fold](motion-reveal.md)).
+`[data-fold="below"]`, `[data-fold="revealed"]` and `[data-fold="settled"]` set
+`animation: none`, so no event fires ([Reveal and the fold](motion-reveal.md)).
 
 During a [sphere flight](motion-transitions.md#entrances) the entrances are paused,
 but a fade-up with no delay still fires `animationstart` before landing; those
 collapse into one sound on landing.
 
-`/projects` starts 32 timed fade-ups 50–100ms apart between 850 and 2900ms.
-The 80ms merge turns them into about 18 sounds, roughly one every 100ms, each
-0.2s long, so two overlap at most.
+On `/projects` the title and section links fade up from 600ms, then the rows
+start 32 timed fade-ups 50–100ms apart between 850 and 2900ms when all are on
+screen; a row settled off screen starts none. The 80ms merge turns the rows'
+into about 18 sounds, roughly one every 100ms, each 0.2s long, so two overlap
+at most.
 
 ## Flight sound
 

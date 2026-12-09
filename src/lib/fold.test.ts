@@ -72,6 +72,18 @@ describe("settleFold", () => {
     ]);
   });
 
+  it("settles a settle candidate out of view and keeps one in view", () => {
+    const shown = node({ top: 100, bottom: 300 }, { animations: ["fadeUpFade"] });
+    const hidden = node({ top: 1200, bottom: 1400 }, { animations: ["fadeUpFade"] });
+    shown.dataset.fold = "settle";
+    hidden.dataset.fold = "settle";
+
+    settleFold(page([shown, hidden]));
+
+    expect(shown.dataset.fold).toBe("above");
+    expect(hidden.dataset.fold).toBe("settled");
+  });
+
   it("leaves a candidate with no running entrance alone", () => {
     const still = node({ top: 1200, bottom: 1400 }, { animations: ["iconCrossfade"] });
     const gated = node({ top: 1200, bottom: 1400 });
@@ -140,6 +152,14 @@ describe("entrances under the motion control", () => {
     expect(rule).toMatch(/animation-duration:\s*0s/);
     expect(rule).toMatch(/animation-delay:\s*0s/);
     expect(rule).not.toMatch(/animation:\s*none/);
+  });
+
+  it("stay off below the fold and once settled", () => {
+    const rule = /:is\(([^)]*)\) & \{\s*animation:\s*none/.exec(css)?.[1] ?? "";
+
+    for (const place of ["below", "revealed", "settled"]) {
+      expect(rule).toContain(`[data-fold="${place}"]`);
+    }
   });
 
   it("stay off after a skip, so the fold is inert", () => {
