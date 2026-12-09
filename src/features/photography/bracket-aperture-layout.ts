@@ -1,5 +1,6 @@
 export type Size = { width: number; height: number };
 export type Rect = { left: number; top: number; width: number; height: number };
+export type BracketAperturePhase = "loading" | "failed" | "revealing" | "whole";
 
 const BRACKET_APERTURE_GAP = 10;
 
@@ -29,4 +30,20 @@ export function bracketApertureFrame(image: Rect): Rect {
     width: image.width + BRACKET_APERTURE_GAP * 2,
     height: image.height + BRACKET_APERTURE_GAP * 2,
   };
+}
+
+export function bracketAperturePhase({
+  failed,
+  fitted,
+  opened,
+  reduced,
+}: {
+  failed: boolean;
+  fitted: boolean;
+  opened: boolean;
+  reduced: boolean;
+}): BracketAperturePhase {
+  if (failed) return "failed";
+  if (!fitted) return "loading";
+  return opened || reduced ? "whole" : "revealing";
 }

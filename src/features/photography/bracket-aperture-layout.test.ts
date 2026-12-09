@@ -1,5 +1,6 @@
 import {
   bracketApertureFrame,
+  bracketAperturePhase,
   fitBracketAperture,
 } from "@features/photography/bracket-aperture-layout";
 import { describe, expect, it } from "vite-plus/test";
@@ -77,5 +78,26 @@ describe("bracketApertureFrame", () => {
         expect(frame.top + frame.height).toBeLessThanOrEqual(stage.height);
       }
     }
+  });
+});
+
+describe("bracketAperturePhase", () => {
+  const settled = { failed: false, fitted: true, opened: false, reduced: false };
+
+  it("reports a failed load ahead of every other state", () => {
+    expect(bracketAperturePhase({ ...settled, failed: true, opened: true })).toBe("failed");
+  });
+
+  it("is loading until the photo is fitted to the stage", () => {
+    expect(bracketAperturePhase({ ...settled, fitted: false, reduced: true })).toBe("loading");
+  });
+
+  it("reveals a fitted photo, then shows it whole once open", () => {
+    expect(bracketAperturePhase(settled)).toBe("revealing");
+    expect(bracketAperturePhase({ ...settled, opened: true })).toBe("whole");
+  });
+
+  it("shows a fitted photo whole at once under reduced motion", () => {
+    expect(bracketAperturePhase({ ...settled, reduced: true })).toBe("whole");
   });
 });

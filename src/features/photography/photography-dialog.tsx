@@ -80,10 +80,10 @@ export function PhotographyDialog({
           <Thumbnail />
         </DialogTrigger>
         <DialogPortal>
-          <DialogPrimitive.Backdrop className="dark fixed inset-0 z-50 bg-background/95 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+          <DialogPrimitive.Backdrop className="dark fixed inset-0 z-50 bg-background/95 animation-duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
           <DialogPrimitive.Popup
             data-slot="dialog-content"
-            className="dark fixed inset-0 z-50 flex flex-col text-sm text-foreground outline-none data-closed:animate-out data-closed:duration-100 data-closed:fade-out-0"
+            className="dark fixed inset-0 z-50 flex flex-col text-sm text-foreground outline-none data-closed:animate-out data-closed:animation-duration-100 data-closed:fade-out-0"
             onClick={(event) => {
               if ((event.target as Element).closest("[data-slot=dialog-header], button")) return;
               setOpen(false);
