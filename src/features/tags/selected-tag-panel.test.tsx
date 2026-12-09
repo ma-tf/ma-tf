@@ -26,6 +26,8 @@ const render = (selected: { tag: string; count: number } | null) =>
     />,
   );
 
+const milliseconds = (tag: string, pattern: RegExp) => Number(pattern.exec(tag)?.[1] ?? 0);
+
 describe("SelectedTagPanel", () => {
   it("renders the tag name as the page heading", () => {
     const html = render(null);
@@ -78,14 +80,18 @@ describe("SelectedTagPanel", () => {
     );
 
     expect(html).toContain(
-      '<span class="inline-block animate-fade-up animation-delay-2150 md:animation-delay-2550">::</span> <span class="animate-fade-up-0/1 animation-delay-3500 animation-stagger-0">2</span>',
+      '<span class="inline-block animate-fade-up animation-delay-2150 md:animation-delay-2550">::</span>',
     );
     expect(html).toContain(
-      '<span class="animate-fade-up-0/1 animation-delay-3500 animation-stagger-180">1</span></span>',
+      '<span class="inline-block animate-fade-up animation-delay-2200 md:animation-delay-2600">::</span>',
     );
-    expect(html).toContain(
-      '<span class="inline-block animate-fade-up animation-delay-2200 md:animation-delay-2600">::</span> <span class="animate-fade-up-0/1 animation-delay-3710 animation-stagger-0">2</span>',
-    );
+    expect(
+      [...html.matchAll(/<span class="animate-fade-up-0\/1[^>]*>/g)].map(
+        ([tag]) =>
+          milliseconds(tag, /--delay:(\d+)ms/) +
+          milliseconds(tag, /(?:animation-stagger-|--entrance-stagger:)(\d+)/),
+      ),
+    ).toEqual([3500, 3530, 3560, 3590, 3620, 3650, 3680, 3710, 3740, 3770, 3800, 3830, 3860, 3890]);
     expect(html).not.toMatch(/<a class="[^"]*animate-fade-in[^"]*" href="\/posts\//);
   });
 

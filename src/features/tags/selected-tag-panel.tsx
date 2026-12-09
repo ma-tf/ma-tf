@@ -151,18 +151,7 @@ function monthPostsDelay(months: number, index: number) {
   return MONTH_DATE_START + months * MONTH_DATE_STEP + index * MONTH_POSTS_STEP;
 }
 
-const MONTH_DATE_DELAYS = [
-  "animation-delay-3500",
-  "animation-delay-3710",
-  "animation-delay-3920",
-  "animation-delay-4130",
-  "animation-delay-4340",
-  "animation-delay-4550",
-  "animation-delay-4760",
-  "animation-delay-4970",
-  "animation-delay-5180",
-  "animation-delay-5390",
-];
+const MONTH_DATE_LAST = 9;
 
 const MONTH_DATE_CHAR_STAGGERS = [
   "animation-stagger-0",
@@ -180,11 +169,12 @@ function TagPostsMonthDate({ date, index }: { date: string; index: number }) {
   return date.split("").map((character, position) => (
     <span
       key={position}
-      className={cn(
-        "animate-fade-up-0/1",
-        MONTH_DATE_DELAYS[Math.min(index, MONTH_DATE_DELAYS.length - 1)],
-        MONTH_DATE_CHAR_STAGGERS[position],
-      )}
+      className={cn("animate-fade-up-0/1", MONTH_DATE_CHAR_STAGGERS[position])}
+      style={
+        {
+          "--delay": `${MONTH_DATE_START + Math.min(index, MONTH_DATE_LAST) * MONTH_DATE_STEP}ms`,
+        } as CSSProperties
+      }
     >
       {character}
     </span>

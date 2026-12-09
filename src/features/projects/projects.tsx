@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { CSSProperties, ComponentProps } from "react";
 
 import { Link } from "@components/link";
 import { SectionNav } from "@components/section-nav";
@@ -185,16 +185,14 @@ export function ProjectRowTitle({
   );
 }
 
-export function ProjectRowBody({ children, className, ...props }: ComponentProps<"p">) {
+export function ProjectRowBody({ children, className, style, ...props }: ComponentProps<"p">) {
   return (
     <p
       data-typewriter=""
       data-typewriter-delay={PROJECT_TYPING_DELAY}
       data-typewriter-caret="off"
-      className={cn(
-        "animate-fade-up-0/0 text-sm text-muted-foreground animation-delay-3050",
-        className,
-      )}
+      className={cn("animate-fade-up-0/0 text-sm text-muted-foreground", className)}
+      style={{ "--delay": `${PROJECT_TYPING_DELAY}ms`, ...style } as CSSProperties}
       {...props}
     >
       {children}
@@ -233,9 +231,10 @@ export function ProjectRowTopic({
       <span className="inline-flex cursor-default items-center border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none">
         <span
           className={cn(
-            "animate-fade-up animation-delay-3050 group-has-[.typewriter-active]/project:animation-delay-0 group-has-[.typewriter-active:not([data-typewriter-done])]/project:animate-none group-has-[.typewriter-active:not([data-typewriter-done])]/project:opacity-0",
+            "animate-fade-up group-has-[.typewriter-active]/project:animation-delay-0! group-has-[.typewriter-active:not([data-typewriter-done])]/project:animate-none group-has-[.typewriter-active:not([data-typewriter-done])]/project:opacity-0",
             projectStagger(position),
           )}
+          style={{ "--delay": `${PROJECT_TYPING_DELAY}ms` } as CSSProperties}
         >
           {children}
         </span>
