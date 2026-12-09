@@ -23,7 +23,7 @@
   entrances: each declines when `entranceDeclined()`, holds the control on skip
   while it runs, and a skip finishes it at once (ADR 019,
   [Glyph resolve](motion-resolve.md)). The alien font itself is gated in CSS,
-  so every gated state shows readable titles and fragments.
+  so every gated state shows readable titles; fragments still resolve.
 - Every `[data-motion-control]` stays in sync: the header renders one in each
   bar, and `startMotionControl()` drives them all. The control is a
   server-rendered component plus the deferred `src/lib/motion-control.ts`, so it

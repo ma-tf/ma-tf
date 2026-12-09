@@ -5,7 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 @custom-variant alien {
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    html:not([data-motion]) &:not([data-resolved]) {
+    html:not([data-motion]) &:not([data-resolved]),
+    [data-home-fragment] &:not([data-resolved]) {
       @slot;
     }
   }
