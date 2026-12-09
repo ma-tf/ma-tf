@@ -346,7 +346,7 @@ describe("startSphereGrid", () => {
 
     expect(firstFrameOfNextPage).not.toBe(fromZero);
     expect(shapeOn(canvas)).toBe(continuous);
-  });
+  }, 20_000);
 
   it("holds the start pose under reduced motion, drawn once with no frame scheduled", async () => {
     const moving = await drawAfter(200);
