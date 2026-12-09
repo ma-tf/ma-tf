@@ -62,6 +62,8 @@ export const JOSTLE_ANGLE = 0.006;
 const JOSTLE_HERTZ = [0.7, 1.3, 2.3] as const;
 const PASSING_NEAR = 2;
 const PASSING_FAR = 4;
+const PAGE_NEAR = 2.5;
+const PAGE_FAR = 4.5;
 export const DEPTH_FOG = 0.3;
 export const MAX_CARD_SCALE = 20;
 const SECTION_DEPTH = 14;
@@ -367,9 +369,15 @@ function outside(centre: Vec3, camera: Vec3) {
   return Math.hypot(x + REST_CAMERA[0], y + REST_CAMERA[1], z + REST_CAMERA[2]) - SPHERE_RADIUS;
 }
 
+function farFade(route: FlightRoute, centre: Vec3, camera: Vec3, near: number, far: number) {
+  const away = distance(plus(camera, REST_CAMERA), centre) / route.eye;
+  return clamp((far - away) / (far - near));
+}
+
 function pageOpacity(route: FlightRoute, role: FlightRole, camera: Vec3) {
   const centre = centreOf(route, role);
-  if (isLateral(route)) return nearFade(centre, camera);
+  if (isLateral(route))
+    return nearFade(centre, camera) * farFade(route, centre, camera, PAGE_NEAR, PAGE_FAR);
   const shallower = shallowerOf(route);
   if ((route.direction === "forward") === (role === "leaving")) return nearFade(centre, camera);
   return route.direction === "forward"
@@ -383,7 +391,6 @@ export function frameAt(route: FlightRoute, t: number): FlightFrame {
     camera: relative(camera, centreOf(route, role)),
     opacity: pageOpacity(route, role, camera),
   });
-  const eye = plus(camera, REST_CAMERA);
   const between =
     clamp(outside(ORIGIN, camera) / ARRIVAL_SPAN) *
     clamp(outside(route.offset, camera) / ARRIVAL_SPAN);
@@ -395,14 +402,13 @@ export function frameAt(route: FlightRoute, t: number): FlightFrame {
     leaving: view("leaving"),
     arriving: view("arriving"),
     fog: DEPTH_FOG + (1 - DEPTH_FOG) * (lateral ? pulled : 0),
-    passing: route.passing.map((centre) => {
-      const away = distance(eye, centre) / route.eye;
-      const near = clamp((PASSING_FAR - away) / (PASSING_FAR - PASSING_NEAR));
-      return {
-        camera: relative(camera, centre),
-        opacity: nearFade(centre, camera) * near * between,
-      };
-    }),
+    passing: route.passing.map((centre) => ({
+      camera: relative(camera, centre),
+      opacity:
+        nearFade(centre, camera) *
+        farFade(route, centre, camera, PASSING_NEAR, PASSING_FAR) *
+        between,
+    })),
   };
 }
 

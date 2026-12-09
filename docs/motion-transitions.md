@@ -26,6 +26,10 @@ transitions, not entrances.
   half the canvas's shorter side, so each sphere slides past centred in front of
   the eye rather than through it. The row spacing starts the next supplementary
   page just off-screen.
+- On a sideways run, every sphere fades with its distance from the eye: a
+  passing one between 2 and 4 eye distances, the two pages' between 2.5 and
+  4.5, beyond the farthest a move to the next sphere reaches (2.4), so a
+  neighbour stays whole and a long run loses its start early.
 - Cards draw above the whole backdrop, so a sphere's front wires pass behind
   its content. The header, footer and page scrollbar are named view-transition
   snapshots, shown at once and drawn above the card, so the chrome stays still.

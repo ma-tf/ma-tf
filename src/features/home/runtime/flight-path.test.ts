@@ -293,6 +293,18 @@ describe("lateralRoute", () => {
     }
   });
 
+  it("fades the page spheres out once far away on a long run, as it does a passing one", () => {
+    const route = journey([BLOG, HOME, ...ROW]);
+    const frames = TIMES.map((t) => frameAt(route, t));
+    const middle = frames.slice(150, 251);
+
+    expect(frames[0]?.leaving.opacity).toBe(1);
+    expect(frames.at(-1)?.arriving.opacity).toBe(1);
+    expect(middle.every(({ leaving, arriving }) => leaving.opacity + arriving.opacity === 0)).toBe(
+      true,
+    );
+  });
+
   it("speeds up from a moving start, cruises, and slows to a stop", () => {
     const h = 0.005;
     for (const route of laterals) {
