@@ -249,7 +249,7 @@ export function holdLoop(name: LoopName): () => void {
 export type SfxClip = {
   play: (rate?: number) => void;
   stop: () => void;
-  duration: () => Promise<number>;
+  duration: () => Promise<number | undefined>;
 };
 
 export function sfxClip(src: string | undefined, { preservesPitch = true } = {}): SfxClip {
@@ -258,6 +258,7 @@ export function sfxClip(src: string | undefined, { preservesPitch = true } = {})
   audio.preload = "auto";
   audio.preservesPitch = preservesPitch;
   const forget = () => clips.delete(audio);
+  let duration: Promise<number | undefined> | undefined;
   audio.addEventListener("ended", forget);
   audio.addEventListener("pause", forget);
 
@@ -273,15 +274,24 @@ export function sfxClip(src: string | undefined, { preservesPitch = true } = {})
       audio.pause();
       forget();
     },
-    duration: () =>
-      new Promise((resolve) => {
+    duration: () => {
+      duration ??= new Promise((resolve) => {
+        const known = () =>
+          Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : undefined;
+        if (known() !== undefined || audio.error) {
+          resolve(known());
+          return;
+        }
+        const settled = new AbortController();
         const settle = () => {
-          if (!Number.isFinite(audio.duration) || audio.duration <= 0) return false;
-          resolve(audio.duration);
-          return true;
+          settled.abort();
+          resolve(known());
         };
-        if (!settle()) audio.addEventListener("loadedmetadata", settle, { once: true });
-      }),
+        audio.addEventListener("loadedmetadata", settle, { signal: settled.signal });
+        audio.addEventListener("error", settle, { signal: settled.signal });
+      });
+      return duration;
+    },
   };
 }
 

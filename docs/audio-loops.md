@@ -45,6 +45,6 @@ sound under any `data-motion`; only reduced motion silences them. Overlapping
 holds share one loop (`holdLoop` in `sfx.ts`). A loop that is not sounding,
 because it came before activation or the file's decoding, its context never
 resumed, or a mute cut it, is retried by the next hold, so a long run of holds
-recovers without waiting for every hold to release. On `/` each fragment, about every
-6s, types with one loop and then resolves with the other, so each sounds about
-ten times a minute.
+recovers without waiting for every hold to release. On `/` each fragment, about
+every 6s, types with one loop and then resolves with the other, so each sounds
+about ten times a minute.

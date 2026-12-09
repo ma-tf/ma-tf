@@ -671,6 +671,52 @@ describe("sfxClip", () => {
 
     await expect(duration).resolves.toBe(1.25);
   });
+
+  it("asks for the metadata once however often its duration is read", async () => {
+    const { sfxClip } = await setup("");
+    const clips = spyClips();
+    const listen = vi.spyOn(HTMLMediaElement.prototype, "addEventListener");
+    const clip = sfxClip("/rock.ogg");
+    clip.play();
+    const [audio] = clips.played;
+    if (!audio) throw new Error("expected a played clip");
+    listen.mockClear();
+
+    const first = clip.duration();
+    const second = clip.duration();
+
+    expect(second).toBe(first);
+    expect(listen.mock.calls.filter(([type]) => type === "loadedmetadata")).toHaveLength(1);
+  });
+
+  it("settles without a duration when the file fails to load", async () => {
+    const { sfxClip } = await setup("");
+    const clips = spyClips();
+    const clip = sfxClip("/missing.ogg");
+    clip.play();
+    const [audio] = clips.played;
+    if (!audio) throw new Error("expected a played clip");
+
+    const duration = clip.duration();
+    audio.dispatchEvent(new Event("error"));
+
+    await expect(duration).resolves.toBeUndefined();
+  });
+
+  it("settles without a duration when the metadata gives none", async () => {
+    const { sfxClip } = await setup("");
+    const clips = spyClips();
+    const clip = sfxClip("/stream.ogg");
+    clip.play();
+    const [audio] = clips.played;
+    if (!audio) throw new Error("expected a played clip");
+
+    const duration = clip.duration();
+    Object.defineProperty(audio, "duration", { value: Number.POSITIVE_INFINITY });
+    audio.dispatchEvent(new Event("loadedmetadata"));
+
+    await expect(duration).resolves.toBeUndefined();
+  });
 });
 
 describe("startSfx hover", () => {

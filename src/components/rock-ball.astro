@@ -24,6 +24,7 @@ const audioUrl = `${CDN_BASE}/misc/rock.ogg`;
 
     const sound = sfxClip(ball.dataset.audioSrc);
     void sound.duration().then((seconds) => {
+      if (seconds === undefined) return;
       ball.style.setProperty("--rock-duration", `${seconds * 800}ms`);
     });
 
