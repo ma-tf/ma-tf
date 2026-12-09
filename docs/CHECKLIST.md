@@ -1,8 +1,7 @@
 # Implementation checklist
 
-Per-page status. `Index preview complete` tracks the home-page preview for a
-section (`src/pages/index.astro`); pages that do not render on the home page
-are marked N/A.
+Per-page status. `Index preview complete` tracks the section's homepage
+preview.
 
 ## Home — `/`
 

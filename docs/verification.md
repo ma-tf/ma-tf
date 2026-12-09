@@ -1,11 +1,9 @@
 # Verification
 
-Verification is the evidence that settles a claim. The cheap evidence runs
-in-process: the test suite, the type checker, the linter. The expensive evidence
-is a probe — a dev or preview server, a headless browser, a screenshot. A probe
-buys measured geometry at the price of a server, slow and flaky feedback (HMR
+A probe (a dev or preview server, a headless browser, a screenshot) buys
+measured geometry at the price of a server, slow and flaky feedback (HMR
 reloads, timing) and the developer's time, so it settles only what the cheap
-evidence cannot.
+in-process evidence cannot.
 
 ## Prefer the cheapest thing that answers
 
@@ -36,15 +34,13 @@ asks, or before claiming done — not after every edit:
   boxes, viewport-relative sizing, motion over time;
 - the prediction was wrong in a way the source cannot explain.
 
-There is nothing to probe before an edit, and nothing to probe after every
-edit. A layout question is not a reason to start the app. Iterate against the
-source and the in-process checks; probe once when the task reaches its
-checkpoint.
+A layout question is not a reason to start the app. Iterate against the source
+and the in-process checks; probe once when the task reaches its checkpoint.
 
 When a probe is warranted:
 
-- Probe the smallest thing that shows the point. `scripts/probe.mts` handles
-  one-shot geometry; [testing.md](testing.md) documents its flags.
+- Probe the smallest thing that shows the point; `scripts/probe.mts` handles
+  one-shot geometry ([testing.md](testing.md#visual-probing)).
 - Put a reusable harness in `scripts/` beside it, not in a temporary directory.
 - Run multi-step sweeps — hover, scroll, timing — against `vp run preview`, not
   the dev server. HMR reloads destroy the execution context mid-sweep, which
@@ -52,24 +48,18 @@ When a probe is warranted:
 - Sweep one writer at a time: hold project-wide commands until parallel writers
   have stopped.
 
-## What the guardrails already run
+## Don't duplicate the guardrails
 
-| Stage                        | Runs                                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `pre-commit`                 | `vp staged --fail-on-changes`                                                                    |
-| `pre-push`                   | `vp run check:ask-corpus`, `vpx react-doctor -y`, `vpx fallow`                                   |
-| `dev.yml` (push to `master`) | `vpx astro sync`, `vp run check:ask-corpus`, `vp check`, `vpx fallow`, `vp test`, `vp run build` |
-| `prod.yml` (`v*` tag)        | `vpx astro sync`, `vp run build`, then the deploy and a live smoke test                          |
-
-Hand-running these in a session duplicates them. Run the narrowest check that
-supplies the signal you actually lack.
+The git hooks (`.vite-hooks/`) and the CI workflows (`.github/workflows/`)
+already run the full checks. Hand-running them in a session duplicates them; run
+the narrowest check that supplies the signal you actually lack.
 
 ## Regenerating the corpus
 
-`vp run check:ask-corpus` compares the committed corpus with its sources and
-needs no secrets. Regenerating it renders pages from a running dev server, so it
-needs the ask keys: run it under the secrets profile in
-[secrets.md](secrets.md), or the run fails with `TYPESAFE_API_KEY is missing`.
+`vp run check:ask-corpus` needs no secrets, but regenerating the corpus renders
+pages from a running dev server and needs the ask keys: run it under the secrets
+profile in [secrets.md](secrets.md), or it fails with
+`TYPESAFE_API_KEY is missing`.
 
 ## Claiming done
 

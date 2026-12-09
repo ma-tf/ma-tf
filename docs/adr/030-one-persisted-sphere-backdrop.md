@@ -34,7 +34,7 @@ destination's and any sphere passed on the way. At rest it draws only the curren
 cards are not filled, so the spheres show between the content. A sideways flight or
 section pan also clears the depth fog the sphere driver paints on its canvases, so the
 pulled-back spheres show
-([motion-sideways](../motion-sideways.md)). The
+([motion-sideways](../motion-transitions.md)). The
 sphere is named only for the flight: in the ordinary crossfade `<main>` has no
 name, so a named sphere would draw above the content.
 

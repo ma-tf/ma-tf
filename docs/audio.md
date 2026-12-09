@@ -1,10 +1,8 @@
 # Audio
 
-Sound effects are short, mono, 16 kHz Vorbis; the [flight sound](audio-flight.md)
-is stereo, the resolve 24 kHz. The [entrance sound](audio-entrance.md) plays
-with each fade-up; [loops](audio-loops.md) with resolves and typing. Music is
-stereo 48 kHz Vorbis q4. The header music and its play tab are in
-[Header music](audio-music.md). The one-shots are trimmed below −60 dB.
+Sound effects are short, mono, 16 kHz Vorbis; the flight sound is stereo
+48 kHz, the resolve loop 24 kHz ([Loop sounds](audio-loops.md)). Music is
+stereo 48 kHz Vorbis q4. The one-shots are trimmed below −60 dB.
 
 ## Encoding a sound effect
 
@@ -15,56 +13,77 @@ ffmpeg -y -i camera.wav -c:a libvorbis -compression_level 10 \
   -b:a 16k -ac 1 -ar 16000 -vn camera.ogg
 ```
 
-| Flag                    | Effect                                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `-y`                    | Overwrite the output without prompting                                                                     |
-| `-c:a libvorbis`        | Name the encoder explicitly; the native `vorbis` fallback is experimental and ignores `-compression_level` |
-| `-compression_level 10` | Slowest libvorbis search, smallest output                                                                  |
-| `-b:a 16k`              | Nominal 16 kbps                                                                                            |
-| `-ac 1`                 | Mono                                                                                                       |
-| `-ar 16000`             | 16 kHz; ample for one-shot effects                                                                         |
-| `-vn`                   | Drop any video stream                                                                                      |
-
-## Shipped profile
+Name `libvorbis` explicitly: the native `vorbis` fallback is experimental and
+ignores `-compression_level`.
 
 `blog/bird.ogg`, `misc/rock.ogg` and `photography/camera.ogg` carry this encode's
 signature: Ogg Vorbis, mono, 16 kHz, ~16 kbps nominal (~39 kbps effective), one
 to one and a half seconds, 6–7 KB each. A new effect that lands far off that
 shape is either too long or was encoded with different flags.
 
+## Uploading
+
+Every sound lives on the `ma-tf` R2 bucket under `misc/`. Upload one with
+`wrangler r2 object put ma-tf/misc/<name>.ogg --file <file> --content-type audio/ogg --remote`.
+Do not request a URL before its upload: the CDN caches a 404 for four hours,
+and only a cache purge clears it. To replace a sound, encode, upload and point
+`SOUND_URLS` in `sfx.ts` at it; call sites and attributes stay.
+
 ## Interaction sound
 
-`src/lib/sfx.ts` plays every interaction sound from R2 under `misc/`. It
-ignores the music volume and still plays under reduced motion. The header's
-`SfxToggle` mutes it; a sound that does not go through `playSfx()` (pigeon,
-cameras, rock ball) must check `isSfxMuted()` itself. Music is unaffected.
+A sound that does not go through `playSfx()` (pigeon, cameras, rock ball) must
+check `isSfxMuted()` itself.
 
-### The `data-sfx` contract
+`html[data-switching]` sets `--open-delay` while a home title is open and just
+after it closes (`src/features/home/runtime/switch.ts`); a `data-sfx-settle`
+host waits for it so the sound lands with the delayed open transition.
 
-Mark an element with space-separated tokens, matching only the triggers that
-animate it:
+A `hover` repeated at the same pointer position is ignored because browsers
+re-fire it after a view transition without the pointer moving.
 
-| Token   | Plays when                                                                     |
-| ------- | ------------------------------------------------------------------------------ |
-| `hover` | A mouse or pen pointer enters; moves between descendants and touch are skipped |
-| `focus` | `:focus-visible` focus enters the element or a descendant                      |
-| `click` | The element is clicked, including by keyboard activation                       |
-| `leave` | The pointer or focus leaves an element it entered, as `hover` or `focus`       |
+## Entrance sound
 
-`data-sfx-enter`, `data-sfx-leave` and `data-sfx-max` pick and cap the sound.
-A host with `data-sfx-settle` waits for the `--open-delay` custom property
-before its enter sound and skips it if the pointer has left by then:
-`html[data-switching]` sets that delay while a home title is open and just
-after it closes (`src/features/home/runtime/switch.ts`), so the sound lands
-with the delayed open transition.
+`misc/fade-up.ogg` is the sound-effect encode of the source's first 0.2s: the
+rest sits below −60 dB. It is about 3.9 KB, most of it the Vorbis header.
 
-A `hover` repeated on the same element at the same pointer position is ignored:
-browsers re-fire it after a view transition without the pointer moving.
+It answers only `fadeUpFade`, so an element sounds once even when
+`fade-move-delay-*` starts its move later. A revisit finishes the entrances at
+zero duration and the browser still fires `animationstart` for each, hence the
+`entranceDeclined()` check. The fold's `[data-fold="below"]` and
+`[data-fold="revealed"]` set `animation: none`, so no event fires
+([Reveal and the fold](motion-reveal.md)).
 
-Call `playSfx()` directly only where an attribute cannot express the trigger,
-such as `useSfxOnChange` for dialogs that open and close by any route.
+During a [sphere flight](motion-transitions.md#entrances) the entrances are paused,
+but a fade-up with no delay still fires `animationstart` before landing; those
+collapse into one sound on landing.
 
-### Replacing the sound
+`/projects` starts 32 timed fade-ups 50–100ms apart between 850 and 2900ms.
+The 80ms merge turns them into about 18 sounds, roughly one every 100ms, each
+0.2s long, so two overlap at most.
 
-Encode it as above, [upload it](audio-entrance.md#uploading) and point `SOUND_URLS` in
-`sfx.ts` at it. Call sites and attributes stay.
+## Flight sound
+
+`misc/flight.ogg` is the source from 0.3s in to its end, 3.1s with no added
+fade. It outlasts the flight, which runs 900–2800ms by its route
+([Flight route and card](motion-flight-route.md)).
+
+```sh
+ffmpeg -y -channel_layout stereo -ss 0.3 -i flight.wav \
+  -c:a libvorbis -q:a 6 flight.ogg
+```
+
+## Header music
+
+Browsers keep the `AudioContext` suspended until the first user activation, so
+the mount-time `play()` usually fails and the first `pointerdown` or `keydown`
+retries it. The music carries across client-router navigations because the
+header island is persisted
+([ADR 027](adr/027-client-router-keeps-the-music-playing.md)).
+
+### Play tab
+
+The play tab slides out from under the header audio plate when playback is
+refused. It waits 800ms so it never shows when autoplay succeeds. Clicking it
+calls `play()` directly, since the unlock listener skips targets inside
+`[data-header-audio]`. It has no dismiss control: any gesture on the page
+starts the music and retracts it.
