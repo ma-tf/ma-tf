@@ -33,13 +33,16 @@ describe("VignettesIndex", () => {
   it("holds the thumbnail stagger at its last offset", () => {
     const html = render();
 
-    expect(html.match(/animation-stagger-400/g)).toHaveLength(2);
+    const staggers = [...html.matchAll(/--entrance-stagger:(\d+)ms/g)].map(([, ms]) => Number(ms));
+
+    expect(staggers).toEqual([0, 50, 100, 150, 200, 250, 300, 350, 400, 400]);
   });
 
   it("staggers the section navigation", () => {
     const html = render();
 
-    expect(html).toContain("animate-fade-up animation-delay-1700");
-    expect(html).toContain("animate-fade-up animation-delay-1850");
+    const delays = [...html.matchAll(/--delay:(\d+)ms/g)].map(([, ms]) => Number(ms));
+
+    expect(delays).toEqual([1700, 1750, 1800, 1850, 1900, 1950]);
   });
 });

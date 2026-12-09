@@ -1,12 +1,12 @@
 import type { PlainPost } from "@features/blog/post-data";
 import type { Tag } from "@features/tags/tag-data";
-import type { PerSection } from "@lib/page-inventory";
 import type { CSSProperties, ComponentProps } from "react";
 
 import { SectionNav } from "@components/section-nav";
 import { TitleStop } from "@components/title-stop";
 import { TagPostsProvider, useTagPosts } from "@features/tags/tag-posts-context";
 import { playSfx } from "@lib/sfx";
+import { stagger } from "@lib/stagger";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
@@ -151,17 +151,8 @@ function monthPostsDelay(months: number, index: number) {
   return MONTH_DATE_START + months * MONTH_DATE_STEP + index * MONTH_POSTS_STEP;
 }
 
-const MONTH_DATE_LAST = 9;
-
-const MONTH_DATE_CHAR_STAGGERS = [
-  "animation-stagger-0",
-  "animation-stagger-30",
-  "animation-stagger-60",
-  "animation-stagger-90",
-  "animation-stagger-120",
-  "animation-stagger-150",
-  "animation-stagger-180",
-];
+const monthDateDelay = stagger(MONTH_DATE_START, MONTH_DATE_STEP, 9);
+const monthDateCharacterStagger = stagger(0, 30, 6);
 
 function TagPostsMonthDate({ date, index }: { date: string; index: number }) {
   const { paged } = useTagPosts();
@@ -169,10 +160,11 @@ function TagPostsMonthDate({ date, index }: { date: string; index: number }) {
   return date.split("").map((character, position) => (
     <span
       key={position}
-      className={cn("animate-fade-up-0/1", MONTH_DATE_CHAR_STAGGERS[position])}
+      className="animate-fade-up-0/1"
       style={
         {
-          "--delay": `${MONTH_DATE_START + Math.min(index, MONTH_DATE_LAST) * MONTH_DATE_STEP}ms`,
+          "--delay": monthDateDelay(index),
+          "--entrance-stagger": monthDateCharacterStagger(position),
         } as CSSProperties
       }
     >
@@ -261,22 +253,13 @@ function TagPosts() {
   );
 }
 
-const NAV_LINK_DELAYS: PerSection<string> = [
-  "animation-delay-2000",
-  "animation-delay-2050",
-  "animation-delay-2100",
-  "animation-delay-2150",
-  "animation-delay-2200",
-  "animation-delay-2250",
-];
-
 function PanelNav() {
   return (
     <div className="hidden items-center justify-end md:flex">
       <SectionNav
         path="/blog"
         entrance="animate-fade-up"
-        delays={NAV_LINK_DELAYS}
+        delays={{ start: 2000, step: 50 }}
         className="flex flex-col gap-1"
       />
     </div>

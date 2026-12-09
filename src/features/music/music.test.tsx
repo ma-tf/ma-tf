@@ -8,12 +8,14 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
+const millisecondsOf = (html: string, property: string) =>
+  [...html.matchAll(new RegExp(`${property}:(\\d+)ms`, "g"))].map(([, ms]) => Number(ms));
+
 describe("Music", () => {
   it("staggers the section navigation", () => {
     const html = renderToStaticMarkup(<MusicNavigation />);
 
-    expect(html).toContain("animate-fade-up animation-delay-250");
-    expect(html).toContain("animate-fade-up animation-delay-400");
+    expect(millisecondsOf(html, "--delay")).toEqual([250, 300, 350, 400, 450, 500]);
     expect(html).not.toContain("animate-fade-in");
   });
 
@@ -25,9 +27,11 @@ describe("Music", () => {
   });
 
   it("offsets each column left to right and holds the last offset", () => {
-    expect(renderToStaticMarkup(<MusicColumn index={0} />)).toContain("animation-stagger-0");
-    expect(renderToStaticMarkup(<MusicColumn index={1} />)).toContain("animation-stagger-150");
-    expect(renderToStaticMarkup(<MusicColumn index={5} />)).toContain("animation-stagger-300");
+    const html = [0, 1, 2, 5]
+      .map((index) => renderToStaticMarkup(<MusicColumn index={index} />))
+      .join("");
+
+    expect(millisecondsOf(html, "--entrance-stagger")).toEqual([0, 150, 300, 300]);
   });
 
   it("offers each paragraph to the fold", () => {

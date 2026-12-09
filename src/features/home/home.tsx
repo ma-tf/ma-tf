@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { CSSProperties, ComponentProps } from "react";
 
 import { SectionIndicator } from "@components/section-indicator";
 import { HomeCutLines } from "@features/home/home-cut-lines";
@@ -9,8 +9,9 @@ import { HomePrev } from "@features/home/home-prev";
 import { HomeWires } from "@features/home/home-wires";
 import { CDN_BASE } from "@lib/cdn";
 import { GLYPH_CLASS } from "@lib/glyph-resolve";
-import { HOME_TITLE_GLYPH_OFFSETS } from "@lib/home-load";
+import { HOME_TITLE_GLYPH_OFFSETS, HOME_TITLE_START_MS, HOME_TITLE_STEP_MS } from "@lib/home-load";
 import { sections, type PerSection } from "@lib/page-inventory";
+import { stagger } from "@lib/stagger";
 import { cn } from "cn";
 
 const HOME_SECTION_ROWS: PerSection<string> = [
@@ -22,14 +23,7 @@ const HOME_SECTION_ROWS: PerSection<string> = [
   "tilt-x-19 tilt-z-53",
 ];
 
-const HOME_SECTION_FLICKERS: PerSection<string> = [
-  "animation-delay-400",
-  "animation-delay-550",
-  "animation-delay-700",
-  "animation-delay-850",
-  "animation-delay-1000",
-  "animation-delay-1150",
-];
+const homeSectionFlicker = stagger(HOME_TITLE_START_MS, HOME_TITLE_STEP_MS);
 
 function HomeSectionNumber({ className, ...props }: ComponentProps<"span">) {
   return (
@@ -72,13 +66,13 @@ function HomeSectionTitle({
   children,
   className,
   "data-wash": dataWash,
-  flickerClassName,
+  flickerDelay,
   glyphOffset = 0,
   ...props
 }: Omit<ComponentProps<"a">, "children"> & {
   children: string;
   "data-wash"?: string;
-  flickerClassName?: string | undefined;
+  flickerDelay?: string | undefined;
   glyphOffset?: number | undefined;
 }) {
   return (
@@ -131,7 +125,10 @@ function HomeSectionTitle({
             aria-hidden="true"
             className="absolute top-1/2 -right-5 left-1 -mt-1.5 h-22 -translate-y-1/2 bg-muted/50 md:left-4.5 md:mt-1 md:h-28"
           />
-          <span className={cn("relative inline animate-fade-in", flickerClassName)}>
+          <span
+            className="relative inline animate-fade-in"
+            style={{ "--delay": flickerDelay } as CSSProperties}
+          >
             <HomeSectionGlyphs offset={glyphOffset} title={children} />
           </span>
         </HomeSectionTitleLink>
@@ -182,7 +179,7 @@ export function HomePage() {
           <HomeSectionRow key={path} className={HOME_SECTION_ROWS[index]}>
             <HomeSectionDecorators />
             <HomeSectionTitle
-              flickerClassName={HOME_SECTION_FLICKERS[index]}
+              flickerDelay={homeSectionFlicker(index)}
               data-wash={wash}
               href={path}
               glyphOffset={HOME_TITLE_GLYPH_OFFSETS[index]}

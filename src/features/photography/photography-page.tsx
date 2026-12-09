@@ -1,4 +1,3 @@
-import type { PerSection } from "@lib/page-inventory";
 import type { ReactNode } from "react";
 
 import { SectionNav } from "@components/section-nav";
@@ -11,15 +10,6 @@ import {
   PhotographyHeader,
   PhotographyTitle,
 } from "@features/photography/photography";
-
-const PHOTOGRAPHY_NAVIGATION_DELAYS: PerSection<string> = [
-  "animation-delay-250",
-  "animation-delay-325",
-  "animation-delay-400",
-  "animation-delay-475",
-  "animation-delay-550",
-  "animation-delay-625",
-];
 
 export function PhotographyPage({ children }: { children: ReactNode }) {
   return (
@@ -34,7 +24,7 @@ export function PhotographyPage({ children }: { children: ReactNode }) {
         <SectionNav
           path="/photography"
           entrance="animate-fade-up"
-          delays={PHOTOGRAPHY_NAVIGATION_DELAYS}
+          delays={{ start: 250, step: 75 }}
           className="flex w-fit flex-col items-stretch gap-1"
         />
       </PhotographyHeader>

@@ -1,7 +1,8 @@
-import type { ComponentProps } from "react";
+import type { CSSProperties, ComponentProps } from "react";
 
 import { useVignetteThumbnail } from "@features/vignettes/vignette-thumbnail-context";
 import { CDN_BASE } from "@lib/cdn";
+import { stagger } from "@lib/stagger";
 import { CaretRightIcon, PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -11,17 +12,7 @@ const VIGNETTE_DESKTOP_OFFSET_CLASSES = [
   "md:translate-x-8",
 ];
 
-const VIGNETTE_THUMBNAIL_STAGGERS = [
-  "animation-stagger-0",
-  "animation-stagger-50",
-  "animation-stagger-100",
-  "animation-stagger-150",
-  "animation-stagger-200",
-  "animation-stagger-250",
-  "animation-stagger-300",
-  "animation-stagger-350",
-  "animation-stagger-400",
-] as const;
+const vignetteThumbnailStagger = stagger(0, 50, 8);
 
 export function vignetteImageUrl(slug: string, kind: "backdrop" | "poster" | "thumb") {
   return `${CDN_BASE}/vignettes/${slug}-${kind}.avif`;
@@ -137,10 +128,8 @@ export function VignetteThumbnail() {
     <VignetteThumbnailButton
       href={`/vignettes/${vignette.slug}`}
       data-fold=""
-      className={cn(
-        VIGNETTE_DESKTOP_OFFSET_CLASSES[rowIndex],
-        VIGNETTE_THUMBNAIL_STAGGERS[Math.min(index, VIGNETTE_THUMBNAIL_STAGGERS.length - 1)],
-      )}
+      className={VIGNETTE_DESKTOP_OFFSET_CLASSES[rowIndex]}
+      style={{ "--entrance-stagger": vignetteThumbnailStagger(index) } as CSSProperties}
       aria-label={`Show vignette ${vignette.order}`}
       aria-current={isActive ? "page" : undefined}
     >

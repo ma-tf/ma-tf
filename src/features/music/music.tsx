@@ -1,29 +1,16 @@
-import type { PerSection } from "@lib/page-inventory";
 import type { ComponentProps, CSSProperties } from "react";
 
 import { SectionNav } from "@components/section-nav";
 import { ShakeButton } from "@components/shake-button";
 import { TitleStop } from "@components/title-stop";
 import { CDN_BASE } from "@lib/cdn";
+import { stagger } from "@lib/stagger";
 import { cn } from "cn";
 
 const WALKMAN_SRC = `${CDN_BASE}/music/walkman.png`;
 const TAPE_SOUND = `${CDN_BASE}/music/tape.ogg`;
 
-const MUSIC_NAVIGATION_DELAYS: PerSection<string> = [
-  "animation-delay-250",
-  "animation-delay-300",
-  "animation-delay-350",
-  "animation-delay-400",
-  "animation-delay-450",
-  "animation-delay-500",
-];
-
-const MUSIC_COLUMN_STAGGERS = [
-  "animation-stagger-0",
-  "animation-stagger-150",
-  "animation-stagger-300",
-] as const;
+const musicColumnStagger = stagger(0, 150, 2);
 
 export function MusicBackdrop({ className, style, ...props }: ComponentProps<"div">) {
   return (
@@ -93,7 +80,7 @@ export function MusicNavigation() {
     <SectionNav
       path="/music"
       entrance="animate-fade-up"
-      delays={MUSIC_NAVIGATION_DELAYS}
+      delays={{ start: 250, step: 50 }}
       className="flex w-fit flex-col items-stretch gap-1 self-end md:w-full md:flex-row md:flex-wrap md:justify-end"
     />
   );
@@ -103,15 +90,13 @@ export function MusicColumn({
   children,
   className,
   index,
+  style,
   ...props
 }: ComponentProps<"div"> & { index: number }) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-4",
-        MUSIC_COLUMN_STAGGERS[Math.min(index, MUSIC_COLUMN_STAGGERS.length - 1)],
-        className,
-      )}
+      className={cn("flex flex-col gap-4", className)}
+      style={{ "--entrance-stagger": musicColumnStagger(index), ...style } as CSSProperties}
       {...props}
     >
       {children}

@@ -1,17 +1,7 @@
-import type { PerSection } from "@lib/page-inventory";
 import type { ComponentProps } from "react";
 
 import { SectionNav } from "@components/section-nav";
 import { cn } from "cn";
-
-const GRAPHICS_NAVIGATION_DELAYS: PerSection<string> = [
-  "animation-delay-100",
-  "animation-delay-150",
-  "animation-delay-200",
-  "animation-delay-250",
-  "animation-delay-300",
-  "animation-delay-350",
-];
 
 export function Graphics({ children, className, ...props }: ComponentProps<"div">) {
   return (
@@ -53,7 +43,7 @@ export function GraphicsNavigation() {
     <SectionNav
       path="/graphics"
       entrance="animate-fade-up"
-      delays={GRAPHICS_NAVIGATION_DELAYS}
+      delays={{ start: 100, step: 50 }}
       data-parallax={50}
       className="flex w-fit flex-col items-stretch gap-1 md:absolute md:top-8 md:right-8"
     />

@@ -3,44 +3,13 @@ import type { CSSProperties, ComponentProps } from "react";
 import { Link } from "@components/link";
 import { SectionNav } from "@components/section-nav";
 import { TitleStop } from "@components/title-stop";
+import { stagger } from "@lib/stagger";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
-const PROJECT_ENTRANCE_STAGGERS = [
-  "animation-stagger-0",
-  "animation-stagger-50",
-  "animation-stagger-100",
-  "animation-stagger-150",
-  "animation-stagger-200",
-  "animation-stagger-250",
-  "animation-stagger-300",
-  "animation-stagger-350",
-  "animation-stagger-400",
-  "animation-stagger-450",
-  "animation-stagger-500",
-  "animation-stagger-550",
-  "animation-stagger-600",
-  "animation-stagger-650",
-  "animation-stagger-700",
-  "animation-stagger-750",
-  "animation-stagger-800",
-  "animation-stagger-850",
-  "animation-stagger-900",
-  "animation-stagger-950",
-  "animation-stagger-1000",
-  "animation-stagger-1050",
-  "animation-stagger-1100",
-  "animation-stagger-1150",
-  "animation-stagger-1200",
-  "animation-stagger-1250",
-  "animation-stagger-1300",
-] as const;
-
 const PROJECT_TYPING_DELAY = 3050;
 
-function projectStagger(index: number) {
-  return PROJECT_ENTRANCE_STAGGERS[Math.min(index, PROJECT_ENTRANCE_STAGGERS.length - 1)];
-}
+const projectStagger = stagger(0, 50, 26);
 
 export function Projects({ children, className, ...props }: ComponentProps<"div">) {
   return (
@@ -111,9 +80,9 @@ function ProjectSeparator({ className, index }: { className: string; index: numb
       aria-hidden="true"
       className={cn(
         "absolute inset-x-0 animate-fade-in border-t border-border animation-delay-800",
-        projectStagger(index),
         className,
       )}
+      style={{ "--entrance-stagger": projectStagger(index) } as CSSProperties}
     />
   );
 }
@@ -142,15 +111,16 @@ export function ProjectRowNumber({
   children,
   className,
   index,
+  style,
   ...props
 }: ComponentProps<"span"> & { index: number }) {
   return (
     <span
       className={cn(
         "shrink-0 animate-fade-up text-sm text-page-accent animation-delay-2250",
-        projectStagger(index),
         className,
       )}
+      style={{ "--entrance-stagger": projectStagger(index), ...style } as CSSProperties}
       {...props}
     >
       {children}
@@ -163,15 +133,16 @@ export function ProjectRowTitle({
   className,
   href,
   index,
+  style,
   ...props
 }: ComponentProps<"h3"> & { href: string; index: number }) {
   return (
     <h3
       className={cn(
         "animate-fade-up-24 font-heading text-8xl font-medium animation-delay-2650 md:flex-1",
-        projectStagger(index),
         className,
       )}
+      style={{ "--entrance-stagger": projectStagger(index), ...style } as CSSProperties}
       {...props}
     >
       <Link
@@ -221,20 +192,24 @@ export function ProjectRowTopic({
   className,
   index,
   position,
+  style,
   ...props
 }: ComponentProps<"li"> & { index: number; position: number }) {
   return (
     <li
-      className={cn("flex animate-fade-up animation-delay-800", projectStagger(index), className)}
+      className={cn("flex animate-fade-up animation-delay-800", className)}
+      style={{ "--entrance-stagger": projectStagger(index), ...style } as CSSProperties}
       {...props}
     >
       <span className="inline-flex cursor-default items-center border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none">
         <span
-          className={cn(
-            "animate-fade-up group-has-[.typewriter-active]/project:animation-delay-0! group-has-[.typewriter-active:not([data-typewriter-done])]/project:animate-none group-has-[.typewriter-active:not([data-typewriter-done])]/project:opacity-0",
-            projectStagger(position),
-          )}
-          style={{ "--delay": `${PROJECT_TYPING_DELAY}ms` } as CSSProperties}
+          className="animate-fade-up group-has-[.typewriter-active]/project:animation-delay-0! group-has-[.typewriter-active:not([data-typewriter-done])]/project:animate-none group-has-[.typewriter-active:not([data-typewriter-done])]/project:opacity-0"
+          style={
+            {
+              "--delay": `${PROJECT_TYPING_DELAY}ms`,
+              "--entrance-stagger": projectStagger(position),
+            } as CSSProperties
+          }
         >
           {children}
         </span>

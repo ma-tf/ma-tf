@@ -1,16 +1,10 @@
 import { SectionNav } from "@components/section-nav";
-import { sectionLinks, type PerSection } from "@lib/page-inventory";
+import { sectionLinks } from "@lib/page-inventory";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-const DELAYS: PerSection<string> = [
-  "animation-delay-100",
-  "animation-delay-200",
-  "animation-delay-300",
-  "animation-delay-400",
-  "animation-delay-500",
-  "animation-delay-600",
-];
+const delaysOf = (html: string) =>
+  [...html.matchAll(/--delay:(\d+)ms/g)].map(([, milliseconds]) => Number(milliseconds));
 
 describe("SectionNav", () => {
   it("labels the nav and links every section from the path", () => {
@@ -22,13 +16,16 @@ describe("SectionNav", () => {
     }
   });
 
-  it("gives each link the entrance and its own delay", () => {
+  it("gives each link the entrance and a delay one step after the last", () => {
     const html = renderToStaticMarkup(
-      <SectionNav path="/music" entrance="animate-fade-in" delays={DELAYS} />,
+      <SectionNav path="/music" entrance="animate-fade-in" delays={{ start: 100, step: 75 }} />,
     );
 
-    sectionLinks("/music").forEach((_, index) => {
-      expect(html).toContain(`animate-fade-in ${DELAYS[index]}`);
-    });
+    expect(html.match(/animate-fade-in/g)).toHaveLength(sectionLinks("/music").length);
+    expect(delaysOf(html)).toEqual([100, 175, 250, 325, 400, 475]);
+  });
+
+  it("leaves the links undelayed without delays", () => {
+    expect(delaysOf(renderToStaticMarkup(<SectionNav path="/music" />))).toEqual([]);
   });
 });

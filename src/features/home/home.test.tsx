@@ -86,9 +86,10 @@ describe("HomePage decorators", () => {
     const html = renderToStaticMarkup(<HomePage />);
 
     expect(html.match(/animate-fade-in/g)).toHaveLength(8);
-    for (const delay of [400, 550, 700, 850, 1000, 1150]) {
-      expect(html).toContain(`animation-delay-${delay}`);
-    }
+    const delays = [...html.matchAll(/--delay:(\d+)ms/g)].map(([, ms]) => Number(ms));
+
+    expect(delays).toEqual([400, 550, 700, 850, 1000, 1150]);
+    expect(html).toContain("animation-delay-400");
     expect(html).not.toMatch(/animate-fade-in[^"]*bg-muted\/50|bg-muted\/50[^"]*animate-fade-in/);
   });
 
@@ -98,10 +99,10 @@ describe("HomePage decorators", () => {
 
     expect(rows).toHaveLength(sections.length);
     rows.forEach((row, index) => {
-      const flicker = row.querySelector("[data-title] a .animate-fade-in");
+      const flicker = row.querySelector<HTMLElement>("[data-title] a .animate-fade-in");
       expect(row.className).toMatch(/(^| )-?tilt-x-\d+ tilt-z-\d+/);
-      expect(flicker?.classList).toContain(
-        `animation-delay-${HOME_TITLE_START_MS + index * HOME_TITLE_STEP_MS}`,
+      expect(flicker?.style.getPropertyValue("--delay")).toBe(
+        `${HOME_TITLE_START_MS + index * HOME_TITLE_STEP_MS}ms`,
       );
     });
   });

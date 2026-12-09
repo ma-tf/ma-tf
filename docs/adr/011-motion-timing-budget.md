@@ -11,8 +11,14 @@ different interfaces, and the longer values made the site feel sluggish.
 
 - Any time-based transition or entrance animation runs for at most **150ms**.
 - Staggered entrances space their delays **50ms** apart (0, 50, 100, …). The
-  glyph resolve is the one exception: its letters start 20ms apart, because a
+  glyph resolve is an exception: its letters start 20ms apart, because a
   50ms step makes a fragment's sweep outlast its hold.
+- Also deliberate off-beat steps, kept as tuned rather than rounded to 50ms:
+  the photography section nav (75ms) and photograph columns (100ms), the music
+  columns and homepage title flickers (150ms), and on the blog the month dates
+  (210ms) and the characters within a date (30ms). An even stagger is written
+  as a start and a step with `src/lib/stagger.ts`; one with an `md:` variant,
+  such as the photograph columns, stays a class table.
 - Exempt from the budget: scroll-driven animations, whose progress maps to
   scroll position rather than time (`animate-fade-in-scroll`); trigger-based
   reveals whose duration is declared at the call site (`animate-reveal-<ms>`,

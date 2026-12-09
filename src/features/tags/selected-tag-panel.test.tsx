@@ -54,9 +54,10 @@ describe("SelectedTagPanel", () => {
   it("fades the panel nav links up one after another", () => {
     const html = render(null);
 
-    for (const delay of [2000, 2050, 2100, 2150]) {
-      expect(html).toContain(`animate-fade-up animation-delay-${delay}`);
-    }
+    const nav = html.slice(0, html.indexOf("</nav>"));
+    const delays = [...nav.matchAll(/--delay:(\d+)ms/g)].map(([, ms]) => Number(ms));
+
+    expect(delays).toEqual([2000, 2050, 2100, 2150, 2200, 2250]);
   });
 
   it("fades the title up after the nav links", () => {
