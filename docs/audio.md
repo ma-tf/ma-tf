@@ -1,7 +1,7 @@
 # Audio
 
 Sound effects are short, mono, 16 kHz Vorbis; the flight sound is stereo
-48 kHz, the resolve loop 24 kHz ([Loop sounds](audio-loops.md)). Music is
+44.1 kHz, the resolve loop 24 kHz ([Loop sounds](audio-loops.md)). Music is
 stereo 48 kHz Vorbis q4. The one-shots are trimmed below −60 dB.
 
 ## Encoding a sound effect
@@ -69,13 +69,14 @@ at most.
 
 ## Flight sound
 
-`misc/flight.ogg` is the source from 0.3s in to its end, 3.1s with no added
-fade. It outlasts the flight, which runs 900–2800ms by its route
-([Flight route and card](motion-flight-route.md)).
+`misc/strange-bells.ogg` is stereo 44.1 kHz, 14.4s, so a flight of 900–2800ms
+([Flight route and card](motion-flight-route.md)) hears only its start. It fades
+over the last 600ms to silence at landing, and runs through a convolver loaded
+with `misc/plate-reverb.ogg` (stereo 48 kHz) at 40% wet, so the tail rings on.
 
 ```sh
-ffmpeg -y -channel_layout stereo -ss 0.3 -i flight.wav \
-  -c:a libvorbis -q:a 6 flight.ogg
+ffmpeg -i bells.wav -c:a libvorbis -q:a 6 strange-bells.ogg
+ffmpeg -i plate.wav -ar 48000 -c:a libvorbis -q:a 6 plate-reverb.ogg
 ```
 
 ## Header music

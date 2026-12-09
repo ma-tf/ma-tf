@@ -147,7 +147,7 @@ beforeEach(() => {
               "https://cdn.m4t.tf/misc/menu3up.ogg": 2,
               "https://cdn.m4t.tf/misc/menu3down.ogg": 3,
               "https://cdn.m4t.tf/misc/hover.ogg": 4,
-              "https://cdn.m4t.tf/misc/flight.ogg": 5,
+              "https://cdn.m4t.tf/misc/strange-bells.ogg": 5,
               "https://cdn.m4t.tf/misc/fade-up.ogg": 6,
               "https://cdn.m4t.tf/misc/resolve.ogg": 7,
               "https://cdn.m4t.tf/misc/typewrite.ogg": 8,

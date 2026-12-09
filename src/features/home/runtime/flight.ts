@@ -12,6 +12,8 @@ import { AFTER_SWAP_EVENT, BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
 import { startRootState, visitPath } from "@lib/root-state";
 import { playSfx, wakeSfx } from "@lib/sfx";
 
+const FLIGHT_FADE_MS = 600;
+
 type RouteRequest = {
   from: URL;
   to: URL;
@@ -163,7 +165,7 @@ export function startFlight(root: Document = document) {
         root.defaultView?.requestAnimationFrame(step);
         void animations[0]?.ready.then(
           () => {
-            if (flight.phase === "animating") playSfx("flight");
+            if (flight.phase === "animating") playSfx("flight", route.ms, FLIGHT_FADE_MS);
           },
           () => {},
         );
