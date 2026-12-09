@@ -67,7 +67,6 @@ function Thumbnail() {
         alt={alt}
         loading="lazy"
         decoding="async"
-        data-sfx="hover"
         onLoad={() => setLoaded(true)}
         className="relative size-full cursor-pointer object-cover transition-transform duration-150 hover:scale-110"
       />
