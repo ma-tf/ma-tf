@@ -1,5 +1,17 @@
 # Testing
 
+## Unit tests
+
+`vp test` runs two projects from `vite.config.ts`. Files marked
+`// @vitest-environment happy-dom` run in a fresh worker each, because modules
+attach listeners to the shared `document`. Node files share workers:
+`scripts/test-setup.ts` resets the module registry before each file, then
+restores mocks, globals, env and timers after it. A Node test must not rely on
+state another file left behind.
+
+Wait with `vi.useFakeTimers()` and `vi.advanceTimersByTimeAsync`, not real
+`setTimeout` sleeps; real waits made the suite slow.
+
 ## Smoke testing
 
 Rendered HTML is not in `dist/` (the site is SSR), so verifying a page's markup

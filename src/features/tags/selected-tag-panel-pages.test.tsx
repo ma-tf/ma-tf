@@ -5,7 +5,7 @@ import { SelectedTagPanel } from "@features/tags/selected-tag-panel";
 import { playSfx } from "@lib/sfx";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@lib/sfx", () => ({ playSfx: vi.fn() }));
 
@@ -17,6 +17,10 @@ const posts: PlainPost[] = Array.from({ length: 12 }, (_, index) => ({
 }));
 
 let root: Root | undefined;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+});
 
 afterEach(() => {
   act(() => root?.unmount());

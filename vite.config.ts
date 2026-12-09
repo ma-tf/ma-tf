@@ -1,5 +1,11 @@
+import { globSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vite-plus";
+
+const testExclude = [...configDefaults.exclude, ".scratch/**"];
+const domTests = globSync("**/*.test.{ts,tsx,mts}", {
+  exclude: (path) => path === "node_modules" || path === ".scratch" || path === "dist",
+}).filter((file) => readFileSync(file, "utf8").includes("@vitest-environment happy-dom"));
 
 export default defineConfig({
   fmt: {
@@ -161,7 +167,23 @@ export default defineConfig({
     "*.astro": "vpx astro check",
   },
   test: {
-    exclude: [...configDefaults.exclude, ".scratch/**"],
+    exclude: testExclude,
+    pool: "threads",
+    silent: "passed-only",
+    setupFiles: ["./scripts/test-setup.ts"],
+    projects: [
+      {
+        extends: true,
+        test: { name: "node", isolate: false, exclude: [...testExclude, ...domTests] },
+      },
+      { extends: true, test: { name: "dom", include: domTests } },
+    ],
+    deps: {
+      optimizer: {
+        client: { enabled: true, include: ["@phosphor-icons/react"] },
+        ssr: { enabled: true, include: ["@phosphor-icons/react"] },
+      },
+    },
     alias: {
       "astro:middleware": "astro/virtual-modules/middleware.js",
       "astro:transitions/client": "astro/virtual-modules/transitions-router.js",

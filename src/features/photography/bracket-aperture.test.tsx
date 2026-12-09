@@ -49,6 +49,7 @@ function setReduced(reduced: boolean) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
   Reflect.deleteProperty(Element.prototype, "animate");
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   setReduced(false);
@@ -63,6 +64,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   Reflect.deleteProperty(HTMLElement.prototype, "animate");
   window.matchMedia = matchMedia;
 });
@@ -121,13 +123,14 @@ function brackets() {
 }
 
 async function untilWhole(limit: number) {
-  const start = performance.now();
-  while (phase() !== "whole" && performance.now() - start < limit) {
+  let elapsed = 0;
+  while (phase() !== "whole" && elapsed < limit) {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await vi.advanceTimersByTimeAsync(10);
     });
+    elapsed += 10;
   }
-  return performance.now() - start;
+  return elapsed;
 }
 
 describe("BracketAperture", () => {

@@ -168,8 +168,14 @@ function shots() {
     .map((source) => ({ id: (source.buffer as { id: number }).id, at: source.startedAt }));
 }
 
+async function wait(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
 async function tick() {
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
+  await wait(300);
 }
 
 let root: Root | null = null;
@@ -177,7 +183,7 @@ let host: HTMLElement;
 
 async function flush() {
   await act(async () => {
-    for (let round = 0; round < 5; round += 1) await new Promise((resolve) => setTimeout(resolve));
+    for (let round = 0; round < 5; round += 1) await vi.advanceTimersByTimeAsync(0);
   });
 }
 
@@ -206,7 +212,7 @@ function tabShown() {
 }
 
 async function settle() {
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 900)));
+  await wait(900);
 }
 
 function context() {
@@ -222,6 +228,7 @@ function gain() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
   contexts.length = 0;
   autoplayAllowed = true;
   window.localStorage.clear();
@@ -238,6 +245,7 @@ afterEach(async () => {
   root = null;
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("Header audio", () => {
@@ -284,7 +292,7 @@ describe("Header audio", () => {
     expect(gain().events.at(-1)).toMatchObject({ kind: "ramp", value: 0 });
     expect(transport().getAttribute("aria-label")).toBe("Play music");
     expect(window.localStorage.getItem("audio-paused")).toBe("true");
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 40)));
+    await wait(40);
     expect(context().state).toBe("suspended");
 
     await act(async () => transport().click());
@@ -383,7 +391,7 @@ describe("Header audio", () => {
   it("does not show the play tab when playback is resumed after a pause", async () => {
     await mount();
     await act(async () => transport().click());
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 40)));
+    await wait(40);
     await act(async () => transport().click());
     await settle();
     expect(tabShown()).toBe(false);
@@ -411,7 +419,7 @@ describe("Header audio", () => {
   it("schedules no one-shots while paused and skips the ones it missed", async () => {
     await mount();
     await act(async () => transport().click());
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 40)));
+    await wait(40);
 
     context().currentTime = 14.5;
     await tick();
