@@ -4,6 +4,7 @@ import {
   entranceDeclined,
   TYPEWRITER_SELECTOR,
 } from "@lib/client/entrance";
+import { prefersReducedMotion } from "@lib/client/reduced-motion";
 import { holdLoopSfx } from "@lib/loop-sfx";
 
 const CHAR_INTERVAL = 6;
@@ -18,6 +19,7 @@ type TypewriterOptions = {
   interval?: number;
   startDelay?: number;
   caret?: boolean;
+  sound?: boolean;
   onFinish?: () => void;
 };
 
@@ -77,7 +79,7 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   let finished = false;
   let stopWaiting = () => {};
   let releaseSfx: (() => void) | undefined;
-  const sounding = !entranceDeclined();
+  const sounding = !prefersReducedMotion() && (options.sound ?? !entranceDeclined());
 
   const silence = () => {
     releaseSfx?.();

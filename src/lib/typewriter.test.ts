@@ -303,6 +303,29 @@ describe("typing sound", () => {
     expect(sfx.holds).toEqual([]);
   });
 
+  it("sounds on a revisit when the caller asks for sound", () => {
+    document.documentElement.dataset.motion = "revisit";
+    const typing = typeText(document.getElementById("b") as HTMLElement, {
+      caret: false,
+      sound: true,
+    });
+    vi.advanceTimersByTime(1000);
+
+    expect(sfx.holds.map((hold) => hold.name)).toEqual(["typewriter"]);
+    typing.cancel();
+  });
+
+  it("stays silent under reduced motion even when the caller asks for sound", () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,
+    );
+    typeText(document.getElementById("b") as HTMLElement, { caret: false, sound: true });
+    vi.advanceTimersByTime(1000);
+
+    expect(document.querySelectorAll("#b .typewriter-char-typed")).toHaveLength(2);
+    expect(sfx.holds).toEqual([]);
+  });
+
   it("stays silent under reduced motion", () => {
     vi.mocked(window.matchMedia).mockImplementation(
       (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,

@@ -11,6 +11,16 @@ import {
 import { HOME_RESOLVE_MS, HOME_RESOLVE_STEP_MS, resolveSpan } from "@lib/home-load";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+const sfx = vi.hoisted(() => ({ holds: [] as string[] }));
+
+vi.mock("@lib/loop-sfx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lib/loop-sfx")>()),
+  holdLoopSfx: (name: string) => {
+    sfx.holds.push(name);
+    return () => {};
+  },
+}));
+
 const SIZE = { width: 1440, height: 900 };
 
 function started(seed = 42, reserved: FragmentBox[] = []) {
@@ -603,6 +613,34 @@ describe("startHomeFragments", () => {
 
     title.dispatchEvent(new Event("pointerleave"));
     expect(shown()).toHaveLength(1);
+  });
+
+  it("ignores title hovers after teardown", () => {
+    vi.useFakeTimers();
+    const root = renderPage();
+    mockReduced();
+    mockFrames();
+    mockObserver();
+
+    const stop = startHomeFragments();
+    const title = document.querySelector<HTMLElement>('[data-title][data-wash="ember"]');
+    if (!title) throw new Error("missing title");
+    title.dispatchEvent(new Event("pointerenter"));
+    vi.advanceTimersByTime(12000);
+    const shown = () =>
+      Array.from(root.querySelectorAll<HTMLElement>("[data-home-fragment]")).filter(
+        (fragment) => !fragment.hidden,
+      );
+    const before = shown();
+
+    stop();
+    sfx.holds.length = 0;
+    title.dispatchEvent(new Event("pointerleave"));
+    title.dispatchEvent(new Event("pointerenter"));
+    vi.advanceTimersByTime(60000);
+
+    expect(shown()).toEqual(before);
+    expect(sfx.holds).not.toContain("typewriter");
   });
 
   it("places a title's fragments on hover under reduced motion", () => {

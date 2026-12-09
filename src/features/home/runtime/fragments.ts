@@ -604,6 +604,7 @@ export function startHomeFragments(): () => void {
         let resolve: ResolveHandle | undefined;
         const typing = typeText(element, {
           caret: false,
+          sound: true,
           onFinish: () => {
             resolve = resolveGlyphs(marked, { onFinish: settled });
           },
@@ -707,10 +708,10 @@ export function startHomeFragments(): () => void {
   };
 
   for (const title of document.querySelectorAll<HTMLElement>(TITLE_SELECTOR)) {
-    title.addEventListener("pointerenter", enterTitle);
-    title.addEventListener("pointerleave", leaveTitle);
-    title.addEventListener("focusin", enterTitle);
-    title.addEventListener("focusout", leaveTitle);
+    title.addEventListener("pointerenter", enterTitle, { signal });
+    title.addEventListener("pointerleave", leaveTitle, { signal });
+    title.addEventListener("focusin", enterTitle, { signal });
+    title.addEventListener("focusout", leaveTitle, { signal });
   }
 
   if (reduced.matches) dispatch({ type: "reduced", value: true });

@@ -40,6 +40,9 @@ the file decodes to the source's exact length.
 Both loops need user activation, so a direct landing on `/` has a silent title
 sweep unless the visitor acts first. Homepage fragments type and resolve with
 sound under any `data-motion`; only reduced motion silences them. Overlapping
-holds share one loop (`holdLoopSfx`); a hold that could not start, before
-activation or before the file decodes, is retried by the next hold. On `/` each fragment, about every 6s, types with one
-loop and then resolves with the other, so each sounds about ten times a minute.
+holds share one loop (`holdLoopSfx`). A loop that is not sounding, because it
+came before activation or the file's decoding, its context never resumed, or a
+mute cut it, is retried by the next hold, so a long run of holds recovers
+without waiting for every hold to release. On `/` each fragment, about every
+6s, types with one loop and then resolves with the other, so each sounds about
+ten times a minute.

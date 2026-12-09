@@ -159,10 +159,12 @@ export function loopSeconds(name: SfxName): number | undefined {
   return LOOP_END_S[name];
 }
 
-export function loopSfx(name: SfxName): () => void {
+export type LoopSfx = { stop: () => void; playing: () => boolean };
+
+export function loopSfx(name: SfxName): LoopSfx | undefined {
   const audio = wakeContext();
   const buffer = buffers.get(name);
-  if (!audio || !buffer) return () => {};
+  if (!audio || !buffer) return undefined;
 
   let voice: Voice | undefined;
   let stopped = false;
@@ -195,15 +197,18 @@ export function loopSfx(name: SfxName): () => void {
   if (audio.state === "running") begin();
   else void audio.resume().then(begin, () => loops.delete(silence));
 
-  return () => {
-    if (stopped) return;
-    stopped = true;
-    if (!voice) {
-      loops.delete(silence);
-      return;
-    }
-    voice.loop = false;
-    voice.source.loop = false;
+  return {
+    stop: () => {
+      if (stopped) return;
+      stopped = true;
+      if (!voice) {
+        loops.delete(silence);
+        return;
+      }
+      voice.loop = false;
+      voice.source.loop = false;
+    },
+    playing: () => !stopped && loops.has(silence),
   };
 }
 
