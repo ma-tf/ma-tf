@@ -290,8 +290,8 @@ describe("startFlight", () => {
     for (const frame of due) frame(clock);
   }
 
-  function prepare(from: string, to: string) {
-    const navigation = { signal: new AbortController().signal, to: url(to) };
+  function prepare(from: string, to: string, controller = new AbortController()) {
+    const navigation = { signal: controller.signal, to: url(to) };
     fire("astro:before-preparation", { from: url(from), ...navigation });
     fire("astro:after-preparation");
     return navigation;
@@ -507,6 +507,80 @@ describe("startFlight", () => {
     expect(newDocument.documentElement.dataset.flight).toBeUndefined();
     expect(html().dataset.motion).toBe("skipped");
     expectLanded();
+  });
+
+  it("does not fly without native view transitions", async () => {
+    Object.assign(document, { startViewTransition: undefined });
+    const navigation = prepare("/", "/music");
+
+    expect(html().dataset.flight).toBeUndefined();
+    expect(sfx.wakeSfx).not.toHaveBeenCalled();
+
+    const transition = new FakeViewTransition();
+    const newDocument = swap(navigation, transition);
+    transition.readyGate.resolve();
+    await settle();
+
+    expect(newDocument.documentElement.dataset.flight).toBeUndefined();
+    expect(animate).not.toHaveBeenCalled();
+    expectLanded();
+  });
+
+  it("removes the flight from both documents when ready rejects", async () => {
+    const transition = new FakeViewTransition();
+    const newDocument = swap(prepare("/", "/blog"), transition, false);
+
+    expect(html().dataset.flight).toBe("forward");
+    expect(newDocument.documentElement.dataset.flight).toBe("forward");
+
+    transition.readyGate.reject(new Error("hidden"));
+    await settle();
+
+    expect(html().dataset.flight).toBeUndefined();
+    expect(newDocument.documentElement.dataset.flight).toBeUndefined();
+    expect(animate).not.toHaveBeenCalled();
+    expectLanded();
+  });
+
+  it("abandons a flight whose navigation is aborted after its preparation", async () => {
+    const controller = new AbortController();
+    const navigation = prepare("/", "/blog", controller);
+
+    expect(html().dataset.flight).toBe("forward");
+
+    controller.abort();
+
+    expectLanded();
+    const newDocument = swap(navigation, new FakeViewTransition());
+    await settle();
+
+    expect(newDocument.documentElement.dataset.flight).toBeUndefined();
+    expect(animate).not.toHaveBeenCalled();
+    expectLanded();
+  });
+
+  it("skips and clears a running flight whose navigation is aborted", async () => {
+    const controller = new AbortController();
+    const transition = new FakeViewTransition();
+    swap(prepare("/", "/blog", controller), transition);
+    transition.readyGate.resolve();
+    await settle();
+
+    controller.abort();
+    await settle();
+
+    expect(transition.skipTransition).toHaveBeenCalled();
+    for (const card of cards) expect(card.cancel).toHaveBeenCalled();
+    expectLanded();
+  });
+
+  it("ignores the abort of a navigation a newer flight has replaced", () => {
+    const stale = new AbortController();
+    prepare("/blog", "/about", stale);
+    prepare("/about", "/cv");
+    stale.abort();
+
+    expect(html().dataset.flight).toBe("left");
   });
 
   it.each([

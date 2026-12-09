@@ -17,11 +17,11 @@ const route = (from: string, to: string) => {
 const forward = route("/", "/blog");
 const back = route("/blog", "/");
 
-const swappedFlight = () => {
+const swappingFlight = () => {
   const session = createFlightSession<string>();
   const flight = session.begin(forward, "first");
-  session.prepared(flight);
-  session.swapped(flight);
+  session.prepare(flight);
+  session.swap(flight);
   return { session, flight };
 };
 
@@ -34,12 +34,13 @@ describe("createFlightSession", () => {
     expect(session.current()).toBe(flight);
     expect(session.frame(0)).toBeUndefined();
 
-    expect(session.prepared(flight)).toBe(true);
+    expect(session.prepare(flight)).toBe(flight);
     expect(session.flying()).toBeUndefined();
-    expect(session.swapped(flight)).toBe(true);
+    expect(session.swap(flight)).toBe(flight);
+    expect(flight.phase).toBe("swapping");
     expect(session.flying()).toBe(flight);
     expect(session.frame(100)).toEqual(frameAt(forward, 0));
-    expect(session.ready(flight)).toBe(true);
+    expect(session.animate(flight)).toBe(flight);
     expect(flight.phase).toBe("animating");
 
     expect(session.advance(flight, 1000)).toBe(0);
@@ -56,8 +57,8 @@ describe("createFlightSession", () => {
   });
 
   it("starts the clock on the first frame after ready, not at the stale time ready sees", () => {
-    const { session, flight } = swappedFlight();
-    session.ready(flight);
+    const { session, flight } = swappingFlight();
+    session.animate(flight);
 
     expect(session.frame(5000)).toEqual(frameAt(forward, 0));
     expect(session.advance(flight, 5400)).toBe(0);
@@ -67,8 +68,8 @@ describe("createFlightSession", () => {
   });
 
   it("never runs the clock backwards from a frame stamped before the launch", () => {
-    const { session, flight } = swappedFlight();
-    session.ready(flight);
+    const { session, flight } = swappingFlight();
+    session.animate(flight);
     session.advance(flight, 3000);
 
     expect(session.frame(2990)).toEqual(frameAt(forward, 0));
@@ -78,20 +79,20 @@ describe("createFlightSession", () => {
     const session = createFlightSession<string>();
     const flight = session.begin(forward, "first");
 
-    expect(session.swapped(flight)).toBe(false);
-    expect(session.ready(flight)).toBe(false);
+    expect(session.swap(flight)).toBeUndefined();
+    expect(session.animate(flight)).toBeUndefined();
     expect(session.advance(flight, 0)).toBeUndefined();
-    session.prepared(flight);
-    expect(session.prepared(flight)).toBe(false);
+    session.prepare(flight);
+    expect(session.prepare(flight)).toBeUndefined();
     expect(flight.phase).toBe("prepared");
   });
 
   it("supersedes an older flight, so its stale ready, frames and landing do nothing", () => {
-    const { session, flight: older } = swappedFlight();
+    const { session, flight: older } = swappingFlight();
     const newer = session.begin(back, "second");
 
     expect(older.phase).toBe("abandoned");
-    expect(session.ready(older)).toBe(false);
+    expect(session.animate(older)).toBeUndefined();
     expect(session.advance(older, 100)).toBeUndefined();
     expect(session.land(older)).toBeUndefined();
     expect(session.current()).toBe(newer);
@@ -99,31 +100,42 @@ describe("createFlightSession", () => {
   });
 
   it("ignores an older flight that fails after a newer one begins", () => {
-    const { session, flight: older } = swappedFlight();
+    const { session, flight: older } = swappingFlight();
     const newer = session.begin(back, "second");
-    session.prepared(newer);
-    session.swapped(newer);
+    session.prepare(newer);
+    session.swap(newer);
 
-    expect(session.failed(older)).toBe(false);
+    expect(session.abandon(older)).toBeUndefined();
     expect(session.flying()).toBe(newer);
     expect(session.frame(0)).toEqual(frameAt(back, 0));
   });
 
   it("abandons a flight that fails before or after its ready", () => {
     for (const ready of [false, true]) {
-      const { session, flight } = swappedFlight();
-      if (ready) session.ready(flight);
+      const { session, flight } = swappingFlight();
+      if (ready) session.animate(flight);
 
-      expect(session.failed(flight)).toBe(true);
+      expect(session.abandon(flight)).toBe(flight);
       expect(flight.phase).toBe("abandoned");
       expect(session.current()).toBeUndefined();
-      expect(session.failed(flight)).toBe(false);
+      expect(session.abandon(flight)).toBeUndefined();
       expect(session.land(flight)).toBeUndefined();
     }
   });
 
+  it("abandons whatever is current when no flight is named, as an interruption does", () => {
+    const { session, flight } = swappingFlight();
+    session.animate(flight);
+
+    expect(session.abandon()).toBe(flight);
+    expect(flight.phase).toBe("abandoned");
+    expect(session.abandon()).toBeUndefined();
+    expect(session.land(flight)).toBeUndefined();
+    expect(flight.phase).toBe("abandoned");
+  });
+
   it("lands whatever is current when no flight is named", () => {
-    const { session, flight } = swappedFlight();
+    const { session, flight } = swappingFlight();
 
     expect(session.land()).toBe(flight);
     expect(session.land()).toBeUndefined();

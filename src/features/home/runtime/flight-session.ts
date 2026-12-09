@@ -1,6 +1,12 @@
 import { frameAt, type FlightFrame, type FlightRoute } from "@features/home/runtime/flight-path";
 
-export type FlightPhase = "planned" | "prepared" | "swapped" | "animating" | "landed" | "abandoned";
+export type FlightPhase =
+  | "planned"
+  | "prepared"
+  | "swapping"
+  | "animating"
+  | "landed"
+  | "abandoned";
 
 export type Flight<T> = {
   readonly route: FlightRoute;
@@ -14,11 +20,11 @@ export type FlightSession<T> = {
   begin(route: FlightRoute, detail: T): Flight<T>;
   current(): Flight<T> | undefined;
   flying(): Flight<T> | undefined;
-  prepared(flight: Flight<T>): boolean;
-  swapped(flight: Flight<T>): boolean;
-  ready(flight: Flight<T>): boolean;
+  prepare(flight: Flight<T>): Flight<T> | undefined;
+  swap(flight: Flight<T>): Flight<T> | undefined;
+  animate(flight: Flight<T>): Flight<T> | undefined;
   advance(flight: Flight<T>, time: number): number | undefined;
-  failed(flight: Flight<T>): boolean;
+  abandon(flight?: Flight<T>): Flight<T> | undefined;
   land(flight?: Flight<T>): Flight<T> | undefined;
   frame(time: number): FlightFrame | undefined;
 };
@@ -27,9 +33,9 @@ export function createFlightSession<T>(): FlightSession<T> {
   let current: Entry<T> | undefined;
 
   const move = (flight: Flight<T>, from: FlightPhase, to: FlightPhase) => {
-    if (flight !== current || current.phase !== from) return false;
+    if (flight !== current || current.phase !== from) return undefined;
     current.phase = to;
-    return true;
+    return current;
   };
 
   const end = (flight: Flight<T> | undefined, phase: "landed" | "abandoned") => {
@@ -44,7 +50,7 @@ export function createFlightSession<T>(): FlightSession<T> {
     launchedAt === undefined ? 0 : Math.min(Math.max(time - launchedAt, 0), route.ms);
 
   const flying = () =>
-    current?.phase === "swapped" || current?.phase === "animating" ? current : undefined;
+    current?.phase === "swapping" || current?.phase === "animating" ? current : undefined;
 
   return {
     begin(route, detail) {
@@ -54,15 +60,15 @@ export function createFlightSession<T>(): FlightSession<T> {
     },
     current: () => current,
     flying,
-    prepared: (flight) => move(flight, "planned", "prepared"),
-    swapped: (flight) => move(flight, "prepared", "swapped"),
-    ready: (flight) => move(flight, "swapped", "animating"),
+    prepare: (flight) => move(flight, "planned", "prepared"),
+    swap: (flight) => move(flight, "prepared", "swapping"),
+    animate: (flight) => move(flight, "swapping", "animating"),
     advance(flight, time) {
       if (flight !== current || current.phase !== "animating") return undefined;
       current.launchedAt ??= time;
       return elapsed(current, time);
     },
-    failed: (flight) => end(flight, "abandoned") !== undefined,
+    abandon: (flight) => end(flight, "abandoned"),
     land: (flight) => end(flight, "landed"),
     frame(time) {
       const flight = flying();

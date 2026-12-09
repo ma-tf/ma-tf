@@ -51,3 +51,9 @@ _Avoid_: ghost sphere, intermediate page
 The camera's slight seeded shake during a sphere flight, calm at corners and
 still at both ends.
 _Avoid_: wobble, camera shake, turbulence
+
+**Flight session**:
+The one sphere flight in progress, from its planning to its end: it either
+lands, when its view transition finishes, or is abandoned, when it is
+interrupted, its navigation aborts or its transition fails.
+_Avoid_: flight state, transition manager

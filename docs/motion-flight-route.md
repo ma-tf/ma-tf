@@ -62,3 +62,18 @@ Measured: up to about 4px at 1920×1080 and under 2px on a phone.
   read at each frame's timestamp by both the cards and the sphere driver. At
   the end of the path the cards are finished, which lets the view transition
   finish and the flight land.
+
+## Flight session
+
+`flight-session.ts` holds at most one flight and refuses a step from any
+other, so a stale navigation's swap, `ready` or landing does nothing:
+
+```text
+planned -> prepared -> swapping -> animating -> landed
+   any phase -> abandoned
+```
+
+`swapping` is entered at `astro:before-swap`, before the swap happens. A flight
+is abandoned when a newer navigation interrupts it, its navigation's signal
+aborts, the router has no native view transition or `ready` rejects; each
+clears the flight's attribute and styles from the page.

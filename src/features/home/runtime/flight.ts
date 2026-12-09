@@ -116,22 +116,34 @@ export function startFlight(root: Document = document) {
     html.style.removeProperty(BOTTOM);
   };
 
+  const abandon = (flight?: Flight<Stage>) => {
+    const abandoned = session.abandon(flight);
+    abandoned?.detail.transition?.skipTransition();
+    return abandoned;
+  };
+
   root.addEventListener(BEFORE_PREPARATION_EVENT, (event) => {
     const { from, to, signal } = event as Preparation;
-    session.current()?.detail.transition?.skipTransition();
-    clear(session.land());
+    clear(abandon());
     if (typeof root.startViewTransition !== "function") return;
     const reducedMotion = root.defaultView?.matchMedia(REDUCED_MOTION_QUERY).matches ?? true;
     const bounds = sphereBounds(root);
     const route = flightRoute({ from, to, reducedMotion, viewport: bounds });
     if (!route) return;
-    session.begin(route, { signal, bounds, oldTop: 0, animations: [] });
+    const flight = session.begin(route, { signal, bounds, oldTop: 0, animations: [] });
+    signal.addEventListener(
+      "abort",
+      () => {
+        if (abandon(flight)) clear(flight);
+      },
+      { once: true },
+    );
     wakeSfx();
   });
 
   root.addEventListener(AFTER_PREPARATION_EVENT, () => {
     const flight = session.current();
-    if (!flight || !session.prepared(flight)) return;
+    if (!flight || !session.prepare(flight)) return;
     html.dataset.flight = flight.route.direction;
     flight.detail.oldTop = mainTop();
   });
@@ -142,9 +154,9 @@ export function startFlight(root: Document = document) {
     if (flight?.detail.signal !== signal) return;
     const NativeTransition = root.defaultView?.ViewTransition;
     if (typeof NativeTransition !== "function" || !(viewTransition instanceof NativeTransition)) {
-      return clear(session.land(flight));
+      return clear(session.abandon(flight));
     }
-    if (!session.swapped(flight)) return;
+    if (!session.swap(flight)) return;
     flight.detail.transition = viewTransition;
     const incoming = newDocument.documentElement;
     incoming.dataset.flight = flight.route.direction;
@@ -162,7 +174,7 @@ export function startFlight(root: Document = document) {
     };
     viewTransition.ready.then(
       () => {
-        if (!session.ready(flight)) return;
+        if (!session.animate(flight)) return;
         const focal = focalPixels(bounds.width, bounds.height);
         for (const role of ["leaving", "arriving"] as const) {
           const animation = html.animate(cardKeyframes(route, role, focal), {
@@ -182,7 +194,7 @@ export function startFlight(root: Document = document) {
         );
       },
       () => {
-        if (!session.failed(flight)) return;
+        if (!session.abandon(flight)) return;
         clear(flight);
         delete incoming.dataset.flight;
       },
