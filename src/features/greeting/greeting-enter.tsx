@@ -23,16 +23,21 @@ export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
   }, [overlay]);
 
   const leave = (event: MouseEvent<HTMLAnchorElement>) => {
-    const modified =
-      event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    const modified = [
+      event.button !== 0,
+      event.metaKey,
+      event.ctrlKey,
+      event.shiftKey,
+      event.altKey,
+    ].some(Boolean);
     markGreeted();
     if (!overlay && modified) return;
     const root = overlay ? event.currentTarget.closest("[data-greeting-overlay]") : null;
-    const page = event.currentTarget.closest<HTMLElement>("[data-greeting-page]");
-    const animate = page !== null && !prefersReducedMotion();
-    if (!overlay && !animate) return;
+    const page = prefersReducedMotion()
+      ? null
+      : event.currentTarget.closest<HTMLElement>("[data-greeting-page]");
+    if (!overlay && !page) return;
     event.preventDefault();
-    if (page?.hasAttribute("data-leaving")) return;
 
     let fallback = 0;
     const ended = (end: TransitionEvent) => {
@@ -48,10 +53,11 @@ export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
       shelter(root, false);
       delete document.documentElement.dataset.greeting;
     };
-    if (!page || !animate) {
+    if (!page) {
       go();
       return;
     }
+    if (page.hasAttribute("data-leaving")) return;
     page.addEventListener("transitionend", ended);
     fallback = window.setTimeout(go, LEAVE_FALLBACK_MS);
     page.setAttribute("data-leaving", "");

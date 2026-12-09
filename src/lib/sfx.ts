@@ -60,7 +60,7 @@ const focused = new WeakSet<Element>();
 const buffers = new Map<SfxName, AudioBuffer>();
 let lastHover: { host: Element; x: number; y: number } | null = null;
 let reverbBytes: Promise<ArrayBuffer | null> | null = null;
-let reverbFor: AudioContext | null = null;
+let pendingReverb: Promise<ArrayBuffer | null> | null = null;
 let reverb: AudioNode | null = null;
 
 type Voice = { source: AudioBufferSourceNode; gain: GainNode; loop: boolean };
@@ -91,29 +91,28 @@ export function setSfxMuted(muted: boolean): void {
 }
 
 function wakeContext(): AudioContext | null {
-  if (typeof window === "undefined" || typeof window.AudioContext !== "function") return null;
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+  if (typeof globalThis.AudioContext !== "function") return null;
+  if (navigator.userActivation?.hasBeenActive === false) return null;
   if (isSfxMuted()) return null;
 
   try {
-    context ??= new window.AudioContext();
+    context ??= new AudioContext();
     const audio = context;
-    if (reverbFor !== audio && reverbBytes) {
-      reverbFor = audio;
-      void reverbBytes
-        .then((bytes) => (bytes ? audio.decodeAudioData(bytes) : null))
-        .then((buffer) => {
-          if (!buffer) return;
-          const convolver = audio.createConvolver();
-          convolver.buffer = buffer;
-          const wet = audio.createGain();
-          wet.gain.value = REVERB_WET;
-          convolver.connect(wet);
-          wet.connect(audio.destination);
-          reverb = convolver;
-        })
-        .catch(() => {});
-    }
+    const pending = pendingReverb;
+    pendingReverb = null;
+    void pending
+      ?.then((bytes) => (bytes ? audio.decodeAudioData(bytes) : null))
+      .then((buffer) => {
+        if (!buffer) return;
+        const convolver = audio.createConvolver();
+        convolver.buffer = buffer;
+        const wet = audio.createGain();
+        wet.gain.value = REVERB_WET;
+        convolver.connect(wet);
+        wet.connect(audio.destination);
+        reverb = convolver;
+      })
+      .catch(() => {});
     if (context.state !== "running") void context.resume().catch(() => {});
     return context;
   } catch {
@@ -413,9 +412,12 @@ export function startSfx(root: Document | HTMLElement = document) {
   if (startedRoots.has(root)) return;
   startedRoots.add(root);
   if (typeof window.OfflineAudioContext === "function") {
-    reverbBytes ??= fetch(REVERB_URL)
-      .then((response) => (response.ok ? response.arrayBuffer() : null))
-      .catch(() => null);
+    if (!reverbBytes) {
+      reverbBytes = fetch(REVERB_URL)
+        .then((response) => (response.ok ? response.arrayBuffer() : null))
+        .catch(() => null);
+      pendingReverb = reverbBytes;
+    }
     for (const name of Object.keys(SOUND_URLS) as SfxName[]) {
       if (SILENCED.has(name)) continue;
       void fetch(SOUND_URLS[name])
