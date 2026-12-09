@@ -1,4 +1,9 @@
-import { ProjectRowBody, ProjectRowTopic } from "@features/projects/projects";
+import {
+  ProjectRowBody,
+  ProjectRowTopic,
+  ProjectsNavigation,
+  ProjectsTitle,
+} from "@features/projects/projects";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -21,5 +26,17 @@ describe("Projects", () => {
     );
 
     expect(delayOf(topic)).toBe(delayOf(body));
+  });
+
+  it("fades the title and each section link up", () => {
+    const title = renderToStaticMarkup(<ProjectsTitle>projects</ProjectsTitle>);
+    const nav = renderToStaticMarkup(<ProjectsNavigation />);
+
+    expect(title).toContain("animate-fade-up");
+    expect(nav).toContain("animate-fade-up");
+    expect(`${title}${nav}`).not.toContain("animate-fade-in");
+    expect([...nav.matchAll(/--delay:(\d+)ms/g)].map(([, ms]) => Number(ms)).slice(0, 2)).toEqual([
+      650, 700,
+    ]);
   });
 });

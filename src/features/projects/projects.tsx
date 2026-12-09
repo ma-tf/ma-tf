@@ -47,7 +47,7 @@ export function ProjectsTitle({ children, className, ...props }: ComponentProps<
   return (
     <h2
       className={cn(
-        "animate-fade-in text-4xl animation-delay-600 md:text-7xl lg:text-8xl",
+        "animate-fade-up text-4xl animation-delay-600 md:text-7xl lg:text-8xl",
         className,
       )}
       {...props}
@@ -62,7 +62,9 @@ export function ProjectsNavigation() {
   return (
     <SectionNav
       path="/projects"
-      className="flex w-fit animate-fade-in flex-col items-stretch gap-1 animation-delay-650"
+      entrance="animate-fade-up"
+      delay={stagger(650, 50)}
+      className="flex w-fit flex-col items-stretch gap-1"
     />
   );
 }
