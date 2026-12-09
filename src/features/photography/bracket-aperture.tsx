@@ -23,23 +23,28 @@ const BRACKET_DURATION = 0.576;
 const BRACKET_FADE = 0.1;
 const APERTURE_DURATION = 0.672;
 const SLIT = "inset(49.5% 50% 49.5% 50%)";
+const OPEN = { clipPath: [SLIT, "inset(49.5% 0% 49.5% 0%)", "inset(0% 0% 0% 0%)"] };
 const INSTANT = { duration: 0 };
 const FRAME_DEPTH = 20;
 const IMAGE_DEPTH = 10;
 
-export const BRACKET_APERTURE_IMAGE_SELECTOR = "[data-bracket-aperture-image]";
-
-function Placed({ rect, className, ...props }: ComponentProps<"div"> & { rect: Rect }) {
+function Placed({ rect, className, ...props }: ComponentProps<"div"> & { rect: Rect | null }) {
   return (
     <div
-      className={cn("absolute top-(--top) left-(--left) h-(--height) w-(--width)", className)}
+      className={cn(
+        "absolute top-(--top) left-(--left) h-(--height) w-(--width)",
+        !rect && "invisible",
+        className,
+      )}
       style={
-        {
-          "--left": `${rect.left}px`,
-          "--top": `${rect.top}px`,
-          "--width": `${rect.width}px`,
-          "--height": `${rect.height}px`,
-        } as CSSProperties
+        rect
+          ? ({
+              "--left": `${rect.left}px`,
+              "--top": `${rect.top}px`,
+              "--width": `${rect.width}px`,
+              "--height": `${rect.height}px`,
+            } as CSSProperties)
+          : undefined
       }
       {...props}
     />
@@ -93,15 +98,14 @@ function BracketApertureFrame({
 export function BracketAperture({
   src,
   alt,
-  stage,
   active,
 }: {
   src: string;
   alt: string;
-  stage: Size | null;
   active: boolean;
 }) {
   const reduced = useReducedMotion();
+  const [stage, setStage] = useState<Size | null>(null);
   const [natural, setNatural] = useState<Size | null>(null);
   const [failed, setFailed] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -115,8 +119,18 @@ export function BracketAperture({
       : opened || reduced
         ? "whole"
         : "revealing";
-  const frame = image ? bracketApertureFrame(image) : null;
+  const frame = image && !failed ? bracketApertureFrame(image) : null;
   const whole = phase === "whole";
+
+  useEffect(() => {
+    if (!root) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      setStage({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [root]);
 
   useEffect(() => {
     if (!root || !whole || !active) return;
@@ -125,20 +139,6 @@ export function BracketAperture({
 
   return (
     <div ref={setRoot} data-bracket-aperture="" data-phase={phase} className="absolute inset-0">
-      <img
-        data-bracket-aperture-probe=""
-        src={src}
-        alt=""
-        aria-hidden="true"
-        onLoad={(event) =>
-          setNatural({
-            width: event.currentTarget.naturalWidth,
-            height: event.currentTarget.naturalHeight,
-          })
-        }
-        onError={() => setFailed(true)}
-        className="pointer-events-none absolute size-px opacity-0"
-      />
       {phase === "failed" && (
         <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-muted-foreground">
           {alt} could not be loaded.
@@ -149,33 +149,45 @@ export function BracketAperture({
           <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
         </div>
       )}
-      {!failed && image && frame && (
-        <>
-          <Placed
-            rect={frame}
-            data-bracket-aperture-frame=""
-            data-parallax={FRAME_DEPTH}
-            className="pointer-events-none text-ember-400"
-          >
-            <BracketApertureFrame width={frame.width} height={frame.height} reduced={reduced} />
-          </Placed>
-          <Placed rect={image} data-bracket-aperture-image="" data-parallax={IMAGE_DEPTH}>
-            {whole ? (
-              <img src={src} alt={alt} className="size-full object-cover" />
-            ) : (
-              <motion.img
-                src={src}
-                alt=""
-                aria-hidden="true"
-                className="absolute inset-0 size-full object-cover"
-                initial={{ clipPath: SLIT }}
-                animate={{ clipPath: [SLIT, "inset(49.5% 0% 49.5% 0%)", "inset(0% 0% 0% 0%)"] }}
-                transition={{ duration: APERTURE_DURATION, times: [0, 0.4, 1], ease: WIPE_EASE }}
-                onAnimationComplete={() => setOpened(true)}
-              />
-            )}
-          </Placed>
-        </>
+      {frame && (
+        <Placed
+          rect={frame}
+          data-bracket-aperture-frame=""
+          data-parallax={FRAME_DEPTH}
+          className="pointer-events-none text-ember-400"
+        >
+          <BracketApertureFrame width={frame.width} height={frame.height} reduced={reduced} />
+        </Placed>
+      )}
+      {!failed && (
+        <Placed
+          rect={image}
+          data-bracket-aperture-image=""
+          data-parallax={IMAGE_DEPTH}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {whole ? (
+            <img src={src} alt={alt} className="size-full object-cover" />
+          ) : (
+            <motion.img
+              src={src}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 size-full object-cover"
+              initial={{ clipPath: SLIT }}
+              {...(image && { animate: OPEN })}
+              transition={{ duration: APERTURE_DURATION, times: [0, 0.4, 1], ease: WIPE_EASE }}
+              onLoad={(event) =>
+                setNatural({
+                  width: event.currentTarget.naturalWidth,
+                  height: event.currentTarget.naturalHeight,
+                })
+              }
+              onError={() => setFailed(true)}
+              onAnimationComplete={() => setOpened(true)}
+            />
+          )}
+        </Placed>
       )}
     </div>
   );

@@ -12,6 +12,31 @@ const matchMedia = window.matchMedia.bind(window);
 
 let host: HTMLDivElement;
 let root: Root;
+let observed: { target: Element; callback: ResizeObserverCallback }[];
+
+class FakeResizeObserver {
+  callback: ResizeObserverCallback;
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
+  observe(target: Element) {
+    observed.push({ target, callback: this.callback });
+  }
+  disconnect() {
+    observed = observed.filter(({ callback }) => callback !== this.callback);
+  }
+}
+
+function resize(width: number, height: number) {
+  act(() => {
+    for (const { target, callback } of observed) {
+      callback(
+        [{ target, contentRect: { width, height } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
+    }
+  });
+}
 
 function setReduced(reduced: boolean) {
   window.matchMedia = (query: string) =>
@@ -27,6 +52,8 @@ beforeEach(() => {
   Reflect.deleteProperty(Element.prototype, "animate");
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   setReduced(false);
+  observed = [];
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -59,18 +86,25 @@ function trackParallax() {
   };
 }
 
-function render(active = true) {
-  act(() => root.render(<BracketAperture src={SRC} alt={ALT} stage={STAGE} active={active} />));
+function render(active = true, onClick?: () => void) {
+  act(() =>
+    root.render(
+      <div onClick={onClick}>
+        <BracketAperture src={SRC} alt={ALT} active={active} />
+      </div>,
+    ),
+  );
+  resize(STAGE.width, STAGE.height);
 }
 
-function probe() {
-  const image = host.querySelector<HTMLImageElement>("img[data-bracket-aperture-probe]");
-  if (!image) throw new Error("no probe image");
+function photo() {
+  const image = host.querySelector<HTMLImageElement>("[data-bracket-aperture-image] img");
+  if (!image) throw new Error("no photo");
   return image;
 }
 
 function load(width: number, height: number) {
-  const image = probe();
+  const image = photo();
   Object.defineProperty(image, "naturalWidth", { value: width });
   Object.defineProperty(image, "naturalHeight", { value: height });
   act(() => {
@@ -149,10 +183,50 @@ describe("BracketAperture", () => {
     expect(frame?.style.getPropertyValue("--height")).toBe("624px");
   });
 
+  it("measures its own box and refits the photo when it resizes", () => {
+    render();
+    load(3000, 2000);
+
+    const aperture = host.querySelector("[data-bracket-aperture]");
+    expect(observed.map(({ target }) => target)).toEqual([aperture]);
+    resize(390, 700);
+    const image = host.querySelector<HTMLElement>("[data-bracket-aperture-image]");
+    expect(image?.style.getPropertyValue("--left")).toBe("24px");
+    expect(image?.style.getPropertyValue("--width")).toBe("342px");
+  });
+
+  it("stays loading until it has measured itself", () => {
+    act(() => root.render(<BracketAperture src={SRC} alt={ALT} active />));
+    load(3000, 2000);
+
+    expect(phase()).toBe("loading");
+    resize(STAGE.width, STAGE.height);
+    expect(phase()).toBe("revealing");
+  });
+
+  it("keeps clicks on the photo to itself", () => {
+    const onClick = vi.fn();
+    render(true, onClick);
+    load(3000, 2000);
+
+    act(() => {
+      host
+        .querySelector("[data-bracket-aperture-image]")
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    act(() => {
+      host
+        .querySelector("[data-bracket-aperture]")
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it("names the photo instead of spinning when it fails to load", () => {
     render();
     act(() => {
-      probe().dispatchEvent(new Event("error"));
+      photo().dispatchEvent(new Event("error"));
     });
 
     expect(phase()).toBe("failed");

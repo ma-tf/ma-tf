@@ -1,11 +1,7 @@
-import type { Size } from "@features/photography/bracket-aperture-layout";
 import type { ReactNode } from "react";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import {
-  BRACKET_APERTURE_IMAGE_SELECTOR,
-  BracketAperture,
-} from "@features/photography/bracket-aperture";
+import { BracketAperture } from "@features/photography/bracket-aperture";
 import { usePhotographyColumnItem } from "@features/photography/photography-column-item-context";
 import { useSfxOnChange } from "@hooks/use-sfx-on-change";
 import { holdPointerParallax } from "@lib/parallax";
@@ -53,8 +49,6 @@ export function PhotographyDialog({
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [stage, setStage] = useState<HTMLDivElement | null>(null);
-  const [stageSize, setStageSize] = useState<Size | null>(null);
   const [opening, setOpening] = useState(0);
   useSfxOnChange(open);
   const {
@@ -67,16 +61,6 @@ export function PhotographyDialog({
     return holdPointerParallax();
   }, [open]);
 
-  useEffect(() => {
-    if (!stage) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      setStageSize({ width: entry.contentRect.width, height: entry.contentRect.height });
-    });
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, [stage, opening]);
-
   return (
     <div
       className={cn(
@@ -88,10 +72,7 @@ export function PhotographyDialog({
       <Dialog
         open={open}
         onOpenChange={(nextOpen) => {
-          if (nextOpen) {
-            setStageSize(null);
-            setOpening((count) => count + 1);
-          }
+          if (nextOpen) setOpening((count) => count + 1);
           setOpen(nextOpen);
         }}
       >
@@ -104,13 +85,7 @@ export function PhotographyDialog({
             data-slot="dialog-content"
             className="dark fixed inset-0 z-50 flex flex-col text-sm text-foreground outline-none data-closed:animate-out data-closed:duration-100 data-closed:fade-out-0"
             onClick={(event) => {
-              const target = event.target as Element;
-              if (
-                target.closest(
-                  `${BRACKET_APERTURE_IMAGE_SELECTOR}, [data-slot=dialog-header], button`,
-                )
-              )
-                return;
+              if ((event.target as Element).closest("[data-slot=dialog-header], button")) return;
               setOpen(false);
             }}
           >
@@ -133,8 +108,8 @@ export function PhotographyDialog({
                 }
               />
             </div>
-            <div ref={setStage} data-photography-stage="" className="relative min-h-0 flex-1">
-              <BracketAperture key={opening} src={src} alt={alt} stage={stageSize} active={open} />
+            <div data-photography-stage="" className="relative min-h-0 flex-1">
+              <BracketAperture key={opening} src={src} alt={alt} active={open} />
             </div>
           </DialogPrimitive.Popup>
         </DialogPortal>

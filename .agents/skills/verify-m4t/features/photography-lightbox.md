@@ -10,13 +10,15 @@ The photo grid and the media dialog that opens a frame.
 - `bracket-aperture`: the reveal once the photo loads; `[data-bracket-aperture]`
   carries `data-phase` (`loading`, `revealing`, `whole`, or `failed` when the
   photo cannot load), and only `whole` renders the photo with its alt. Reduced motion goes straight to `whole`.
+  The aperture measures its own box; `[data-bracket-aperture-image]` holds the
+  loading photo from the start and stays invisible until it is placed.
 - `dialog-parallax`: on desktop, once `whole`, the frame wrapper drifts with
   the pointer at twice the photo wrapper's travel (`data-parallax` 20 and 10),
   so the gap stays 6–14px and is 10px with the pointer centred. The page's own
   `[data-parallax]` layers hold still while the dialog is open. Reduced motion
   and widths below 768px leave all of it still.
 - `outside-close`: clicking anywhere but the photo, the caption or a button
-  closes it.
+  closes it. The photo keeps its own clicks, so they never reach the dialog.
 
 ## How to get to it (user POV)
 
