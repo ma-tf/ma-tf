@@ -486,7 +486,8 @@ html[data-motion="skipped"] [data-fold="below"] {
     animation-delay: 0s;
   }
 
-  html[data-flight] & {
+  html[data-flight] &,
+  html[data-greeting] & {
     animation-play-state: paused;
   }
 
@@ -803,6 +804,10 @@ html[data-astro-transition]::view-transition-new(root) {
   html[data-astro-transition]::view-transition-new(root) {
     animation: none;
   }
+}
+
+html[data-greeting] {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference) {

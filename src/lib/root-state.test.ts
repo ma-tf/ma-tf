@@ -2,7 +2,9 @@
 import {
   carryRootState,
   forgetAllVisits,
+  forgetGreeting,
   forgetVisit,
+  markGreeted,
   markMotionSkipped,
   recordVisit,
   VISIT_SCRIPT,
@@ -19,14 +21,25 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   delete document.documentElement.dataset.motion;
+  delete document.documentElement.dataset.greeting;
+  Object.defineProperty(navigator, "webdriver", { value: false, configurable: true });
 });
 
-function runVisitScript(pathname: string) {
+function runVisitScript(pathname: string, webdriver = false) {
   history.replaceState(null, "", pathname);
   delete document.documentElement.dataset.motion;
-  runInNewContext(VISIT_SCRIPT, { location, sessionStorage, document });
+  delete document.documentElement.dataset.greeting;
+  runInNewContext(VISIT_SCRIPT, {
+    location,
+    sessionStorage,
+    localStorage,
+    document,
+    navigator: { webdriver },
+  });
   return document.documentElement.dataset.motion;
 }
+
+const greeting = (root: Document = document) => root.documentElement.dataset.greeting;
 
 describe("visit records", () => {
   it("normalises trailing slashes", () => {
@@ -113,5 +126,48 @@ describe("markMotionSkipped", () => {
   it("marks the page skipped", () => {
     markMotionSkipped(document);
     expect(document.documentElement.dataset.motion).toBe("skipped");
+  });
+});
+
+describe("the greeting", () => {
+  it("greets a first landing on the homepage, and only the homepage", () => {
+    runVisitScript("/");
+    expect(greeting()).toBe("");
+    runVisitScript("/about");
+    expect(greeting()).toBeUndefined();
+  });
+
+  it("stops greeting once greeted, even in a new session", () => {
+    markGreeted();
+    sessionStorage.clear();
+    runVisitScript("/");
+    expect(greeting()).toBeUndefined();
+  });
+
+  it("greets again after the greeting is forgotten", () => {
+    markGreeted();
+    forgetGreeting();
+    runVisitScript("/");
+    expect(greeting()).toBe("");
+  });
+
+  it("never greets an automated browser", () => {
+    runVisitScript("/", true);
+    expect(greeting()).toBeUndefined();
+  });
+
+  it("greets a first navigation to the homepage the way the script greets a landing", () => {
+    const home = nextDocument();
+    carryRootState(home, new URL("https://m4t.tf/"));
+    expect(greeting(home)).toBe("");
+
+    const elsewhere = nextDocument();
+    carryRootState(elsewhere, new URL("https://m4t.tf/cv"));
+    expect(greeting(elsewhere)).toBeUndefined();
+
+    markGreeted();
+    const greeted = nextDocument();
+    carryRootState(greeted, new URL("https://m4t.tf/"));
+    expect(greeting(greeted)).toBeUndefined();
   });
 });

@@ -2,25 +2,53 @@ import type { MouseEvent } from "react";
 
 import { NavButton } from "@components/nav-button";
 import { prefersReducedMotion } from "@lib/client/reduced-motion";
+import { markGreeted } from "@lib/root-state";
 import { navigate } from "astro:transitions/client";
+import { useEffect } from "react";
 
 const LEAVE_FALLBACK_MS = 900;
 
-export function GreetingEnter() {
+function shelter(overlay: Element | null, inert: boolean) {
+  for (const element of Array.from(document.body.children)) {
+    if (element !== overlay) (element as HTMLElement).inert = inert;
+  }
+}
+
+export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
+  useEffect(() => {
+    if (!overlay || !("greeting" in document.documentElement.dataset)) return;
+    const root = document.querySelector("[data-greeting-overlay]");
+    shelter(root, true);
+    return () => shelter(root, false);
+  }, [overlay]);
+
   const leave = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
+    const modified =
+      event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    markGreeted();
+    if (!overlay && modified) return;
+    const root = overlay ? event.currentTarget.closest("[data-greeting-overlay]") : null;
     const page = event.currentTarget.closest<HTMLElement>("[data-greeting-page]");
-    if (!page || prefersReducedMotion()) return;
+    const animate = page !== null && !prefersReducedMotion();
+    if (!overlay && !animate) return;
     event.preventDefault();
+    if (page?.hasAttribute("data-leaving")) return;
 
     let left = false;
     const go = () => {
       if (left) return;
       left = true;
-      void navigate("/");
+      if (!overlay) {
+        void navigate("/");
+        return;
+      }
+      shelter(root, false);
+      delete document.documentElement.dataset.greeting;
     };
+    if (!page || !animate) {
+      go();
+      return;
+    }
     page.addEventListener("transitionend", (end) => {
       if (end.target === page && end.propertyName === "opacity") go();
     });

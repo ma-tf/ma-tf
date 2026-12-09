@@ -57,4 +57,14 @@ describe("htmlToMarkdown", () => {
     expect(markdown).not.toContain("PLAY");
     expect(markdown).toContain("Prose");
   });
+
+  it("leaves the greeting overlay out of the homepage Markdown", async () => {
+    const markdown = await htmlToMarkdown(
+      "<body><div data-markdown-skip><h1>personal website</h1><p>Enter</p></div><main><p>Prose</p></main></body>",
+    );
+
+    expect(markdown).not.toContain("personal website");
+    expect(markdown).not.toContain("Enter");
+    expect(markdown).toContain("Prose");
+  });
 });

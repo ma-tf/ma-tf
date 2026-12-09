@@ -18,7 +18,7 @@ const fragments = homeFragmentCopy
   .filter((fragment, index, all) => all.findIndex((f) => f.topic === fragment.topic) === index)
   .map((fragment, index) => ({ text: fragment.text, place: fragmentPlaces[index] }));
 
-export function GreetingFragments() {
+function GreetingFragments() {
   return (
     <div
       aria-hidden="true"
@@ -46,6 +46,23 @@ export function GreetingBackground({ className, ...props }: ComponentProps<"div"
       data-greeting-page=""
       className={cn(
         "group/greeting-page relative z-1 min-h-dvh overflow-clip bg-background bg-linear-to-b from-muted to-background font-sans transition-opacity delay-400 duration-200 data-leaving:opacity-0",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function GreetingOverlay({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-greeting-overlay=""
+      data-markdown-skip=""
+      role="dialog"
+      aria-modal="true"
+      aria-label="Greeting"
+      className={cn(
+        "fixed inset-0 z-60 hidden overflow-y-auto overscroll-contain in-data-greeting:block",
         className,
       )}
       {...props}
@@ -103,7 +120,7 @@ export function GreetingHeader({
   );
 }
 
-export function GreetingTitle({
+function GreetingTitle({
   className,
   children,
   icon,

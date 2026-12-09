@@ -212,5 +212,6 @@ const pageDescription =
 			)
 		}
 		{showFooter !== "none" && <Footer currentPath={pathname} show={showFooter} />}
+		<slot name="overlay" />
 	</body>
 </html>

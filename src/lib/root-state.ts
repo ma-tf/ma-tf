@@ -4,10 +4,17 @@ const VISITED_KEY = "visited-pages";
 const THEME_KEY = "theme";
 const TRAILING_SLASHES = /\/+$/;
 const REVISIT = "revisit";
+const GREETED_KEY = "greeted";
+const GREETED_PATH = "/";
 
 export const VISIT_SCRIPT = `(() => {
   const key = ${JSON.stringify(VISITED_KEY)};
   const path = location.pathname.replace(${String(TRAILING_SLASHES)}, "") || "/";
+  if (path === ${JSON.stringify(GREETED_PATH)} && !navigator.webdriver) {
+    try {
+      if (!localStorage.getItem(${JSON.stringify(GREETED_KEY)})) document.documentElement.dataset.greeting = "";
+    } catch {}
+  }
   let visited = [];
   try {
     const stored = JSON.parse(sessionStorage.getItem(key) || "[]");
@@ -62,6 +69,22 @@ export function forgetAllVisits(): void {
   writeVisited([]);
 }
 
+export function markGreeted(): void {
+  try {
+    localStorage.setItem(GREETED_KEY, "1");
+  } catch {
+    return;
+  }
+}
+
+export function forgetGreeting(): void {
+  try {
+    localStorage.removeItem(GREETED_KEY);
+  } catch {
+    return;
+  }
+}
+
 export function carryRootState(next: Document, to: URL): void {
   const root = next.documentElement;
   let dark = true;
@@ -73,6 +96,13 @@ export function carryRootState(next: Document, to: URL): void {
   root.classList.toggle("dark", dark);
   if (recordVisit(to.pathname)) root.dataset.motion = REVISIT;
   else delete root.dataset.motion;
+  delete root.dataset.greeting;
+  if (visitPath(to.pathname) !== GREETED_PATH || navigator.webdriver) return;
+  try {
+    if (!localStorage.getItem(GREETED_KEY)) root.dataset.greeting = "";
+  } catch {
+    return;
+  }
 }
 
 export function markMotionSkipped(root: Document): void {

@@ -22,5 +22,7 @@ export async function htmlToMarkdown(html: string): Promise<string> {
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, "");
 
-  return frontmatter + new TurndownService().turndown(body);
+  const service = new TurndownService();
+  service.remove((node) => node.nodeType === 1 && node.hasAttribute("data-markdown-skip"));
+  return frontmatter + service.turndown(body);
 }

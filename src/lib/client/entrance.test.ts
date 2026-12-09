@@ -35,6 +35,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   delete html().dataset.motion;
   delete html().dataset.flight;
+  delete html().dataset.greeting;
 });
 
 describe("pageHasEntrance", () => {
@@ -129,6 +130,21 @@ describe("gateEntrance", () => {
       seen.push(ran() ? "landing" : "never");
     }
     expect(seen).toEqual(expected);
+  });
+
+  it("holds a first visit's entrance behind the greeting and a flight alike", async () => {
+    html().dataset.greeting = "";
+    html().dataset.flight = "left";
+    const start = vi.fn();
+
+    gateEntrance(start, { declined: "drop" });
+    delete html().dataset.flight;
+    await mutations();
+    expect(start).not.toHaveBeenCalled();
+
+    delete html().dataset.greeting;
+    await mutations();
+    expect(start).toHaveBeenCalledOnce();
   });
 
   it("counts a delay from the landing, and skips it when a decline starts at once", async () => {
@@ -552,15 +568,18 @@ describe("startEntrancePhase", () => {
     expect(seen).toEqual(["running", "finished"]);
   });
 
-  it("replays this page, or every page, by forgetting visits", async () => {
+  it("replays this page, or every page and the greeting, by forgetting visits", async () => {
     sessionStorage.setItem("visited-pages", JSON.stringify([location.pathname, "/elsewhere"]));
     entrance();
     const { control } = phases();
 
+    localStorage.setItem("greeted", "1");
     control.replay();
     expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "")).toEqual(["/elsewhere"]);
+    expect(localStorage.getItem("greeted")).toBe("1");
     control.replay(true);
     expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "")).toEqual([]);
+    expect(localStorage.getItem("greeted")).toBeNull();
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
     expect(navigate).toHaveBeenCalledTimes(2);
     expect(navigate).toHaveBeenCalledWith(location.href, { history: "replace" });
@@ -598,12 +617,13 @@ describe("the entrance in global.css", () => {
     expect(css).toContain(`:is(${ENTRANCE_SELECTOR}) {`);
   });
 
-  it("carries the skip, revisit, flight and reduced-motion off-switches", () => {
+  it("carries the skip, revisit, flight, greeting and reduced-motion off-switches", () => {
     const rule = block(css, `:is(${ENTRANCE_SELECTOR}) {`);
 
     expect(rule).toContain('html[data-motion="skipped"] &');
     expect(rule).toContain('html[data-motion="revisit"] &');
     expect(rule).toContain("html[data-flight] &");
+    expect(rule).toContain("html[data-greeting] &");
     expect(block(rule, "@media (prefers-reduced-motion: reduce) {")).toContain("animation: none");
   });
 

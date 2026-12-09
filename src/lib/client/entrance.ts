@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from "@lib/client/reduced-motion";
-import { forgetAllVisits, forgetVisit, markMotionSkipped } from "@lib/root-state";
+import { forgetAllVisits, forgetGreeting, forgetVisit, markMotionSkipped } from "@lib/root-state";
 
 export const ENTRANCE_SELECTOR =
   '[class*="animate-fade-up"], [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])';
@@ -10,7 +10,7 @@ export const ENTRANCE_KEYFRAMES: ReadonlySet<string> = new Set([
 ]);
 
 export const TYPEWRITER_SELECTOR = "[data-typewriter]";
-const FLIGHT_ATTRIBUTE = "data-flight";
+const HOLD_ATTRIBUTES = ["data-flight", "data-greeting"];
 const UNKNOWN_REMAINING_MS = 5000;
 const FALLBACK_MARGIN_MS = 1000;
 
@@ -60,16 +60,17 @@ export function pageHasEntrance(root: ParentNode = document) {
 }
 
 function whenLanded(html: HTMLElement, land: () => void): Cleanup {
-  if (!html.hasAttribute(FLIGHT_ATTRIBUTE)) {
+  const held = () => HOLD_ATTRIBUTES.some((name) => html.hasAttribute(name));
+  if (!held()) {
     land();
     return noop;
   }
   const watching = new MutationObserver(() => {
-    if (html.hasAttribute(FLIGHT_ATTRIBUTE)) return;
+    if (held()) return;
     watching.disconnect();
     land();
   });
-  watching.observe(html, { attributes: true, attributeFilter: [FLIGHT_ATTRIBUTE] });
+  watching.observe(html, { attributes: true, attributeFilter: HOLD_ATTRIBUTES });
   return () => watching.disconnect();
 }
 
@@ -291,8 +292,10 @@ export function startEntrancePhase(
       show("skipped");
     },
     replay: (everyPage = false) => {
-      if (everyPage) forgetAllVisits();
-      else forgetVisit(view.location.pathname);
+      if (everyPage) {
+        forgetAllVisits();
+        forgetGreeting();
+      } else forgetVisit(view.location.pathname);
       const { href } = view.location;
       void import("astro:transitions/client").then(({ navigate }) =>
         navigate(href, { history: "replace" }),

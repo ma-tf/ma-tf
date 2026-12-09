@@ -8,7 +8,8 @@ discovery surface for agents. This glossary names the concepts of that surface.
 Terms for the header, footer and other chrome are in
 [GLOSSARY-chrome.md](GLOSSARY-chrome.md); terms for the sphere flight are in
 [GLOSSARY-flight.md](GLOSSARY-flight.md); terms for the photography dialog are
-in [GLOSSARY-photography.md](GLOSSARY-photography.md).
+in [GLOSSARY-photography.md](GLOSSARY-photography.md); terms for the greeting
+are in [GLOSSARY-greeting.md](GLOSSARY-greeting.md).
 
 ### Content
 
