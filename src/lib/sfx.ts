@@ -1,23 +1,44 @@
 import { CDN_BASE } from "@lib/cdn";
 
 type SfxToken = "hover" | "focus" | "click" | "leave";
-type SfxName = "default" | "up" | "down" | "hover" | "flight";
+export type SfxName =
+  | "default"
+  | "up"
+  | "down"
+  | "hover"
+  | "flight"
+  | "fadeUp"
+  | "resolve"
+  | "typewriter";
 
 const SOUND_URLS: Record<SfxName, string> = {
-  default: "/menu2.ogg",
+  default: `${CDN_BASE}/misc/menu2.ogg`,
   up: `${CDN_BASE}/misc/menu3up.ogg`,
   down: `${CDN_BASE}/misc/menu3down.ogg`,
   hover: `${CDN_BASE}/misc/hover.ogg`,
   flight: `${CDN_BASE}/misc/flight.ogg`,
+  fadeUp: `${CDN_BASE}/misc/fade-up.ogg`,
+  resolve: `${CDN_BASE}/misc/resolve.ogg`,
+  typewriter: `${CDN_BASE}/misc/typewrite.ogg`,
 };
 
 const MIN_INTERVAL_MS = 80;
 const SAMPLE_RATE = 16_000;
-const FLIGHT_SAMPLE_RATE = 48_000;
+const RESOLVE_SAMPLE_RATE = 24_000;
+const SAMPLE_RATES: Partial<Record<SfxName, number>> = {
+  flight: 48_000,
+  resolve: RESOLVE_SAMPLE_RATE,
+};
 const VOLUME = 0.2;
 const MUTED_KEY = "sfx-muted";
 const FADE_S = 0.04;
 const MAX_VOICES = 4;
+const LOOP_END_S: Partial<Record<SfxName, number>> = {
+  resolve: 6002 / RESOLVE_SAMPLE_RATE,
+  typewriter: 4645 / SAMPLE_RATE,
+};
+const DETUNE_CENTS = 200;
+const DETUNED = new Set<SfxName>(["fadeUp", "resolve", "typewriter"]);
 
 let context: AudioContext | null = null;
 const lastPlayed = new Map<SfxName, number>();
@@ -27,9 +48,10 @@ const focused = new WeakSet<Element>();
 const buffers = new Map<SfxName, AudioBuffer>();
 let lastHover: { host: Element; x: number; y: number } | null = null;
 
-type Voice = { source: AudioBufferSourceNode; gain: GainNode };
+type Voice = { source: AudioBufferSourceNode; gain: GainNode; loop: boolean };
 
 const voices: Voice[] = [];
+const loops = new Set<() => void>();
 
 export function isSfxMuted(): boolean {
   try {
@@ -46,6 +68,7 @@ export function setSfxMuted(muted: boolean): void {
   } catch {
     return;
   }
+  if (muted) for (const silence of Array.from(loops)) silence();
 }
 
 function wakeContext(): AudioContext | null {
@@ -66,6 +89,50 @@ export function wakeSfx() {
   wakeContext();
 }
 
+function fadeOut(voice: Voice, audio: AudioContext) {
+  const at = audio.currentTime;
+  voice.gain.gain.cancelScheduledValues(at);
+  voice.gain.gain.setValueAtTime(voice.gain.gain.value, at);
+  voice.gain.gain.linearRampToValueAtTime(0, at + FADE_S);
+  voice.source.stop(at + FADE_S);
+}
+
+function startVoice(
+  audio: AudioContext,
+  buffer: AudioBuffer,
+  name: SfxName,
+  loopEnd?: number,
+  onEnded?: () => void,
+): Voice {
+  if (voices.length >= MAX_VOICES) {
+    const index = voices.findIndex((voice) => !voice.loop);
+    const [oldest] = voices.splice(index === -1 ? 0 : index, 1);
+    if (oldest) fadeOut(oldest, audio);
+  }
+
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  if (DETUNED.has(name)) source.detune.value = (Math.random() * 2 - 1) * DETUNE_CENTS;
+  if (loopEnd !== undefined) {
+    source.loop = true;
+    source.loopStart = 0;
+    source.loopEnd = loopEnd;
+  }
+  const gain = audio.createGain();
+  gain.gain.value = VOLUME;
+  source.connect(gain);
+  gain.connect(audio.destination);
+  const voice = { source, gain, loop: loopEnd !== undefined };
+  voices.push(voice);
+  source.onended = () => {
+    const index = voices.indexOf(voice);
+    if (index !== -1) voices.splice(index, 1);
+    onEnded?.();
+  };
+  source.start();
+  return voice;
+}
+
 export function playSfx(name: SfxName = "default", maxMs?: number) {
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? Number.NEGATIVE_INFINITY) < MIN_INTERVAL_MS) return;
@@ -75,30 +142,7 @@ export function playSfx(name: SfxName = "default", maxMs?: number) {
   if (audio?.state !== "running" || !buffer) return;
 
   try {
-    if (voices.length >= MAX_VOICES) {
-      const oldest = voices.shift();
-      if (oldest) {
-        const at = audio.currentTime;
-        oldest.gain.gain.cancelScheduledValues(at);
-        oldest.gain.gain.setValueAtTime(oldest.gain.gain.value, at);
-        oldest.gain.gain.linearRampToValueAtTime(0, at + FADE_S);
-        oldest.source.stop(at + FADE_S);
-      }
-    }
-
-    const source = audio.createBufferSource();
-    source.buffer = buffer;
-    const gain = audio.createGain();
-    gain.gain.value = VOLUME;
-    source.connect(gain);
-    gain.connect(audio.destination);
-    const next = { source, gain };
-    voices.push(next);
-    source.onended = () => {
-      const index = voices.indexOf(next);
-      if (index !== -1) voices.splice(index, 1);
-    };
-    source.start();
+    const { source, gain } = startVoice(audio, buffer, name);
     if (maxMs !== undefined && maxMs / 1000 < buffer.duration) {
       const end = audio.currentTime + Math.max(maxMs / 1000, FADE_S);
       gain.gain.setValueAtTime(VOLUME, end - FADE_S);
@@ -109,6 +153,58 @@ export function playSfx(name: SfxName = "default", maxMs?: number) {
   } catch {
     return;
   }
+}
+
+export function loopSeconds(name: SfxName): number | undefined {
+  return LOOP_END_S[name];
+}
+
+export function loopSfx(name: SfxName): () => void {
+  const audio = wakeContext();
+  const buffer = buffers.get(name);
+  if (!audio || !buffer) return () => {};
+
+  let voice: Voice | undefined;
+  let stopped = false;
+  const silence = () => {
+    loops.delete(silence);
+    if (!voice) return;
+    const index = voices.indexOf(voice);
+    if (index !== -1) voices.splice(index, 1);
+    try {
+      fadeOut(voice, audio);
+    } catch {
+      return;
+    }
+  };
+  const begin = () => {
+    if (stopped || !loops.has(silence)) return;
+    try {
+      if (audio.state === "running") {
+        voice = startVoice(audio, buffer, name, LOOP_END_S[name] ?? buffer.duration, () =>
+          loops.delete(silence),
+        );
+      }
+    } catch {
+      voice = undefined;
+    }
+    if (!voice) loops.delete(silence);
+  };
+
+  loops.add(silence);
+  if (audio.state === "running") begin();
+  else void audio.resume().then(begin, () => loops.delete(silence));
+
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    if (!voice) {
+      loops.delete(silence);
+      return;
+    }
+    voice.loop = false;
+    voice.source.loop = false;
+  };
 }
 
 function sfxHost(target: EventTarget | null, token: SfxToken): Element | null {
@@ -208,7 +304,7 @@ export function startSfx(root: Document | HTMLElement = document) {
       void fetch(SOUND_URLS[name])
         .then(async (response) => {
           if (!response.ok) return;
-          const sampleRate = name === "flight" ? FLIGHT_SAMPLE_RATE : SAMPLE_RATE;
+          const sampleRate = SAMPLE_RATES[name] ?? SAMPLE_RATE;
           const decoder = new window.OfflineAudioContext(1, 1, sampleRate);
           buffers.set(name, await decoder.decodeAudioData(await response.arrayBuffer()));
         })

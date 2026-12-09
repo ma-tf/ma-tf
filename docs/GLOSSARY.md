@@ -41,8 +41,8 @@ accents and sphere flights derive.
 _Avoid_: page list, route table
 
 **Fragment**:
-A decorative, seeded block of text that types in and fades out across the homepage,
-cycling a section's copy while its title is hovered.
+A decorative, seeded block of text that types in and fades out across the homepage.
+Hovering a section title swaps the layer for up to three of that section's fragments.
 _Avoid_: random text, lorem block
 
 **Entrance**:

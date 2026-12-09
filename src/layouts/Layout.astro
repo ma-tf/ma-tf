@@ -118,6 +118,7 @@ const pageDescription =
 	import { startHitsTracking } from "@lib/hits-tracking";
 	import { startFlight } from "@features/home/runtime/flight";
 	import { startHomeFragments } from "@features/home/runtime/fragments";
+	import { startEntranceSfx } from "@lib/client/entrance-sfx";
 	import { startAfterHomeLoad } from "@lib/home-load";
 	import { startHomePreview } from "@features/home/runtime/preview";
 	import { startHomeSwitch } from "@features/home/runtime/switch";
@@ -137,6 +138,7 @@ const pageDescription =
 	startHitsTracking();
 	startHomeSwitch();
 	startSfx();
+	onEveryPage(startEntranceSfx);
 	onEveryPage(startGridSpotlight);
 	onEveryPage(startTitleResolve);
 	onEveryPage(() => startAfterHomeLoad(startHomeFragments));

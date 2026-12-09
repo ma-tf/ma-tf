@@ -8,6 +8,13 @@ let state: AudioContextState = "running";
 let now = 0;
 
 const played: unknown[] = [];
+const looped: unknown[] = [];
+const sources: {
+  loop: boolean;
+  loopEnd: number;
+  detune: { value: number };
+  onended: (() => void) | null;
+}[] = [];
 const sampleRates: number[] = [];
 
 class FakeOfflineAudioContext {
@@ -40,14 +47,20 @@ class FakeAudioContext {
   createBufferSource() {
     const source = {
       buffer: null as { id: number } | null,
+      loop: false,
+      loopStart: 0,
+      loopEnd: 0,
+      detune: { value: 0 },
       connect: () => {},
       onended: null as (() => void) | null,
       start: () => {
         starts();
         played.push(source.buffer?.id);
+        if (source.loop) looped.push(source.buffer?.id);
       },
       stop: (at?: number) => stops(source.buffer?.id, at),
     };
+    sources.push(source);
     return source;
   }
 }
@@ -97,6 +110,8 @@ beforeEach(() => {
   starts.mockClear();
   stops.mockClear();
   played.length = 0;
+  looped.length = 0;
+  sources.length = 0;
   sampleRates.length = 0;
   resume.mockClear();
   state = "running";
@@ -116,6 +131,9 @@ beforeEach(() => {
               "https://cdn.m4t.tf/misc/menu3down.ogg": 3,
               "https://cdn.m4t.tf/misc/hover.ogg": 4,
               "https://cdn.m4t.tf/misc/flight.ogg": 5,
+              "https://cdn.m4t.tf/misc/fade-up.ogg": 6,
+              "https://cdn.m4t.tf/misc/resolve.ogg": 7,
+              "https://cdn.m4t.tf/misc/typewrite.ogg": 8,
             }[url] ?? 1,
           ),
         ),
@@ -188,10 +206,21 @@ describe("playSfx", () => {
     expect(played).toEqual([5]);
   });
 
-  it("decodes only the flight sound at 48 kHz", async () => {
+  it("plays the fade-up sound from public", async () => {
+    const { playSfx } = await setup("");
+
+    playSfx("fadeUp");
+
+    expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/misc/fade-up.ogg");
+    expect(played).toEqual([6]);
+  });
+
+  it("decodes the resolve at 24 kHz and only the flight sound at 48 kHz", async () => {
     await setup("");
 
-    expect(sampleRates.toSorted((a, b) => a - b)).toEqual([16_000, 16_000, 16_000, 16_000, 48_000]);
+    expect(sampleRates.toSorted((a, b) => a - b)).toEqual([
+      16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 24_000, 48_000,
+    ]);
   });
 
   it("lets the sound still playing ring on when the next one starts", async () => {
@@ -253,6 +282,137 @@ describe("playSfx", () => {
 
     expect(() => playSfx()).not.toThrow();
     expect(starts).not.toHaveBeenCalled();
+  });
+});
+
+describe("detune", () => {
+  it("gives each entrance sound its own fixed pitch within two semitones", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValueOnce(1);
+    const { playSfx, loopSfx } = await setup("");
+
+    playSfx("fadeUp");
+    loopSfx("resolve");
+
+    expect(sources.map((source) => source.detune.value)).toEqual([-200, 200]);
+    random.mockRestore();
+  });
+
+  it("leaves interaction sounds at their pitch", async () => {
+    const { playSfx } = await setup("");
+
+    playSfx();
+
+    expect(sources[0]?.detune.value).toBe(0);
+  });
+});
+
+describe("loopSfx", () => {
+  it("loops the resolve's first quarter second and rings out into its tail when stopped", async () => {
+    const { loopSeconds, loopSfx } = await setup("");
+
+    const stop = loopSfx("resolve");
+    const [source] = sources;
+
+    expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/misc/resolve.ogg");
+    expect(looped).toEqual([7]);
+    expect(source?.loopEnd).toBe(6002 / 24_000);
+    expect(loopSeconds("resolve")).toBe(source?.loopEnd);
+
+    stop();
+    stop();
+
+    expect(source?.loop).toBe(false);
+    expect(stops).not.toHaveBeenCalled();
+  });
+
+  it("loops the typewriter's first 0.29s at a fixed detune", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValueOnce(0.75);
+    const { loopSfx } = await setup("");
+
+    loopSfx("typewriter");
+    const [source] = sources;
+
+    expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/misc/typewrite.ogg");
+    expect(looped).toEqual([8]);
+    expect(source?.loopEnd).toBe(4645 / 16_000);
+    expect(source?.detune.value).toBe(100);
+    random.mockRestore();
+  });
+
+  it("fades out a ringing tail when muted, and forgets it once it ends", async () => {
+    const { loopSfx, setSfxMuted } = await setup("");
+
+    loopSfx("resolve")();
+    setSfxMuted(true);
+    setSfxMuted(false);
+
+    expect(stops).toHaveBeenCalledWith(7, 0.04);
+
+    stops.mockClear();
+    loopSfx("resolve")();
+    sources[1]?.onended?.();
+    setSfxMuted(true);
+    setSfxMuted(false);
+
+    expect(stops).not.toHaveBeenCalled();
+  });
+
+  it("stays silent while muted and before user activation", async () => {
+    const { loopSfx, setSfxMuted } = await setup("");
+
+    setSfxMuted(true);
+    loopSfx("resolve")();
+    setSfxMuted(false);
+    setActivation(false);
+    loopSfx("resolve")();
+
+    expect(starts).not.toHaveBeenCalled();
+    expect(stops).not.toHaveBeenCalled();
+  });
+
+  it("starts once a suspended context resumes, unless stopped or still suspended", async () => {
+    state = "suspended";
+    const { loopSfx } = await setup("");
+
+    loopSfx("resolve");
+    await Promise.resolve();
+
+    loopSfx("resolve")();
+    state = "running";
+    loopSfx("resolve");
+    await Promise.resolve();
+
+    expect(looped).toEqual([7]);
+  });
+
+  it("fades out a running loop when muted", async () => {
+    const { loopSfx, setSfxMuted } = await setup("");
+
+    const stop = loopSfx("resolve");
+    setSfxMuted(true);
+    setSfxMuted(false);
+    stop();
+
+    expect(stops).toHaveBeenCalledTimes(1);
+    expect(stops).toHaveBeenCalledWith(7, 0.04);
+  });
+
+  it("holds a voice that one-shots fade out around but never evict until it rings out", async () => {
+    const { loopSfx, playSfx } = await setup("");
+
+    const stop = loopSfx("resolve");
+    for (const name of ["up", "down", "hover", "default"] as const) {
+      playSfx(name);
+      wait(100);
+    }
+
+    expect(stops).toHaveBeenCalledTimes(1);
+    expect(stops).toHaveBeenCalledWith(2, 0.04);
+
+    stop();
+    playSfx("up");
+
+    expect(stops).toHaveBeenLastCalledWith(7, 0.04);
   });
 });
 

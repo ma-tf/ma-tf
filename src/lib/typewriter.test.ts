@@ -4,8 +4,25 @@ import {
   scriptedEntranceRunning,
   watchScriptedEntrances,
 } from "@lib/client/entrance";
-import { startTypewriter } from "@lib/typewriter";
+import { startTypewriter, typeText } from "@lib/typewriter";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+const sfx = vi.hoisted(() => {
+  const holds: { name: string; held: boolean }[] = [];
+  return {
+    holds,
+    held: () => holds.filter((hold) => hold.held).length,
+    holdLoopSfx: (name: string) => {
+      const hold = { name, held: true };
+      holds.push(hold);
+      return () => {
+        hold.held = false;
+      };
+    },
+  };
+});
+
+vi.mock("@lib/loop-sfx", () => ({ holdLoopSfx: sfx.holdLoopSfx }));
 
 const START_DELAY = 4100;
 
@@ -14,6 +31,7 @@ function typed() {
 }
 
 beforeEach(() => {
+  sfx.holds.length = 0;
   vi.useFakeTimers();
   vi.spyOn(window, "matchMedia").mockImplementation(
     (query) => ({ matches: false, media: query }) as unknown as MediaQueryList,
@@ -205,5 +223,93 @@ describe("startTypewriter with several targets", () => {
     vi.advanceTimersByTime(1000);
     expect(typed()).toBe(1);
     expect(scriptedEntranceRunning()).toBe(false);
+  });
+});
+
+describe("typing sound", () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <p id="a" data-typewriter data-typewriter-delay="100" data-typewriter-caret="off">ab</p>
+      <p id="b" data-typewriter data-typewriter-caret="off">cd</p>
+    `;
+  });
+
+  it("loops from the first typed character until the target finishes", () => {
+    startTypewriter();
+
+    vi.advanceTimersByTime(99);
+    expect(sfx.holds).toEqual([]);
+
+    vi.advanceTimersByTime(1);
+    expect(sfx.holds).toEqual([{ name: "typewriter", held: true }]);
+
+    vi.advanceTimersByTime(1000);
+    expect(sfx.holds).toHaveLength(2);
+    expect(sfx.held()).toBe(0);
+  });
+
+  it("releases each target's loop before the next takes a fresh one", () => {
+    const peak: number[] = [];
+    startTypewriter();
+
+    for (let elapsed = 0; elapsed < 200; elapsed += 1) {
+      vi.advanceTimersByTime(1);
+      peak.push(sfx.held());
+    }
+
+    expect(Math.max(...peak)).toBe(1);
+    expect(sfx.holds.map((hold) => hold.name)).toEqual(["typewriter", "typewriter"]);
+  });
+
+  it("releases the loop when skipped", () => {
+    startTypewriter();
+    vi.advanceTimersByTime(100);
+    expect(sfx.held()).toBe(1);
+
+    finishScriptedEntrances();
+
+    expect(sfx.held()).toBe(0);
+    vi.advanceTimersByTime(1000);
+    expect(sfx.holds).toHaveLength(1);
+  });
+
+  it("releases the loop when cleaned up", () => {
+    const stop = startTypewriter();
+    vi.advanceTimersByTime(100);
+
+    stop();
+
+    expect(sfx.held()).toBe(0);
+  });
+
+  it("releases the loop when typing is cancelled", () => {
+    const element = document.getElementById("b") as HTMLElement;
+    const typing = typeText(element, { caret: false });
+    vi.advanceTimersByTime(1);
+    expect(sfx.held()).toBe(1);
+
+    typing.cancel();
+
+    expect(sfx.held()).toBe(0);
+  });
+
+  it("stays silent where the entrance is declined", () => {
+    document.documentElement.dataset.motion = "revisit";
+    startTypewriter();
+    typeText(document.getElementById("b") as HTMLElement, { caret: false });
+    vi.advanceTimersByTime(1000);
+
+    expect(document.querySelectorAll("#b .typewriter-char-typed")).toHaveLength(2);
+    expect(sfx.holds).toEqual([]);
+  });
+
+  it("stays silent under reduced motion", () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,
+    );
+    startTypewriter();
+    vi.advanceTimersByTime(1000);
+
+    expect(sfx.holds).toEqual([]);
   });
 });

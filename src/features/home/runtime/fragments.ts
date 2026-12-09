@@ -9,7 +9,6 @@ import {
   type FragmentSize,
   type PlacementOptions,
 } from "@features/home/runtime/fragment-placement";
-import { entranceDeclined } from "@lib/client/entrance";
 import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 import { markGlyphs, resolveGlyphs, settleGlyphs, type ResolveHandle } from "@lib/glyph-resolve";
 import { TYPEWRITER_CHAR_CLASS, finishTypeText, typeText } from "@lib/typewriter";
@@ -18,6 +17,7 @@ type RuntimeConfig = {
   visible: number;
   hold: number;
   topicHold: number;
+  topicDelay: number;
   fade: number;
   debounce: number;
 };
@@ -25,7 +25,8 @@ type RuntimeConfig = {
 export const DEFAULT_RUNTIME: RuntimeConfig = {
   visible: 3,
   hold: 6000,
-  topicHold: 2000,
+  topicHold: 6000,
+  topicDelay: 1000,
   fade: 700,
   debounce: 150,
 };
@@ -51,6 +52,7 @@ type FragmentState = {
   topic: string | null;
   topicSlots: number[];
   topicIndex: number;
+  topicSettled: boolean;
   tick: number;
   reduced: boolean;
   paused: boolean;
@@ -64,7 +66,8 @@ type FragmentEvent =
   | { type: "topic"; topic: string | null; slots: number[] }
   | { type: "reduced"; value: boolean }
   | { type: "visibility"; value: "hidden" | "visible" }
-  | { type: "retired"; slot: number };
+  | { type: "retired"; slot: number }
+  | { type: "settled"; slot: number };
 
 type FragmentEffect =
   | { type: "place"; slot: number; box: FragmentBox }
@@ -98,6 +101,7 @@ export function initialFragmentsState(
     topic: null,
     topicSlots: [],
     topicIndex: 0,
+    topicSettled: false,
     tick: 0,
     reduced: false,
     paused: false,
@@ -160,13 +164,19 @@ function showTopic(state: FragmentState): FragmentTransition {
     pending: [],
     tick: 0,
     topicIndex: 0,
+    topicSettled: false,
   };
 
   if (!state.size) return { state: base, effects };
 
-  const slots = state.reduced || state.paused ? state.topicSlots : state.topicSlots.slice(0, 1);
+  if (!state.reduced && !state.paused) {
+    if (state.topicSlots.length === 0) return { state: base, effects };
+    effects.push({ type: "schedule", delay: state.config.topicDelay });
+    return { state: { ...base, topicIndex: -1 }, effects };
+  }
+
   const visible: VisibleFragment[] = [];
-  for (const [index, slot] of slots.entries()) {
+  for (const [index, slot] of state.topicSlots.entries()) {
     const box = planFragment(
       hashSeed(`${state.seed}:topic:${state.tick + index}`),
       state.size,
@@ -180,29 +190,23 @@ function showTopic(state: FragmentState): FragmentTransition {
   }
   if (visible.length === 0) return { state: base, effects };
 
-  const next = { ...base, visible, topicIndex: visible.length - 1, tick: visible.length };
-  if (!state.reduced && !state.paused) {
-    effects.push({ type: "schedule", delay: state.config.topicHold });
-  }
-  return { state: next, effects };
+  return {
+    state: { ...base, visible, topicIndex: visible.length - 1, tick: visible.length },
+    effects,
+  };
 }
 
 function stopped(state: FragmentState): FragmentTransition {
   return { state, effects: [{ type: "stop" }] };
 }
 
-function planReplacement(
-  state: FragmentState,
-  size: FragmentSize,
-  seed: number,
-  remaining: VisibleFragment[],
-  outgoing: VisibleFragment,
-): FragmentBox | undefined {
-  const blockers = remaining.map((fragment) => fragment.box);
-  return (
-    planFragment(seed, size, state.reserved, [...blockers, outgoing.box], state.placement) ??
-    planFragment(seed, size, state.reserved, blockers, state.placement)
-  );
+function topicGrowing(state: FragmentState) {
+  return state.visible.length < Math.min(state.config.visible, state.topicSlots.length);
+}
+
+function topicNext(state: FragmentState): FragmentEffect[] {
+  if (state.reduced || state.paused || !state.topicSettled || !topicGrowing(state)) return [];
+  return [{ type: "schedule", delay: state.config.topicHold }];
 }
 
 function scheduleHold(state: FragmentState): FragmentTransition {
@@ -212,7 +216,7 @@ function scheduleHold(state: FragmentState): FragmentTransition {
   };
 }
 
-type TickPhase = "growTopic" | "rotateTopic" | "grow" | "churn";
+type TickPhase = "growTopic" | "grow" | "churn";
 type TickTransition = (state: FragmentState, size: FragmentSize) => FragmentTransition;
 
 const TICKS: Readonly<Record<TickPhase, TickTransition>> = {
@@ -235,61 +239,12 @@ const TICKS: Readonly<Record<TickPhase, TickTransition>> = {
         ...state,
         tick: state.tick + 1,
         topicIndex: nextIndex,
+        topicSettled: false,
         visible: [...state.visible, { slot, box }],
       },
       effects: [
         { type: "place", slot, box },
         { type: "reveal", slot },
-        { type: "schedule", delay: state.config.topicHold },
-      ],
-    };
-  },
-  rotateTopic: (state, size) => {
-    const outgoing = state.visible[0];
-    if (state.topicSlots.length < 2 || !outgoing) return stopped(state);
-
-    const remaining = state.visible.slice(1);
-    const box = planReplacement(
-      state,
-      size,
-      hashSeed(`${state.seed}:topic:${state.tick}`),
-      remaining,
-      outgoing,
-    );
-    if (!box) return stopped(state);
-
-    const cycledIndex = (state.topicIndex + 1) % state.topicSlots.length;
-    const cycledSlot = state.topicSlots[cycledIndex];
-    if (
-      cycledSlot === undefined ||
-      state.visible.some((fragment) => fragment.slot === cycledSlot)
-    ) {
-      return {
-        state: {
-          ...state,
-          tick: state.tick + 1,
-          visible: [...remaining, { slot: outgoing.slot, box }],
-        },
-        effects: [
-          { type: "place", slot: outgoing.slot, box },
-          { type: "reveal", slot: outgoing.slot },
-          { type: "schedule", delay: state.config.topicHold },
-        ],
-      };
-    }
-    return {
-      state: {
-        ...state,
-        tick: state.tick + 1,
-        topicIndex: cycledIndex,
-        visible: [...remaining, { slot: cycledSlot, box }],
-        retiring: [...state.retiring, outgoing.slot],
-      },
-      effects: [
-        { type: "retire", slot: outgoing.slot },
-        { type: "place", slot: cycledSlot, box },
-        { type: "reveal", slot: cycledSlot },
-        { type: "schedule", delay: state.config.topicHold },
       ],
     };
   },
@@ -341,13 +296,11 @@ const TICKS: Readonly<Record<TickPhase, TickTransition>> = {
     if (!outgoing) return scheduleHold(state);
 
     const remaining = state.visible.slice(1);
-    const box = planReplacement(
-      state,
-      size,
-      hashSeed(`${state.seed}:${state.tick}`),
-      remaining,
-      outgoing,
-    );
+    const seed = hashSeed(`${state.seed}:${state.tick}`);
+    const blockers = remaining.map((fragment) => fragment.box);
+    const box =
+      planFragment(seed, size, state.reserved, [...blockers, outgoing.box], state.placement) ??
+      planFragment(seed, size, state.reserved, blockers, state.placement);
     if (!box) return scheduleHold(state);
 
     const occupied = new Set([
@@ -429,9 +382,7 @@ const EVENTS: { readonly [K in FragmentEvent["type"]]: EventTransition<K> } = {
         state.size,
       );
     }
-    const target = Math.min(state.config.visible, state.topicSlots.length);
-    const phase = state.visible.length < target ? "growTopic" : "rotateTopic";
-    return TICKS[phase](state, state.size);
+    return topicGrowing(state) ? TICKS.growTopic(state, state.size) : stopped(state);
   },
   resize: (state, event) => {
     const next = { ...state, reserved: event.reserved };
@@ -466,14 +417,24 @@ const EVENTS: { readonly [K in FragmentEvent["type"]]: EventTransition<K> } = {
     if (paused === state.paused) return { state, effects: [] };
     const next = { ...state, paused };
     if (paused) return { state: next, effects: [{ type: "stop" }] };
+    if (state.topic !== null) {
+      return state.visible.length === 0
+        ? showTopic(next)
+        : { state: next, effects: topicNext(next) };
+    }
     if (state.reduced || state.visible.length === 0) return { state: next, effects: [] };
-    const delay = state.topic !== null ? state.config.topicHold : state.config.hold;
-    return { state: next, effects: [{ type: "schedule", delay }] };
+    return { state: next, effects: [{ type: "schedule", delay: state.config.hold }] };
   },
   retired: (state, event) => ({
     state: { ...state, retiring: state.retiring.filter((slot) => slot !== event.slot) },
     effects: [],
   }),
+  settled: (state, event) => {
+    if (state.topic === null || state.topicSettled) return { state, effects: [] };
+    if (state.visible.at(-1)?.slot !== event.slot) return { state, effects: [] };
+    const next = { ...state, topicSettled: true };
+    return { state: next, effects: topicNext(next) };
+  },
 };
 
 export function reduceFragments(state: FragmentState, event: FragmentEvent): FragmentTransition {
@@ -632,25 +593,22 @@ export function startHomeFragments(): () => void {
       window.requestAnimationFrame(() => {
         if (token.cancelled) return;
         element.style.transitionDuration = `${config.fade}ms`;
+        const settled = () => dispatch({ type: "settled", slot });
         if (runtime.state().reduced) {
           finishTypeText(element);
           settleGlyphs(element);
+          settled();
           return;
         }
-        const resolving = !entranceDeclined();
         let marked: HTMLElement[] = [];
         let resolve: ResolveHandle | undefined;
         const typing = typeText(element, {
           caret: false,
           onFinish: () => {
-            if (resolving) resolve = resolveGlyphs(marked);
+            resolve = resolveGlyphs(marked, { onFinish: settled });
           },
         });
-        if (resolving) {
-          marked = markGlyphs(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
-        } else {
-          settleGlyphs(element);
-        }
+        marked = markGlyphs(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
         reveals.set(slot, {
           cancel: () => {
             typing.cancel();

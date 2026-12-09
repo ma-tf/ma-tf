@@ -24,10 +24,11 @@ export function resolveSpan(letters: number) {
 }
 
 export const HOME_LOAD_MS = HOME_RESOLVE_START_MS + resolveSpan(HOME_TITLE_LETTERS);
+export const HOME_FRAGMENT_START_MS = HOME_LOAD_MS + 1000;
 
 export function startAfterHomeLoad(start: () => (() => void) | void): () => void {
   let cleanup: (() => void) | void;
-  const delay = entranceDeclined() ? 0 : HOME_LOAD_MS;
+  const delay = entranceDeclined() ? 0 : HOME_FRAGMENT_START_MS;
   if (delay === 0) {
     cleanup = start();
     return () => cleanup?.();

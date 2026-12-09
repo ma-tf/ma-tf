@@ -1,14 +1,14 @@
 # Audio
 
 Sound effects are short, mono, 16 kHz Vorbis; the [flight sound](audio-flight.md)
-is stereo. Music is stereo 48 kHz Vorbis q4.
-The header music and its play tab are in [Header music](audio-music.md). The
-one-shots are trimmed below −60 dB.
+is stereo, the resolve 24 kHz. The [entrance sound](audio-entrance.md) plays
+with each fade-up; [loops](audio-loops.md) with resolves and typing. Music is
+stereo 48 kHz Vorbis q4. The header music and its play tab are in
+[Header music](audio-music.md). The one-shots are trimmed below −60 dB.
 
 ## Encoding a sound effect
 
-Run this on the machine holding the source WAV, not inside the repo. The source
-never ships; only the `.ogg` does.
+Run this outside the repo: the source WAV never ships, only the `.ogg`.
 
 ```sh
 ffmpeg -y -i camera.wav -c:a libvorbis -compression_level 10 \
@@ -34,22 +34,15 @@ shape is either too long or was encoded with different flags.
 
 ## Interaction sound
 
-`src/lib/sfx.ts` gives interaction-based animations one shared sound.
-`playSfx()` plays `public/menu2.ogg`, the only sound outside R2, through Web Audio at 0.2 gain; `startSfx()` fetches and
-decodes it up front. It stays silent until that finishes and before the first
-user activation, drops the sound while the `AudioContext` is not running, and
-collapses calls within 80ms into one. Up to four sounds play at once, each to its
-end; a fifth fades out the oldest over 40ms. It ignores the
-music volume and still plays under reduced motion.
-
-The header's `SfxToggle` mutes through `setSfxMuted()`, stored as `sfx-muted` in
-localStorage. A sound that does not go through `playSfx()` (pigeon, cameras,
-rock ball) must check `isSfxMuted()` itself. Music is unaffected.
+`src/lib/sfx.ts` plays every interaction sound from R2 under `misc/`. It
+ignores the music volume and still plays under reduced motion. The header's
+`SfxToggle` mutes it; a sound that does not go through `playSfx()` (pigeon,
+cameras, rock ball) must check `isSfxMuted()` itself. Music is unaffected.
 
 ### The `data-sfx` contract
 
-`Layout.astro` calls `startSfx()` once, which delegates from `document`. Mark an
-element with space-separated tokens, matching only the triggers that animate it:
+Mark an element with space-separated tokens, matching only the triggers that
+animate it:
 
 | Token   | Plays when                                                                     |
 | ------- | ------------------------------------------------------------------------------ |
@@ -58,22 +51,20 @@ element with space-separated tokens, matching only the triggers that animate it:
 | `click` | The element is clicked, including by keyboard activation                       |
 | `leave` | The pointer or focus leaves an element it entered, as `hover` or `focus`       |
 
-`data-sfx-enter` and `data-sfx-leave` pick the sound for the entering and leaving
-triggers: `up` (`misc/menu3up.ogg`), `down` (`misc/menu3down.ogg`) or `hover` (`misc/hover.ogg`), else
-`menu2.ogg`. The home titles use `up` and `down`; header, footer, nav button and orbit tag hovers use `hover`. `data-sfx-max` caps a host's sounds in ms, fading out over
-the last 40ms; the home titles cap at 500. The 80ms merge applies per sound. A host with `data-sfx-settle` waits for the
-`--open-delay` custom property before its enter sound, and skips it if the
-pointer has left by then; `html[data-switching]` sets that property to 150ms while a home title is open and
-for 150ms after it closes (`src/features/home/runtime/switch.ts`).
+`data-sfx-enter`, `data-sfx-leave` and `data-sfx-max` pick and cap the sound.
+A host with `data-sfx-settle` waits for the `--open-delay` custom property
+before its enter sound and skips it if the pointer has left by then:
+`html[data-switching]` sets that delay while a home title is open and just
+after it closes (`src/features/home/runtime/switch.ts`), so the sound lands
+with the delayed open transition.
 
 A `hover` repeated on the same element at the same pointer position is ignored:
 browsers re-fire it after a view transition without the pointer moving.
 
-Call `playSfx()` directly only where an attribute cannot express the trigger:
-`useSfxOnChange` (dialogs open and close by any route), the command palette's
-toasts, swipe and Escape toast dismissal, and the tag orbit's front item.
+Call `playSfx()` directly only where an attribute cannot express the trigger,
+such as `useSfxOnChange` for dialogs that open and close by any route.
 
 ### Replacing the sound
 
-Encode it as above, upload it to R2 and point `SOUND_URLS` in `sfx.ts` at it.
-Call sites and attributes do not change.
+Encode it as above, [upload it](audio-entrance.md#uploading) and point `SOUND_URLS` in
+`sfx.ts` at it. Call sites and attributes stay.

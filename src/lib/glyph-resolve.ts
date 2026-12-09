@@ -5,12 +5,14 @@ import {
   HOME_RESOLVE_START_MS,
   HOME_RESOLVE_STEP_MS,
 } from "@lib/home-load";
+import { holdLoopSfx, loopMs } from "@lib/loop-sfx";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const LETTER = /^[A-Za-z]$/;
 const TITLE_SELECTOR = "[data-title]";
 const TITLE_GLYPH_SELECTOR = "[data-title] [data-glyph]";
 const GLYPH_SELECTOR = "[data-glyph]";
+const SFX_LEAD_PASSES = 1;
 
 export const GLYPH_CLASS =
   "alien:relative alien:[-webkit-text-fill-color:transparent] alien:after:pointer-events-none alien:after:absolute alien:after:top-0 alien:after:left-1/2 alien:after:-translate-x-1/2 alien:after:font-precursor alien:after:[line-height:normal] alien:after:tracking-normal alien:after:content-glyph alien:after:[-webkit-text-fill-color:currentcolor]";
@@ -57,15 +59,28 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
   const startDelay = options.startDelay ?? 0;
   const step = options.step ?? HOME_RESOLVE_STEP_MS;
   const frames = Math.max(1, options.frames ?? HOME_RESOLVE_FRAMES);
-  const interval = (options.duration ?? HOME_RESOLVE_MS) / frames;
+  const duration = options.duration ?? HOME_RESOLVE_MS;
+  const interval = duration / frames;
   const random = options.random ?? Math.random;
   const remaining = new Set(chars);
   const timers = new Map<HTMLElement, number>();
   let done = false;
+  let releaseSfx: (() => void) | undefined;
+  let sfxGroup: Element | null = null;
+  let sfxClosed = false;
+  let sfxTimer = 0;
+
+  const silence = () => {
+    sfxClosed = true;
+    window.clearTimeout(sfxTimer);
+    releaseSfx?.();
+    releaseSfx = undefined;
+  };
 
   const complete = () => {
     if (done) return;
     done = true;
+    silence();
     options.onFinish?.();
   };
 
@@ -82,6 +97,12 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
       settle(char);
       return;
     }
+    const group = char.closest(TITLE_SELECTOR);
+    if (frame === 0 && !sfxClosed && (!releaseSfx || group !== sfxGroup)) {
+      releaseSfx?.();
+      sfxGroup = group;
+      releaseSfx = holdLoopSfx("resolve");
+    }
     char.dataset.glyph = randomGlyph(random);
     timers.set(
       char,
@@ -90,6 +111,9 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
   };
 
   const stopWaiting = afterFlight(() => {
+    const starts = chars.flatMap((char, index) =>
+      remaining.has(char) ? [startDelay + index * step] : [],
+    );
     chars.forEach((char, index) => {
       if (!remaining.has(char)) return;
       timers.set(
@@ -97,6 +121,10 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
         window.setTimeout(() => scramble(char, 0), startDelay + index * step),
       );
     });
+    if (starts.length === 0) return;
+    const end = Math.max(...starts) + duration;
+    const release = Math.max(Math.min(...starts), end - SFX_LEAD_PASSES * loopMs("resolve"));
+    sfxTimer = window.setTimeout(silence, release);
   });
 
   const stop = () => {
@@ -117,6 +145,7 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
       if (done) return;
       done = true;
       stop();
+      silence();
       remaining.clear();
     },
     finishWithin: (root: Node) => {

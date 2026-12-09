@@ -1,4 +1,5 @@
 import {
+  HOME_FRAGMENT_START_MS,
   HOME_LOAD_MS,
   HOME_RESOLVE_MS,
   HOME_RESOLVE_START_MS,
@@ -38,6 +39,7 @@ describe("home load", () => {
     const lastLetter = HOME_RESOLVE_START_MS + (HOME_TITLE_LETTERS - 1) * HOME_RESOLVE_STEP_MS;
     expect(HOME_LOAD_MS).toBe(lastLetter + HOME_RESOLVE_MS);
     expect(HOME_LOAD_MS).toBe(3120);
+    expect(HOME_FRAGMENT_START_MS).toBe(4120);
   });
 
   it("keeps the resolve inside the motion timing budget", () => {
@@ -52,7 +54,7 @@ describe("home load", () => {
     vi.useFakeTimers();
     const start = vi.fn();
     startAfterHomeLoad(start);
-    vi.advanceTimersByTime(HOME_LOAD_MS - 1);
+    vi.advanceTimersByTime(HOME_FRAGMENT_START_MS - 1);
     expect(start).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(start).toHaveBeenCalledOnce();
@@ -64,11 +66,11 @@ describe("home load", () => {
     document.documentElement.dataset.flight = "back";
     const start = vi.fn();
     startAfterHomeLoad(start);
-    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
+    await vi.advanceTimersByTimeAsync(HOME_FRAGMENT_START_MS);
     expect(start).not.toHaveBeenCalled();
 
     delete document.documentElement.dataset.flight;
-    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS - 1);
+    await vi.advanceTimersByTimeAsync(HOME_FRAGMENT_START_MS - 1);
     expect(start).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(start).toHaveBeenCalledOnce();
@@ -79,12 +81,12 @@ describe("home load", () => {
     vi.useFakeTimers();
     const start = vi.fn();
     startAfterHomeLoad(start)();
-    vi.advanceTimersByTime(HOME_LOAD_MS);
+    vi.advanceTimersByTime(HOME_FRAGMENT_START_MS);
     expect(start).not.toHaveBeenCalled();
 
     const stop = vi.fn();
     const cleanup = startAfterHomeLoad(() => stop);
-    vi.advanceTimersByTime(HOME_LOAD_MS);
+    vi.advanceTimersByTime(HOME_FRAGMENT_START_MS);
     cleanup();
     expect(stop).toHaveBeenCalledOnce();
   });

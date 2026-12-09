@@ -4,6 +4,7 @@ import {
   entranceDeclined,
   TYPEWRITER_SELECTOR,
 } from "@lib/client/entrance";
+import { holdLoopSfx } from "@lib/loop-sfx";
 
 const CHAR_INTERVAL = 6;
 const TEXT_NODE = 3;
@@ -75,6 +76,13 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   let timer = 0;
   let finished = false;
   let stopWaiting = () => {};
+  let releaseSfx: (() => void) | undefined;
+  const sounding = !entranceDeclined();
+
+  const silence = () => {
+    releaseSfx?.();
+    releaseSfx = undefined;
+  };
 
   const finish = () => {
     if (finished) return;
@@ -85,6 +93,7 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
       chars[remaining]?.classList.add(TYPED_CLASS);
     }
     caretNode?.remove();
+    silence();
     options.onFinish?.();
   };
 
@@ -94,6 +103,7 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
     stopWaiting();
     window.clearTimeout(timer);
     caretNode?.remove();
+    silence();
   };
 
   const reveal = () => {
@@ -102,6 +112,7 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
       finish();
       return;
     }
+    if (sounding && !releaseSfx) releaseSfx = holdLoopSfx("typewriter");
     character.classList.add(TYPED_CLASS);
     if (caretNode) character.after(caretNode);
     index += 1;

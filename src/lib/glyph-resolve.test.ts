@@ -13,6 +13,24 @@ import {
 } from "@lib/home-load";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+const sfx = vi.hoisted(() => {
+  const state = { held: 0, holds: 0, peak: 0, loopMs: 50 };
+  return {
+    state,
+    loopMs: (_name: string) => state.loopMs,
+    holdLoopSfx: (_name: string) => {
+      state.held += 1;
+      state.holds += 1;
+      state.peak = Math.max(state.peak, state.held);
+      return () => {
+        state.held -= 1;
+      };
+    },
+  };
+});
+
+vi.mock("@lib/loop-sfx", () => ({ holdLoopSfx: sfx.holdLoopSfx, loopMs: sfx.loopMs }));
+
 function mockReduced(matches = false) {
   vi.spyOn(window, "matchMedia").mockImplementation(
     (query) => ({ matches, media: query }) as unknown as MediaQueryList,
@@ -35,9 +53,9 @@ function resolved(chars: HTMLElement[]) {
   return chars.filter((char) => char.dataset.resolved !== undefined);
 }
 
-function renderTitles() {
+function renderTitles(titles = ["Blog", "Projects"]) {
   let index = 0;
-  document.body.innerHTML = ["Blog", "Projects"]
+  document.body.innerHTML = titles
     .map((title) => {
       const glyphs = Array.from(title)
         .map((letter) => {
@@ -55,6 +73,10 @@ function renderTitles() {
 beforeEach(() => {
   vi.useFakeTimers();
   document.body.innerHTML = "";
+  sfx.state.held = 0;
+  sfx.state.holds = 0;
+  sfx.state.peak = 0;
+  sfx.state.loopMs = 50;
 });
 
 afterEach(() => {
@@ -277,5 +299,131 @@ describe("startTitleResolve", () => {
       startTitleResolve();
       expect(scriptedEntranceRunning()).toBe(false);
     }
+  });
+});
+
+describe("resolve sound", () => {
+  it("holds the loop from the first scramble until one pass before the last letter settles", () => {
+    const chars = letters("Blog");
+    resolveGlyphs(chars, { startDelay: 100 });
+    const end = 100 + 3 * HOME_RESOLVE_STEP_MS + HOME_RESOLVE_MS;
+
+    vi.advanceTimersByTime(99);
+    expect(sfx.state.held).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(sfx.state.held).toBe(1);
+
+    vi.advanceTimersByTime(end - sfx.state.loopMs - 101);
+    expect(sfx.state.held).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(sfx.state.held).toBe(0);
+    expect(resolved(chars).length).toBeLessThan(chars.length);
+
+    vi.advanceTimersByTime(sfx.state.loopMs);
+    expect(resolved(chars)).toEqual(chars);
+    expect(sfx.state.holds).toBe(1);
+  });
+
+  it("releases at the first scramble when the resolve is shorter than one pass", () => {
+    sfx.state.loopMs = 1000;
+    resolveGlyphs(letters("Blog"), { startDelay: 100 });
+
+    vi.advanceTimersByTime(100);
+    expect(sfx.state.holds).toBe(1);
+    expect(sfx.state.held).toBe(0);
+
+    vi.advanceTimersByTime(1000);
+    expect(sfx.state.holds).toBe(1);
+  });
+
+  it("releases the loop on finish and cancel, and never holds it for a sweep not yet begun", () => {
+    const finished = resolveGlyphs(letters("Music"));
+    const cancelled = resolveGlyphs(letters("Music"));
+    vi.advanceTimersByTime(0);
+    expect(sfx.state.held).toBe(2);
+
+    finished.finish();
+    cancelled.cancel();
+    expect(sfx.state.held).toBe(0);
+
+    resolveGlyphs(letters("Blog"), { startDelay: 1000 }).finish();
+    resolveGlyphs(letters("Blog"), { startDelay: 1000 }).cancel();
+    vi.advanceTimersByTime(5000);
+    expect(sfx.state.holds).toBe(2);
+  });
+
+  it("releases the loop and takes a fresh one at each title", () => {
+    mockReduced();
+    renderTitles();
+    startTitleResolve();
+
+    vi.advanceTimersByTime(HOME_RESOLVE_START_MS);
+    expect(sfx.state.holds).toBe(1);
+    vi.advanceTimersByTime(4 * HOME_RESOLVE_STEP_MS);
+    expect(sfx.state.holds).toBe(2);
+    expect(sfx.state.held).toBe(1);
+    expect(sfx.state.peak).toBe(1);
+
+    vi.advanceTimersByTime(HOME_LOAD_MS);
+    expect(sfx.state.held).toBe(0);
+  });
+
+  it("takes no new title hold once the sweep is one pass from its end", () => {
+    mockReduced();
+    sfx.state.loopMs = 200;
+    renderTitles(["Blog", "Projects", "Music"]);
+    startTitleResolve();
+    const end = HOME_RESOLVE_START_MS + 16 * HOME_RESOLVE_STEP_MS + HOME_RESOLVE_MS;
+
+    vi.advanceTimersByTime(end - sfx.state.loopMs - 1);
+    expect(sfx.state.holds).toBe(2);
+    expect(sfx.state.held).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(sfx.state.held).toBe(0);
+
+    vi.advanceTimersByTime(HOME_LOAD_MS);
+    expect(sfx.state.holds).toBe(2);
+  });
+
+  it("keeps the title loop through a hovered title until the sweep ends", () => {
+    mockReduced();
+    const chars = renderTitles();
+    startTitleResolve();
+    const [, projects] = Array.from(document.querySelectorAll<HTMLElement>("[data-title]"));
+
+    vi.advanceTimersByTime(HOME_RESOLVE_START_MS);
+    expect(sfx.state.held).toBe(1);
+    projects?.dispatchEvent(new Event("pointerenter"));
+    expect(sfx.state.held).toBe(1);
+
+    vi.advanceTimersByTime(HOME_RESOLVE_MS + 3 * HOME_RESOLVE_STEP_MS);
+    expect(resolved(chars)).toEqual(chars);
+    expect(sfx.state.held).toBe(0);
+  });
+
+  it("releases the title loop on a skip and on cleanup", () => {
+    mockReduced();
+    renderTitles();
+    startTitleResolve();
+    vi.advanceTimersByTime(HOME_RESOLVE_START_MS);
+    expect(sfx.state.held).toBe(1);
+    finishScriptedEntrances();
+    expect(sfx.state.held).toBe(0);
+
+    renderTitles();
+    const stop = startTitleResolve();
+    vi.advanceTimersByTime(HOME_RESOLVE_START_MS);
+    expect(sfx.state.held).toBe(1);
+    stop();
+    vi.advanceTimersByTime(HOME_LOAD_MS);
+    expect(sfx.state.held).toBe(0);
+  });
+
+  it("never holds the loop where the title sweep declines", () => {
+    mockReduced(true);
+    renderTitles();
+    startTitleResolve();
+    vi.advanceTimersByTime(HOME_LOAD_MS);
+    expect(sfx.state.holds).toBe(0);
   });
 });

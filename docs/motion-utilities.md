@@ -2,26 +2,24 @@
 
 Defined in `src/styles/global.css`.
 
-| Utility                  | Kind               | Notes                                                                                                                                                                                                                                                                                                       |
-| ------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animate-fade-in`        | Page-load entrance | `flickerIn` over 1s; consumes `--delay`.                                                                                                                                                                                                                                                                    |
-| `animate-fade-up-*`      | Page-load entrance | Wildcard: distance in px then optional `/duration` (`animate-fade-up-32/300`). Two keyframes.                                                                                                                                                                                                               |
-| `animate-reveal-*`       | Scroll reveal      | Wildcard: optional duration in ms, default 500 (`animate-reveal`, `animate-reveal-300`). Hidden under `@media (scripting: enabled)` until about 40% of the element is in view, then `is-revealed` transitions `opacity` and `translateY(16px)`. No call sites: entrances reach the reveal through the fold. |
-| `animate-fade-in-scroll` | Scroll reveal      | `animation-timeline: view()`, range `entry 10% … 70%`. Currently no call sites.                                                                                                                                                                                                                             |
-| `animation-delay-*`      | Delay token        | Sets `--delay` in ms; consumed by all of the above.                                                                                                                                                                                                                                                         |
-| `animation-stagger-*`    | Delay token        | Sets `--entrance-stagger` in ms, added to the entrances' delay and inherited by descendants, so one class on a list item offsets its whole sequence. Call sites pick it from a delay table by index.                                                                                                        |
-| `fade-move-delay-*`      | Delay token        | Sets `--fade-move-delay`, offsetting only the `animate-fade-up-*` move half.                                                                                                                                                                                                                                |
-| `animate-icon-peek`      | Icon choreography  | Tilt-and-settle for a hovered or `:focus-visible` icon (the CV link); applied `motion-safe:` so it is silent under reduced motion, and exempt from the 150ms budget ([ADR 011](adr/011-motion-timing-budget.md)).                                                                                           |
+| Utility                  | Kind               | Notes                                                                                                                                                                  |
+| ------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animate-fade-in`        | Page-load entrance | `flickerIn`; consumes `--delay`.                                                                                                                                       |
+| `animate-fade-up-*`      | Page-load entrance | Distance in px then optional `/duration` (`animate-fade-up-32/300`). `fadeUpFade` starting plays the [entrance sound](audio-entrance.md).                              |
+| `animate-reveal-*`       | Scroll reveal      | Optional duration in ms (`animate-reveal-300`). Hidden under `@media (scripting: enabled)` until revealed. No call sites: entrances reach the reveal through the fold. |
+| `animate-fade-in-scroll` | Scroll reveal      | `animation-timeline: view()`. Currently no call sites.                                                                                                                 |
+| `animation-delay-*`      | Delay token        | Sets `--delay` in ms; consumed by all of the above.                                                                                                                    |
+| `animation-stagger-*`    | Delay token        | Sets `--entrance-stagger`, added to the delay and inherited by descendants, so one class on a list item offsets its whole sequence.                                    |
+| `fade-move-delay-*`      | Delay token        | Offsets only the `animate-fade-up-*` move half.                                                                                                                        |
+| `animate-icon-peek`      | Icon choreography  | Applied `motion-safe:`, so it is silent under reduced motion.                                                                                                          |
 
-`animate-rock-roll` is the error-page ball: it rolls out right and back in from the left for the length of `rock.ogg`, and is also disabled under reduced motion.
+`animate-rock-roll` is the error-page ball; its length matches `rock.ogg`.
 
 Every entrance and reveal utility disables itself under
-`prefers-reduced-motion: reduce`. `animate-icon-crossfade` and the typewriter
-caret are continuous loops, also exempt from ADR 011, as is `animate-icon-peek`
-(interaction-triggered icon choreography). The `shimmer` utility
-imported from shadcn is a third: it sweeps the Ask status label
-(`src/features/faq/answer-body.tsx`), disables itself under reduced motion, and
-is not gated by `data-motion`.
+`prefers-reduced-motion: reduce`. `animate-icon-peek`, `animate-icon-crossfade`,
+the typewriter caret and shadcn's `shimmer` (the Ask status label) are exempt
+from [ADR 011](adr/011-motion-timing-budget.md); `shimmer` is not gated by
+`data-motion`.
 
 The glyph resolve is attribute CSS rather than a utility; see
 [Glyph resolve](motion-resolve.md).

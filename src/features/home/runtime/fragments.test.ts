@@ -192,7 +192,7 @@ describe("fragment runtime", () => {
     expect(transition.effects.some((effect) => effect.type === "retire")).toBe(true);
   });
 
-  it("clears the layer and shows the first topic fragment on hover", () => {
+  it("clears the layer on hover and shows the first topic fragment a second later", () => {
     const transition = reduceFragments(grown(), {
       type: "topic",
       topic: "ember",
@@ -201,65 +201,115 @@ describe("fragment runtime", () => {
 
     expect(transition.effects.filter((effect) => effect.type === "hide")).toHaveLength(6);
     expect(transition.state.topic).toBe("ember");
-    expect(transition.state.visible.map((fragment) => fragment.slot)).toEqual([2]);
-    expect(transition.effects.some((effect) => effect.type === "schedule")).toBe(true);
+    expect(transition.state.visible).toEqual([]);
+    expect(transition.effects).toContainEqual({ type: "schedule", delay: 1000 });
+
+    const first = reduceFragments(transition.state, { type: "tick" });
+    expect(first.state.visible.map((fragment) => fragment.slot)).toEqual([2]);
+    expect(first.effects.some((effect) => effect.type === "schedule")).toBe(false);
   });
 
-  it("grows a topic to three, then cycles in a fourth fragment", () => {
+  it("waits for each topic fragment to settle, then holds before the next", () => {
     let state = reduceFragments(grown(), {
       type: "topic",
       topic: "ember",
       slots: [2, 3, 4, 5],
     }).state;
-    expect(state.visible.map((fragment) => fragment.slot)).toEqual([2]);
-
     state = reduceFragments(state, { type: "tick" }).state;
-    expect(state.visible.map((fragment) => fragment.slot)).toEqual([2, 3]);
 
+    const early = reduceFragments(state, { type: "settled", slot: 3 });
+    expect(early.effects).toEqual([]);
+
+    const settled = reduceFragments(state, { type: "settled", slot: 2 });
+    expect(settled.effects).toEqual([{ type: "schedule", delay: DEFAULT_RUNTIME.topicHold }]);
+    expect(DEFAULT_RUNTIME.topicHold).toBe(6000);
+    expect(reduceFragments(settled.state, { type: "settled", slot: 2 }).effects).toEqual([]);
+
+    state = reduceFragments(settled.state, { type: "tick" }).state;
+    expect(state.visible.map((fragment) => fragment.slot)).toEqual([2, 3]);
+    state = reduceFragments(state, { type: "settled", slot: 3 }).state;
     state = reduceFragments(state, { type: "tick" }).state;
     expect(state.visible.map((fragment) => fragment.slot)).toEqual([2, 3, 4]);
 
-    const rotated = reduceFragments(state, { type: "tick" });
-    expect(rotated.state.visible.map((fragment) => fragment.slot)).toEqual([3, 4, 5]);
-    expect(rotated.state.retiring).toEqual([2]);
-    expect(rotated.effects).toContainEqual({ type: "retire", slot: 2 });
-    expect(rotated.effects.some((effect) => effect.type === "reveal")).toBe(true);
-    expect(rotated.effects.some((effect) => effect.type === "schedule")).toBe(true);
-
-    const retired = reduceFragments(rotated.state, { type: "retired", slot: 2 }).state;
-    const cycled = reduceFragments(retired, { type: "tick" }).state;
-    expect(cycled.visible.map((fragment) => fragment.slot)).toEqual([4, 5, 2]);
+    const full = reduceFragments(state, { type: "settled", slot: 4 });
+    expect(full.effects).toEqual([]);
+    const held = reduceFragments(full.state, { type: "tick" });
+    expect(held.state.visible.map((fragment) => fragment.slot)).toEqual([2, 3, 4]);
+    expect(held.state.retiring).toEqual([]);
+    expect(held.effects).toEqual([{ type: "stop" }]);
   });
 
-  it("re-types a full topic in place when it has no spare fragments", () => {
+  it("stops a topic with fewer than three fragments once all are shown", () => {
+    let state = reduceFragments(grown(), {
+      type: "topic",
+      topic: "ember",
+      slots: [2, 3],
+    }).state;
+    state = reduceFragments(state, { type: "tick" }).state;
+    state = reduceFragments(state, { type: "settled", slot: 2 }).state;
+    state = reduceFragments(state, { type: "tick" }).state;
+    expect(state.visible.map((fragment) => fragment.slot)).toEqual([2, 3]);
+
+    const settled = reduceFragments(state, { type: "settled", slot: 3 });
+    expect(settled.effects).toEqual([]);
+    const held = reduceFragments(settled.state, { type: "tick" });
+    expect(held.state.visible.map((fragment) => fragment.slot)).toEqual([2, 3]);
+    expect(held.effects.some((effect) => effect.type === "reveal")).toBe(false);
+  });
+
+  it("holds a single-fragment topic without rotating", () => {
+    const hovered = reduceFragments(grown(), {
+      type: "topic",
+      topic: "gray",
+      slots: [3],
+    }).state;
+    const state = reduceFragments(hovered, { type: "tick" }).state;
+    expect(state.visible.map((fragment) => fragment.slot)).toEqual([3]);
+
+    const settled = reduceFragments(state, { type: "settled", slot: 3 });
+    expect(settled.effects).toEqual([]);
+    const held = reduceFragments(settled.state, { type: "tick" });
+    expect(held.state.visible.map((fragment) => fragment.slot)).toEqual([3]);
+    expect(held.effects.some((effect) => effect.type === "schedule")).toBe(false);
+  });
+
+  it("resumes a hidden topic from where it settled", () => {
     let state = reduceFragments(grown(), {
       type: "topic",
       topic: "ember",
       slots: [2, 3, 4],
     }).state;
-
     state = reduceFragments(state, { type: "tick" }).state;
-    state = reduceFragments(state, { type: "tick" }).state;
+    state = reduceFragments(state, { type: "visibility", value: "hidden" }).state;
 
-    const rotated = reduceFragments(state, { type: "tick" });
-    expect(rotated.state.visible.map((fragment) => fragment.slot)).toEqual([3, 4, 2]);
-    expect(rotated.state.retiring).toEqual([]);
-    expect(rotated.effects.some((effect) => effect.type === "retire")).toBe(false);
-    expect(rotated.effects.some((effect) => effect.type === "reveal")).toBe(true);
-    expect(rotated.effects.some((effect) => effect.type === "schedule")).toBe(true);
+    const typing = reduceFragments(state, { type: "visibility", value: "visible" });
+    expect(typing.effects).toEqual([]);
+
+    const settled = reduceFragments(state, { type: "settled", slot: 2 });
+    expect(settled.effects).toEqual([]);
+    const resumed = reduceFragments(settled.state, { type: "visibility", value: "visible" });
+    expect(resumed.effects).toEqual([{ type: "schedule", delay: DEFAULT_RUNTIME.topicHold }]);
   });
 
-  it("holds a single-fragment topic without rotating", () => {
-    const state = reduceFragments(grown(), {
+  it("restarts a topic's delay when it was hidden before the first fragment", () => {
+    let state = reduceFragments(grown(), {
       type: "topic",
-      topic: "gray",
-      slots: [3],
+      topic: "ember",
+      slots: [2, 3, 4],
     }).state;
-    expect(state.visible.map((fragment) => fragment.slot)).toEqual([3]);
+    state = reduceFragments(state, { type: "visibility", value: "hidden" }).state;
 
-    const held = reduceFragments(state, { type: "tick" });
-    expect(held.state.visible.map((fragment) => fragment.slot)).toEqual([3]);
-    expect(held.effects.some((effect) => effect.type === "schedule")).toBe(false);
+    const resumed = reduceFragments(state, { type: "visibility", value: "visible" });
+    expect(resumed.effects).toContainEqual({
+      type: "schedule",
+      delay: DEFAULT_RUNTIME.topicDelay,
+    });
+  });
+
+  it("ignores settled fragments in the seeded loop", () => {
+    const state = started().state;
+    const slot = state.visible[0]?.slot ?? -1;
+    expect(reduceFragments(state, { type: "settled", slot })).toEqual({ state, effects: [] });
   });
 
   it("resumes the seeded loop when the pointer leaves", () => {
@@ -438,19 +488,23 @@ describe("startHomeFragments", () => {
     expect(root.querySelectorAll("[data-resolved]")).toHaveLength(count);
   });
 
-  it("types fragments in readable on a revisit", () => {
+  it.each(["revisit", "skipped"])("resolves fragments after a %s", (motion) => {
     vi.useFakeTimers();
     const root = renderPage();
     mockReduced();
     mockFrames();
     mockObserver();
-    document.documentElement.dataset.motion = "revisit";
+    document.documentElement.dataset.motion = motion;
 
     startHomeFragments();
-    vi.advanceTimersByTime(100);
+    vi.advanceTimersByTime(60);
 
-    expect(root.querySelectorAll(".typewriter-char").length).toBeGreaterThan(0);
-    expect(root.querySelector("[data-glyph]")).toBeNull();
+    const glyphs = Array.from(root.querySelectorAll<HTMLElement>("[data-glyph]"));
+    expect(glyphs.length).toBeGreaterThan(0);
+    expect(glyphs.every((glyph) => glyph.dataset.resolved === undefined)).toBe(true);
+
+    vi.advanceTimersByTime(HOME_RESOLVE_MS + resolveSpan(glyphs.length));
+    expect(glyphs.every((glyph) => glyph.dataset.resolved !== undefined)).toBe(true);
     delete document.documentElement.dataset.motion;
   });
 
@@ -498,7 +552,7 @@ describe("startHomeFragments", () => {
     expect(first.querySelectorAll(".typewriter-char-typed")).toHaveLength(10);
   });
 
-  it("grows a title's fragments to three, cycles a fourth, and resumes on leave", () => {
+  it("types a title's fragments one at a time, 6s after each settles, and stops at three", () => {
     vi.useFakeTimers();
     const root = renderPage();
     mockReduced();
@@ -509,8 +563,18 @@ describe("startHomeFragments", () => {
 
     const fragments = Array.from(root.querySelectorAll<HTMLElement>("[data-home-fragment]"));
     const shown = () => fragments.filter((fragment) => !fragment.hidden);
-    const typed = (fragment: HTMLElement) =>
-      fragment.querySelectorAll(".typewriter-char-typed").length;
+    const settleOf = (fragment: HTMLElement) => {
+      let elapsed = 0;
+      const glyphs = () => Array.from(fragment.querySelectorAll<HTMLElement>("[data-glyph]"));
+      while (
+        glyphs().length === 0 ||
+        glyphs().some((glyph) => glyph.dataset.resolved === undefined)
+      ) {
+        vi.advanceTimersByTime(1);
+        elapsed += 1;
+      }
+      return elapsed;
+    };
 
     vi.advanceTimersByTime(12000);
     expect(shown()).toHaveLength(3);
@@ -519,22 +583,23 @@ describe("startHomeFragments", () => {
     if (!title) throw new Error("missing title");
     title.dispatchEvent(new Event("pointerenter"));
 
+    expect(shown()).toEqual([]);
+    vi.advanceTimersByTime(DEFAULT_RUNTIME.topicDelay - 1);
+    expect(shown()).toEqual([]);
+    vi.advanceTimersByTime(1);
     expect(shown()).toEqual([fragments[0]]);
 
-    vi.advanceTimersByTime(DEFAULT_RUNTIME.topicHold);
-    expect(shown()).toEqual([fragments[0], fragments[1]]);
+    for (const index of [1, 2]) {
+      expect(settleOf(fragments[index - 1]!)).toBeGreaterThan(resolveSpan(9));
+      vi.advanceTimersByTime(DEFAULT_RUNTIME.topicHold - 1);
+      expect(shown()).toEqual(fragments.slice(0, index));
+      vi.advanceTimersByTime(1);
+      expect(shown()).toEqual(fragments.slice(0, index + 1));
+    }
 
-    vi.advanceTimersByTime(DEFAULT_RUNTIME.topicHold);
+    settleOf(fragments[2]!);
+    vi.advanceTimersByTime(60000);
     expect(shown()).toEqual([fragments[0], fragments[1], fragments[2]]);
-    expect(typed(fragments[1]!)).toBe(10);
-
-    vi.advanceTimersByTime(DEFAULT_RUNTIME.topicHold);
-    expect(shown()).toEqual([fragments[0], fragments[1], fragments[2], fragments[3]]);
-    expect(typed(fragments[0]!)).toBe(10);
-    expect(typed(fragments[3]!)).toBeLessThan(10);
-
-    vi.advanceTimersByTime(DEFAULT_RUNTIME.fade);
-    expect(shown()).toEqual([fragments[1], fragments[2], fragments[3]]);
 
     title.dispatchEvent(new Event("pointerleave"));
     expect(shown()).toHaveLength(1);
