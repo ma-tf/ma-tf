@@ -7,9 +7,17 @@ const FRAME_STEP_MS = 16;
 const STROKE_WIDTH = 0.75;
 const CIRCLES = 35;
 
-const flight = vi.hoisted(() => ({ frame: undefined as FlightFrame | undefined }));
+const flight = vi.hoisted(() => ({
+  frame: undefined as FlightFrame | undefined,
+  readAt: [] as number[],
+}));
 
-vi.mock("@features/home/runtime/flight", () => ({ flightFrame: () => flight.frame }));
+vi.mock("@features/home/runtime/flight", () => ({
+  flightFrame: (time: number) => {
+    flight.readAt.push(time);
+    return flight.frame;
+  },
+}));
 
 type FrameCallback = (time: number) => void;
 type Point = readonly [number, number];
@@ -240,6 +248,7 @@ async function drawAfter(steps: number) {
 
 beforeEach(() => {
   flight.frame = undefined;
+  flight.readAt = [];
   frames = [];
   now = 0;
   ink = "rgb(10, 10, 10)";
@@ -357,7 +366,7 @@ describe("startSphereGrid", () => {
     expect(frames).toHaveLength(0);
   });
 
-  it("draws both spheres and those it passes, each with its own opacity, during a flight", async () => {
+  it("draws both spheres and those it passes, each with its own opacity, at its frame's time", async () => {
     const startSphereGrid = await loadDriver();
     const canvas = renderSphere();
     const stop = startSphereGrid();
@@ -370,6 +379,7 @@ describe("startSphereGrid", () => {
     step(1);
     stop?.();
 
+    expect(flight.readAt.at(-1)).toBe(now);
     const [leaving, arriving, passed] = spheresIn(lastPaint(canvas));
     expect(lastPaint(canvas).strokes).toHaveLength(3 * CIRCLES);
     expect(spheresOn(canvas)).toEqual([

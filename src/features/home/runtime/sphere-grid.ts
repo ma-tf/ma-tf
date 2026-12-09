@@ -171,7 +171,7 @@ export function startSphereGrid() {
     previous = now;
     elapsed += delta;
     pending += delta;
-    const frame = flightFrame();
+    const frame = flightFrame(now);
     const landed = flying && !frame;
     flying = Boolean(frame);
     if (flying || landed || pending >= FRAME_MS) {

@@ -57,6 +57,8 @@ Measured: up to about 4px at 1920×1080 and under 2px on a phone.
   `transform` and `opacity` plays on the compositor. On a busy main thread,
   typical on mobile, the card would glide on while the sphere skipped frames.
   So the cards are paused as soon as they are created and every animation frame
-  steps both to the elapsed `document.timeline` time, the same clock
-  `flightFrame()` gives the sphere driver. At the end of the path the cards are
-  finished, which lets the view transition finish and the flight land.
+  steps both to the time elapsed on the flight session's clock
+  (`flight-session.ts`), which starts on the first frame after `ready` and is
+  read at each frame's timestamp by both the cards and the sphere driver. At
+  the end of the path the cards are finished, which lets the view transition
+  finish and the flight land.

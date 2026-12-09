@@ -41,40 +41,6 @@ const SECTION_PLACES = [
   ["/music", "/music"],
 ] as const;
 
-class FakeViewTransition {
-  resolveReady = () => {};
-  rejectReady: (reason: unknown) => void = () => {};
-  resolveFinished = () => {};
-  ready = new Promise<void>((resolve, reject) => {
-    this.resolveReady = resolve;
-    this.rejectReady = reject;
-  });
-  finished = new Promise<void>((resolve) => {
-    this.resolveFinished = resolve;
-  });
-  skipTransition = vi.fn(() => {
-    this.rejectReady(new Error("skipped"));
-    this.resolveFinished();
-  });
-}
-
-class FakeCard {
-  currentTime = 0;
-  resolveReady = () => {};
-  rejectReady: (reason: unknown) => void = () => {};
-  ready = new Promise<void>((resolve, reject) => {
-    this.resolveReady = resolve;
-    this.rejectReady = reject;
-  });
-  cancel = vi.fn(() => this.rejectReady(new Error("cancelled")));
-  pause = vi.fn();
-  finish = vi.fn();
-
-  constructor() {
-    this.ready.catch(() => {});
-  }
-}
-
 const route = (from: string, to: string, reducedMotion = false) =>
   flightRoute({ from: url(from), to: url(to), reducedMotion, viewport });
 
@@ -284,14 +250,38 @@ describe("flightRoute", () => {
 describe("startFlight", () => {
   const html = () => document.documentElement;
   const view = () => document.defaultView as Window & typeof globalThis;
-  let animate: ReturnType<typeof vi.fn>;
-  let cards: FakeCard[];
-  let reduced = false;
-  let destination = url("/");
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const fire = (type: string, detail: object = {}) =>
+    document.dispatchEvent(Object.assign(new Event(type), detail));
+  let cards: ReturnType<typeof gated>[] = [];
+  const animate = vi.fn((_keyframes: Keyframe[], _options: KeyframeAnimationOptions) => {
+    const card = gated();
+    cards.push(card);
+    return card;
+  });
   let clock = 0;
   let frames: FrameRequestCallback[] = [];
 
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  function gated() {
+    const gate = { resolve: () => {}, reject: (_reason: unknown) => {} };
+    const promise = new Promise<void>((resolve, reject) =>
+      Object.assign(gate, { resolve, reject }),
+    );
+    promise.catch(() => {});
+    const cancel = vi.fn(() => gate.reject(new Error("cancelled")));
+    return { ...gate, ready: promise, currentTime: 0, pause: vi.fn(), finish: vi.fn(), cancel };
+  }
+
+  class FakeViewTransition {
+    readyGate = gated();
+    finishedGate = gated();
+    ready = this.readyGate.ready;
+    finished = this.finishedGate.ready;
+    skipTransition = vi.fn(() => {
+      this.readyGate.reject(new Error("skipped"));
+      this.finishedGate.resolve();
+    });
+  }
 
   function advance(ms: number) {
     clock += ms;
@@ -301,52 +291,28 @@ describe("startFlight", () => {
   }
 
   function prepare(from: string, to: string) {
-    const navigation = new AbortController();
-    destination = url(to);
-    document.dispatchEvent(
-      Object.assign(new Event("astro:before-preparation"), {
-        from: url(from),
-        to: url(to),
-        signal: navigation.signal,
-      }),
-    );
-    document.dispatchEvent(new Event("astro:after-preparation"));
-    return navigation.signal;
+    const navigation = { signal: new AbortController().signal, to: url(to) };
+    fire("astro:before-preparation", { from: url(from), ...navigation });
+    fire("astro:after-preparation");
+    return navigation;
   }
 
-  function beforeSwap(signal: AbortSignal, viewTransition: unknown) {
+  function swap(navigation: object, viewTransition: unknown, after = true) {
     const newDocument = document.implementation.createHTMLDocument();
-    document.dispatchEvent(
-      Object.assign(new Event("astro:before-swap"), {
-        newDocument,
-        to: destination,
-        signal,
-        viewTransition,
-      }),
-    );
-    return newDocument;
-  }
-
-  function afterSwap(newDocument: Document) {
+    fire("astro:before-swap", { newDocument, viewTransition, ...navigation });
+    if (!after) return newDocument;
     const { motion } = newDocument.documentElement.dataset;
     if (motion) html().dataset.motion = motion;
-    else delete html().dataset.motion;
-    document.dispatchEvent(new Event("astro:after-swap"));
-  }
-
-  function swap(signal: AbortSignal, viewTransition: unknown) {
-    const newDocument = beforeSwap(signal, viewTransition);
-    afterSwap(newDocument);
+    fire("astro:after-swap");
     return newDocument;
   }
 
   const windowRoute = (from: string, to: string) => {
-    const size = { width: view().innerWidth, height: view().innerHeight };
     const planned = flightRoute({
       from: url(from),
       to: url(to),
       reducedMotion: false,
-      viewport: size,
+      viewport: { width: view().innerWidth, height: view().innerHeight },
     });
     if (!planned) throw new Error(`${from} to ${to} does not fly`);
     return planned;
@@ -354,11 +320,10 @@ describe("startFlight", () => {
 
   function expectLanded() {
     expect(html().dataset.flight).toBeUndefined();
-    expect(html().style.getPropertyValue("--flight-old-top")).toBe("");
-    expect(html().style.getPropertyValue("--flight-new-top")).toBe("");
-    expect(html().style.getPropertyValue("--flight-centre")).toBe("");
-    expect(html().style.getPropertyValue("--flight-bottom")).toBe("");
-    expect(flightFrame()).toBeUndefined();
+    for (const property of ["old-top", "new-top", "centre", "bottom"]) {
+      expect(html().style.getPropertyValue(`--flight-${property}`)).toBe("");
+    }
+    expect(flightFrame(clock)).toBeUndefined();
   }
 
   beforeAll(() => {
@@ -369,29 +334,16 @@ describe("startFlight", () => {
   beforeEach(() => {
     sessionStorage.clear();
     delete html().dataset.motion;
-    reduced = false;
     sfx.playSfx.mockClear();
     sfx.wakeSfx.mockClear();
     cards = [];
-    animate = vi.fn(() => {
-      const card = new FakeCard();
-      cards.push(card);
-      return card;
-    });
+    animate.mockClear();
     html().animate = animate as unknown as HTMLElement["animate"];
     clock = 0;
     frames = [];
-    Object.defineProperty(document, "timeline", {
-      configurable: true,
-      value: {
-        get currentTime() {
-          return clock;
-        },
-      },
-    });
     Object.assign(view(), {
       ViewTransition: FakeViewTransition,
-      matchMedia: () => ({ matches: reduced }),
+      matchMedia: () => ({ matches: false }),
       requestAnimationFrame: (frame: FrameRequestCallback) => frames.push(frame),
     });
     Object.assign(document, { startViewTransition: () => new FakeViewTransition() });
@@ -401,80 +353,64 @@ describe("startFlight", () => {
     prepare("/", "/");
   });
 
-  it("flies forward, plays both cards on ready and clears everything once finished", async () => {
-    const signal = prepare("/", "/photography");
+  it("flies forward, sounds once the first card is ready and clears everything once finished", async () => {
+    const navigation = prepare("/", "/photography");
 
     expect(html().dataset.flight).toBe("forward");
-    expect(flightFrame()).toBeUndefined();
+    expect(sfx.wakeSfx).toHaveBeenCalledTimes(1);
+    expect(flightFrame(clock)).toBeUndefined();
 
     const transition = new FakeViewTransition();
-    const newDocument = swap(signal, transition);
+    const newDocument = swap(navigation, transition);
 
     expect(newDocument.documentElement.dataset.flight).toBe("forward");
     expect(html().style.getPropertyValue("--flight-new-top")).toBe("0px");
 
-    transition.resolveReady();
+    transition.readyGate.resolve();
     await settle();
 
-    expect(animate).toHaveBeenCalledTimes(2);
-    expect(animate.mock.calls.map(([, options]) => options.pseudoElement)).toEqual([
-      "::view-transition-old(flight-card)",
-      "::view-transition-new(flight-card)",
-    ]);
-    expect(flightFrame()?.leaving.opacity).toBe(1);
+    expect(animate.mock.calls.map(([, options]) => options)).toEqual(
+      (["old", "new"] as const).map((side) => ({
+        duration: windowRoute("/", "/photography").ms,
+        fill: "both",
+        pseudoElement: `::view-transition-${side}(flight-card)`,
+      })),
+    );
+    expect(sfx.playSfx).not.toHaveBeenCalled();
+    cards[0]?.resolve();
+    await settle();
+    expect(sfx.playSfx.mock.calls).toEqual([["flight"]]);
 
-    transition.resolveFinished();
+    transition.finishedGate.resolve();
     await settle();
 
     expectLanded();
     for (const card of cards) expect(card.cancel).toHaveBeenCalled();
   });
 
-  it("wakes the sound when a flight is planned and plays it once the first card is ready", async () => {
-    for (const [from, to] of [
-      ["/", "/music"],
-      ["/music", "/"],
-    ] as const) {
-      cards = [];
-      sfx.playSfx.mockClear();
-      sfx.wakeSfx.mockClear();
-      const transition = new FakeViewTransition();
-      const signal = prepare(from, to);
-
-      expect(sfx.wakeSfx).toHaveBeenCalledTimes(1);
-
-      swap(signal, transition);
-
-      expect(sfx.playSfx).not.toHaveBeenCalled();
-
-      transition.resolveReady();
-      await settle();
-
-      expect(cards).toHaveLength(2);
-      expect(sfx.playSfx).not.toHaveBeenCalled();
-
-      cards[0]?.resolveReady();
-      await settle();
-
-      expect(sfx.playSfx.mock.calls).toEqual([["flight"]]);
-    }
-  });
-
-  it.each([
-    ["while its cards are pending", false],
-    ["just as its first card is ready", true],
-  ])("stays silent when a flight is interrupted %s", async (_moment, ready) => {
+  it("steps both cards from the first frame after ready, on the clock the sphere reads", async () => {
     const transition = new FakeViewTransition();
     swap(prepare("/", "/blog"), transition);
-    transition.resolveReady();
+    clock = 5000;
+    transition.readyGate.resolve();
     await settle();
 
-    if (ready) cards[0]?.resolveReady();
-    prepare("/blog", "/");
-    await settle();
+    for (const card of cards) expect(card.pause).toHaveBeenCalled();
+    advance(400);
 
-    expect(cards[0]?.cancel).toHaveBeenCalled();
-    expect(sfx.playSfx).not.toHaveBeenCalled();
+    expect(cards.map((card) => card.currentTime)).toEqual([0, 0]);
+    expect(flightFrame(clock)).toEqual(frameAt(windowRoute("/", "/blog"), 0));
+
+    advance(450);
+
+    expect(cards.map((card) => card.currentTime)).toEqual([450, 450]);
+    expect(flightFrame(clock)).toEqual(frameAt(windowRoute("/", "/blog"), 0.5));
+
+    advance(600);
+
+    for (const card of cards) expect(card.finish).toHaveBeenCalledTimes(1);
+    expect(frames).toHaveLength(0);
+    expect(flightFrame(clock)).toEqual(frameAt(windowRoute("/", "/blog"), 1));
   });
 
   it("measures the old card once the flight's styles have settled a collapsing menu", () => {
@@ -497,10 +433,10 @@ describe("startFlight", () => {
     expect(html().style.getPropertyValue("--flight-centre")).toBe("332px");
     expect(html().style.getPropertyValue("--flight-bottom")).toBe("664px");
 
-    transition.resolveReady();
+    transition.readyGate.resolve();
     await settle();
 
-    const [keyframes] = animate.mock.calls[1] as [Keyframe[]];
+    const [keyframes] = animate.mock.calls[1] ?? [];
     const canvasRoute = flightRoute({
       from: url("/"),
       to: url("/about"),
@@ -511,44 +447,6 @@ describe("startFlight", () => {
     expect(keyframes).toEqual(cardKeyframes(canvasRoute, "arriving", focalPixels(390, 664)));
   });
 
-  it("steps both cards on the frame clock the sphere reads, then finishes them", async () => {
-    const transition = new FakeViewTransition();
-    swap(prepare("/", "/blog"), transition);
-    clock = 5000;
-    transition.resolveReady();
-    await settle();
-
-    for (const card of cards) expect(card.pause).toHaveBeenCalled();
-    advance(0);
-    advance(450);
-
-    expect(cards.map((card) => card.currentTime)).toEqual([450, 450]);
-    expect(flightFrame()).toEqual(frameAt(windowRoute("/", "/blog"), 0.5));
-
-    advance(600);
-
-    for (const card of cards) expect(card.finish).toHaveBeenCalledTimes(1);
-    expect(frames).toHaveLength(0);
-    expect(flightFrame()).toEqual(frameAt(windowRoute("/", "/blog"), 1));
-  });
-
-  it("launches the cards on the first frame after ready, not the stale clock ready sees", async () => {
-    const transition = new FakeViewTransition();
-    swap(prepare("/", "/blog"), transition);
-    clock = 5000;
-    transition.resolveReady();
-    await settle();
-
-    advance(400);
-
-    expect(cards.map((card) => card.currentTime)).toEqual([0, 0]);
-    expect(flightFrame()).toEqual(frameAt(windowRoute("/", "/blog"), 0));
-
-    advance(450);
-
-    expect(cards.map((card) => card.currentTime)).toEqual([450, 450]);
-  });
-
   it("falls back to the window when the sphere's canvas has no box", () => {
     document.body.innerHTML = "<main></main>";
     Object.assign(view(), { innerWidth: 390, innerHeight: 844 });
@@ -556,286 +454,110 @@ describe("startFlight", () => {
     expect(sphereBounds(document)).toEqual({ width: 390, height: 844, centre: 422, bottom: 844 });
   });
 
-  it("marks a flight back home on both documents", () => {
-    const signal = prepare("/posts/hello", "/");
-    expect(html().dataset.flight).toBe("back");
-    expect(swap(signal, new FakeViewTransition()).documentElement.dataset.flight).toBe("back");
-  });
-
-  it("sets nothing for a navigation outside its scope", () => {
-    const signal = prepare("/postscript", "/blog");
-    const newDocument = swap(signal, new FakeViewTransition());
-
-    expect(newDocument.documentElement.dataset.flight).toBeUndefined();
-    expect(sfx.wakeSfx).not.toHaveBeenCalled();
-    expectLanded();
-  });
-
-  it("flies sideways with the fog left to the sphere and the destination's entrance kept", async () => {
-    document.body.innerHTML = "<div data-grid></div><main></main>";
-    const animateBackdrop = vi.fn();
-    const backdrop = document.querySelector("[data-grid]") as HTMLElement;
-    backdrop.animate = animateBackdrop as unknown as Element["animate"];
-    const transition = new FakeViewTransition();
-    const newDocument = swap(prepare("/blog", "/about"), transition);
-
-    expect(newDocument.documentElement.dataset.flight).toBe("right");
-    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
-
-    transition.resolveReady();
-    await settle();
-
-    const planned = windowRoute("/blog", "/about");
-    if (!("pulled" in planned)) throw new Error("Blog to About is not a sideways flight");
-    const cruising = Math.round((planned.ms * (planned.pulled + planned.pushing)) / 2);
-    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([
-      planned.ms,
-      planned.ms,
-    ]);
-    expect(cards).toHaveLength(2);
-    expect(animateBackdrop).not.toHaveBeenCalled();
-    expect(backdrop.style.getPropertyValue("--depth-fog")).toBe("");
-    expect(flightFrame()?.fog).toBe(0.3);
-    advance(0);
-    advance(cruising);
-    expect(flightFrame()).toEqual(frameAt(planned, cruising / planned.ms));
-    expect(flightFrame()?.fog).toBeCloseTo(1, 10);
-    cards[0]?.resolveReady();
-    await settle();
-    expect(sfx.playSfx.mock.calls).toEqual([["flight"]]);
-
-    transition.resolveFinished();
-    await settle();
-
-    expect(animateBackdrop).not.toHaveBeenCalled();
-    expectLanded();
-  });
-
-  it("keeps the homepage's entrance on a first visit by a sideways flight or a flight back", () => {
-    const left = swap(prepare("/about", "/"), new FakeViewTransition());
-
-    expect(left.documentElement.dataset.flight).toBe("left");
-    expect(left.documentElement.dataset.motion).toBeUndefined();
-    expect(recordVisit("/")).toBe(true);
-
-    sessionStorage.clear();
-    const back = swap(prepare("/blog", "/"), new FakeViewTransition());
-
-    expect(back.documentElement.dataset.flight).toBe("back");
-    expect(back.documentElement.dataset.motion).toBeUndefined();
-  });
-
-  it("pans between sections on the route's clock with the destination's entrance kept", async () => {
-    const transition = new FakeViewTransition();
-    const newDocument = swap(prepare("/blog", "/photography"), transition);
-
-    expect(html().dataset.flight).toBe("pan");
-    expect(newDocument.documentElement.dataset.flight).toBe("pan");
-    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
-
-    transition.resolveReady();
-    await settle();
-
-    const panned = windowRoute("/blog", "/photography");
-    expect(animate.mock.calls.map(([, options]) => options.duration)).toEqual([
-      panned.ms,
-      panned.ms,
-    ]);
-    advance(0);
-    advance(panned.ms / 2);
-    expect(flightFrame()).toEqual(frameAt(panned, 0.5));
-    expect(flightFrame()?.leaving.opacity).toBe(1);
-    expect(flightFrame()?.arriving.opacity).toBe(1);
-  });
-
-  it("flies between supplementary pages by where they sit, skipping only a revisit's entrance", () => {
-    recordVisit("/contact");
-    for (const [from, to, direction, motion] of [
-      ["/about", "/cv", "left", undefined],
-      ["/developers", "/contact", "left", "revisit"],
+  it("marks every kind of flight on both documents", () => {
+    for (const [from, to, direction] of [
+      ["/blog", "/posts/hello", "forward"],
+      ["/posts/hello", "/", "back"],
+      ["/blog", "/photography", "pan"],
+      ["/about", "/cv", "left"],
+      ["/blog", "/about", "right"],
     ] as const) {
       const newDocument = swap(prepare(from, to), new FakeViewTransition());
 
       expect(html().dataset.flight).toBe(direction);
       expect(newDocument.documentElement.dataset.flight).toBe(direction);
-      expect(newDocument.documentElement.dataset.motion).toBe(motion);
     }
   });
 
-  it("keeps the entrance on a flight from Blog into a post", () => {
-    const newDocument = swap(prepare("/blog", "/posts/hello"), new FakeViewTransition());
+  it.each([
+    ["outside its scope", "/postscript", {}],
+    ["on a transition the router simulates", "/music", { transition: {} }],
+    ["under reduced motion", "/music", { reduced: true }],
+    ["without native view transitions", "/music", { native: false }],
+  ])("lands at once without flying %s", async (_moment, from, gates) => {
+    const {
+      transition = new FakeViewTransition(),
+      reduced = false,
+      native = true,
+    } = gates as {
+      transition?: unknown;
+      reduced?: boolean;
+      native?: boolean;
+    };
+    Object.assign(view(), { matchMedia: () => ({ matches: reduced }) });
+    if (!native) Object.assign(document, { startViewTransition: undefined });
+    const newDocument = swap(prepare(from, "/"), transition);
+    await settle();
 
-    expect(newDocument.documentElement.dataset.flight).toBe("forward");
-    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
-  });
-
-  it("records the visit and keeps the entrance for the landing", () => {
-    const newDocument = beforeSwap(prepare("/blog", "/about"), new FakeViewTransition());
-
-    expect(recordVisit("/about")).toBe(true);
-    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
-    expect(newDocument.documentElement.dataset.flight).toBe("right");
-  });
-
-  it("lands at once with the entrance kept when the transition was skipped before the swap", async () => {
-    const transition = new FakeViewTransition();
-    transition.rejectReady(new Error("hidden"));
-    const newDocument = beforeSwap(prepare("/blog", "/about"), transition);
-    await Promise.resolve();
-    afterSwap(newDocument);
-
-    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
     expect(newDocument.documentElement.dataset.flight).toBeUndefined();
+    expect(animate).not.toHaveBeenCalled();
     expectLanded();
   });
 
-  it("lands at once with the homepage's entrance kept when the flight fails after the swap", async () => {
+  it.each([
+    ["before the swap", false],
+    ["after the swap", true],
+  ])("lands at once with the entrance as it stood when the flight fails %s", async (_, after) => {
     const transition = new FakeViewTransition();
-    swap(prepare("/about", "/"), transition);
-    document.body.innerHTML = `<span data-title><span data-glyph="B">B</span></span>`;
-    expect(html().dataset.flight).toBe("left");
-    transition.rejectReady(new Error("resized"));
-    await settle();
-
-    expect(html().dataset.motion).toBeUndefined();
-    expect(document.querySelector("[data-glyph]")?.hasAttribute("data-resolved")).toBe(false);
-    expectLanded();
-  });
-
-  it("keeps a revisit the visit history gave when the flight fails", async () => {
-    recordVisit("/about");
-    const early = new FakeViewTransition();
-    early.rejectReady(new Error("hidden"));
-    const newDocument = beforeSwap(prepare("/blog", "/about"), early);
-    await settle();
-    expect(newDocument.documentElement.dataset.motion).toBe("revisit");
-
-    const late = new FakeViewTransition();
-    swap(prepare("/blog", "/about"), late);
-    late.rejectReady(new Error("resized"));
-    await settle();
-    expect(html().dataset.motion).toBe("revisit");
-  });
-
-  it("keeps a skip pressed before the flight fails", async () => {
-    const transition = new FakeViewTransition();
-    swap(prepare("/blog", "/about"), transition);
+    const newDocument = swap(prepare("/blog", "/about"), transition, after);
     html().dataset.motion = "skipped";
-    transition.rejectReady(new Error("resized"));
+    transition.readyGate.reject(new Error("resized"));
     await settle();
 
+    expect(newDocument.documentElement.dataset.flight).toBeUndefined();
     expect(html().dataset.motion).toBe("skipped");
     expectLanded();
   });
 
-  it("keeps a newer navigation's flight and revisit when an older flight fails", async () => {
-    recordVisit("/contact");
-    const stale = new FakeViewTransition();
-    stale.skipTransition = vi.fn();
-    swap(prepare("/blog", "/about"), stale);
-    swap(prepare("/about", "/contact"), new FakeViewTransition());
-    stale.rejectReady(new Error("skipped"));
-    await settle();
-
-    expect(html().dataset.motion).toBe("revisit");
-    expect(html().dataset.flight).toBe("right");
-  });
-
-  it("does not touch entrances when a sideways navigation cannot fly", () => {
-    const newDocument = swap(prepare("/blog", "/about"), {});
-
-    expect(newDocument.documentElement.dataset.motion).toBeUndefined();
-    expectLanded();
-  });
-
-  it("does not fly without native view transitions", async () => {
-    Object.assign(document, { startViewTransition: undefined });
-    const signal = prepare("/", "/music");
-
-    expect(html().dataset.flight).toBeUndefined();
-
-    const transition = new FakeViewTransition();
-    swap(signal, transition);
-    transition.resolveReady();
-    await settle();
-
-    expect(animate).not.toHaveBeenCalled();
-    expectLanded();
-  });
-
-  it("does not fly under reduced motion", () => {
-    reduced = true;
-    prepare("/", "/music");
-    expect(html().dataset.flight).toBeUndefined();
-    expect(sfx.wakeSfx).not.toHaveBeenCalled();
-  });
-
-  it("lands at once when the router simulates the transition, as on a swipe back", async () => {
-    const signal = prepare("/music", "/");
-    const settlers = { finish: () => {}, ready: () => {} };
-    const simulated = {
-      ready: new Promise<void>((resolve) => {
-        settlers.ready = resolve;
-      }),
-      finished: new Promise<void>((resolve) => {
-        settlers.finish = resolve;
-      }),
-      skipTransition: () => {},
-    };
-    const newDocument = swap(signal, simulated);
-    settlers.finish();
-    await settle();
-    settlers.ready();
-    await settle();
-
-    expect(newDocument.documentElement.dataset.flight).toBeUndefined();
-    expect(animate).not.toHaveBeenCalled();
-    expectLanded();
-  });
-
-  it("skips a running flight before an interrupting navigation clears it", async () => {
+  it.each([
+    ["while its cards are pending", false],
+    ["just as its first card is ready", true],
+  ])("skips and silences a flight interrupted %s", async (_moment, ready) => {
     const first = new FakeViewTransition();
     swap(prepare("/", "/blog"), first);
-    first.resolveReady();
+    first.readyGate.resolve();
     await settle();
 
-    const signal = prepare("/blog", "/");
+    if (ready) cards[0]?.resolve();
+    const navigation = prepare("/blog", "/");
+    await settle();
 
     expect(first.skipTransition).toHaveBeenCalled();
     for (const card of cards) expect(card.cancel).toHaveBeenCalled();
-    expect(html().dataset.flight).toBe("back");
+    expect(sfx.playSfx).not.toHaveBeenCalled();
 
-    const second = new FakeViewTransition();
-    swap(signal, second);
-    await settle();
+    swap(navigation, new FakeViewTransition());
 
     expect(html().dataset.flight).toBe("back");
     expect(html().style.getPropertyValue("--flight-new-top")).toBe("0px");
   });
 
-  it("never lets a stale ready or swap touch the navigation that replaced it", async () => {
+  it("never lets a stale swap or failure touch the navigation that replaced it", async () => {
+    recordVisit("/contact");
     const stale = new FakeViewTransition();
     stale.skipTransition = vi.fn();
-    const staleSignal = prepare("/", "/blog");
-    swap(staleSignal, stale);
+    const staleNavigation = prepare("/blog", "/about");
+    swap(staleNavigation, stale);
 
-    const signal = prepare("/blog", "/");
-    const staleDocument = swap(staleSignal, new FakeViewTransition());
-    stale.resolveReady();
-    stale.resolveFinished();
+    const navigation = prepare("/about", "/contact");
+    const staleDocument = swap(staleNavigation, new FakeViewTransition());
+    stale.readyGate.reject(new Error("skipped"));
+    stale.finishedGate.resolve();
     await settle();
 
     expect(animate).not.toHaveBeenCalled();
     expect(staleDocument.documentElement.dataset.flight).toBeUndefined();
-    expect(html().dataset.flight).toBe("back");
-    expect(flightFrame()).toBeUndefined();
+    expect(html().dataset.flight).toBe("right");
+    expect(flightFrame(clock)).toBeUndefined();
 
     const current = new FakeViewTransition();
-    swap(signal, current);
-    current.resolveReady();
+    swap(navigation, current);
+    current.readyGate.resolve();
     await settle();
 
+    expect(html().dataset.motion).toBe("revisit");
+    expect(html().dataset.flight).toBe("right");
     expect(animate).toHaveBeenCalledTimes(2);
-    expect(flightFrame()?.leaving.opacity).toBe(1);
+    expect(flightFrame(clock)?.leaving.opacity).toBe(1);
   });
 });

@@ -5,13 +5,13 @@ import {
   cardKeyframes,
   depthRoute,
   focalPixels,
-  frameAt,
   lateralRoute,
   placeCentre,
   type FlightFrame,
   type FlightRole,
   type FlightRoute,
 } from "@features/home/runtime/flight-path";
+import { createFlightSession, type Flight } from "@features/home/runtime/flight-session";
 import { passage } from "@features/home/runtime/passage";
 import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 import { AFTER_SWAP_EVENT, BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
@@ -30,16 +30,12 @@ type BeforeSwap = Event & { newDocument: Document; signal: AbortSignal; viewTran
 
 type Bounds = { width: number; height: number; centre: number; bottom: number };
 
-type Flight = {
-  route: FlightRoute;
+type Stage = {
   signal: AbortSignal;
   bounds: Bounds;
   oldTop: number;
   transition?: ViewTransition;
-  swapped?: boolean;
   animations: Animation[];
-  now: () => number;
-  launchedAt?: number;
 };
 
 const BEFORE_PREPARATION_EVENT = "astro:before-preparation";
@@ -54,7 +50,7 @@ const CARD_PSEUDO_ELEMENTS: Readonly<Record<FlightRole, string>> = {
   arriving: "::view-transition-new(flight-card)",
 };
 
-let flight: Flight | undefined;
+const session = createFlightSession<Stage>();
 
 export function flightRoute({
   from,
@@ -97,14 +93,8 @@ export function sphereBounds(root: Document): Bounds {
   return { width, height, centre: height / 2, bottom: height };
 }
 
-function elapsedOf({ route, now, launchedAt }: Flight) {
-  if (launchedAt === undefined) return 0;
-  return Math.min(Math.max(now() - launchedAt, 0), route.ms);
-}
-
-export function flightFrame(): FlightFrame | undefined {
-  if (!flight?.transition) return undefined;
-  return frameAt(flight.route, elapsedOf(flight) / flight.route.ms);
+export function flightFrame(time: number): FlightFrame | undefined {
+  return session.frame(time);
 }
 
 const started = new WeakSet<Document>();
@@ -117,9 +107,8 @@ export function startFlight(root: Document = document) {
   const html = root.documentElement;
   const mainTop = () => root.querySelector("main")?.getBoundingClientRect().top ?? 0;
 
-  const land = () => {
-    for (const animation of flight?.animations ?? []) animation.cancel();
-    flight = undefined;
+  const clear = (flight: Flight<Stage> | undefined) => {
+    for (const animation of flight?.detail.animations ?? []) animation.cancel();
     delete html.dataset.flight;
     html.style.removeProperty(OLD_TOP);
     html.style.removeProperty(NEW_TOP);
@@ -127,84 +116,89 @@ export function startFlight(root: Document = document) {
     html.style.removeProperty(BOTTOM);
   };
 
-  const now = () => Number(root.timeline.currentTime ?? root.defaultView?.performance.now() ?? 0);
-
   root.addEventListener(BEFORE_PREPARATION_EVENT, (event) => {
     const { from, to, signal } = event as Preparation;
-    flight?.transition?.skipTransition();
-    land();
+    session.current()?.detail.transition?.skipTransition();
+    clear(session.land());
     if (typeof root.startViewTransition !== "function") return;
     const reducedMotion = root.defaultView?.matchMedia(REDUCED_MOTION_QUERY).matches ?? true;
     const bounds = sphereBounds(root);
     const route = flightRoute({ from, to, reducedMotion, viewport: bounds });
     if (!route) return;
-    flight = { route, signal, bounds, oldTop: 0, animations: [], now };
+    session.begin(route, { signal, bounds, oldTop: 0, animations: [] });
     wakeSfx();
   });
 
   root.addEventListener(AFTER_PREPARATION_EVENT, () => {
-    if (!flight) return;
+    const flight = session.current();
+    if (!flight || !session.prepared(flight)) return;
     html.dataset.flight = flight.route.direction;
-    flight.oldTop = mainTop();
+    flight.detail.oldTop = mainTop();
   });
 
   root.addEventListener(BEFORE_SWAP_EVENT, (event) => {
     const { newDocument, signal, viewTransition } = event as BeforeSwap;
-    const current = flight;
-    if (!current || current.signal !== signal) return;
+    const flight = session.current();
+    if (flight?.detail.signal !== signal) return;
     const NativeTransition = root.defaultView?.ViewTransition;
     if (typeof NativeTransition !== "function" || !(viewTransition instanceof NativeTransition)) {
-      return land();
+      return clear(session.land(flight));
     }
-    current.transition = viewTransition;
+    if (!session.swapped(flight)) return;
+    flight.detail.transition = viewTransition;
     const incoming = newDocument.documentElement;
-    incoming.dataset.flight = current.route.direction;
-    const settle = () => {
-      if (flight === current) land();
+    incoming.dataset.flight = flight.route.direction;
+    const { route } = flight;
+    const { bounds, animations } = flight.detail;
+    const step = (time: number) => {
+      const elapsed = session.advance(flight, time);
+      if (elapsed === undefined) return;
+      const done = elapsed >= route.ms;
+      for (const animation of animations) {
+        if (done) animation.finish();
+        else animation.currentTime = elapsed;
+      }
+      if (!done) root.defaultView?.requestAnimationFrame(step);
     };
-    const play = () => {
-      if (flight === current) playSfx("flight");
-    };
-    const abandon = () => {
-      if (flight !== current) return;
-      land();
-      const page = current.swapped ? html : incoming;
-      delete page.dataset.flight;
-    };
-    viewTransition.ready.then(() => {
-      if (flight !== current) return;
-      const focal = focalPixels(current.bounds.width, current.bounds.height);
-      const timing = { duration: current.route.ms, fill: "both" } as const;
-      current.animations = (["leaving", "arriving"] as const).map((role) =>
-        html.animate(cardKeyframes(current.route, role, focal), {
-          ...timing,
-          pseudoElement: CARD_PSEUDO_ELEMENTS[role],
-        }),
-      );
-      for (const animation of current.animations) animation.pause();
-      const step = () => {
-        if (flight !== current) return;
-        current.launchedAt ??= current.now();
-        const elapsed = elapsedOf(current);
-        const done = elapsed >= timing.duration;
-        for (const animation of current.animations) {
-          if (done) animation.finish();
-          else animation.currentTime = elapsed;
+    viewTransition.ready.then(
+      () => {
+        if (!session.ready(flight)) return;
+        const focal = focalPixels(bounds.width, bounds.height);
+        for (const role of ["leaving", "arriving"] as const) {
+          const animation = html.animate(cardKeyframes(route, role, focal), {
+            duration: route.ms,
+            fill: "both",
+            pseudoElement: CARD_PSEUDO_ELEMENTS[role],
+          });
+          animation.pause();
+          animations.push(animation);
         }
-        if (!done) root.defaultView?.requestAnimationFrame(step);
-      };
-      root.defaultView?.requestAnimationFrame(step);
-      void current.animations[0]?.ready.then(play, () => {});
-    }, abandon);
+        root.defaultView?.requestAnimationFrame(step);
+        void animations[0]?.ready.then(
+          () => {
+            if (flight.phase === "animating") playSfx("flight");
+          },
+          () => {},
+        );
+      },
+      () => {
+        if (!session.failed(flight)) return;
+        clear(flight);
+        delete incoming.dataset.flight;
+      },
+    );
+    const settle = () => {
+      if (session.land(flight)) clear(flight);
+    };
     viewTransition.finished.then(settle, settle);
   });
 
   root.addEventListener(AFTER_SWAP_EVENT, () => {
-    if (!flight?.transition) return;
-    flight.swapped = true;
-    html.style.setProperty(OLD_TOP, `${flight.oldTop}px`);
+    const flight = session.flying();
+    if (!flight) return;
+    html.style.setProperty(OLD_TOP, `${flight.detail.oldTop}px`);
     html.style.setProperty(NEW_TOP, `${mainTop()}px`);
-    html.style.setProperty(CENTRE, `${flight.bounds.centre}px`);
-    html.style.setProperty(BOTTOM, `${flight.bounds.bottom}px`);
+    html.style.setProperty(CENTRE, `${flight.detail.bounds.centre}px`);
+    html.style.setProperty(BOTTOM, `${flight.detail.bounds.bottom}px`);
   });
 }
