@@ -131,7 +131,7 @@ you started.
 | --- | --- | --- |
 | [Command palette](features/command-palette.md) | any page with the header | Selecting a page routes; an action shows its toast and side effect |
 | [Blog reading](features/blog-reading.md) | `/blog`, `/posts/<slug>`, `/tags/<tag>` | The pane scrolls, a post opens, a tag pill lands on its tag page |
-| [Photography lightbox](features/photography-lightbox.md) | `/photography` | A frame opens, the caption toggles, the dialog closes |
+| [Photography lightbox](features/photography-lightbox.md) | `/photography` | A frame opens, the bracket aperture reaches whole, the dialog closes |
 | [Ask](features/ask.md) | `/about` (Questions card), `POST /ask` | A question returns prose and sources from published pages |
 | [Discovery surface](features/discovery-surface.md) | `/llms.txt`, `/openapi.json`, `/mcp`, `/.well-known/*` | Each resource answers with its declared media type |
 

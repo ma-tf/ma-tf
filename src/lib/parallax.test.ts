@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { startParallax } from "@lib/parallax";
+import { holdPointerParallax, startParallax, startPointerParallax } from "@lib/parallax";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const originalMatchMedia = window.matchMedia.bind(window);
@@ -15,6 +15,12 @@ function setMedia({ mobile = false, reduced = false }) {
       addEventListener: () => {},
       removeEventListener: () => {},
     }) as unknown as MediaQueryList;
+}
+
+function scopeElement() {
+  const scope = document.querySelector<HTMLElement>("#scope");
+  if (!scope) throw new Error("no scope");
+  return scope;
 }
 
 function flushFrame() {
@@ -97,5 +103,142 @@ describe("startParallax", () => {
     expect(root.classList.contains("parallax-active")).toBe(false);
 
     stop();
+  });
+});
+
+describe("startPointerParallax", () => {
+  it("moves only the layers inside its scope, each by its own factor", () => {
+    setMedia({});
+    document.body.innerHTML =
+      '<div data-parallax="50"></div><div id="scope"><div data-parallax="20"></div><div data-parallax="10"></div></div>';
+    const scope = scopeElement();
+    const stop = startPointerParallax(scope);
+
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 0, clientY: 0 }));
+    flushFrame();
+
+    expect(animate.mock.contexts).toEqual(Array.from(scope.children));
+    expect(animate.mock.calls.map((call) => call[0]?.[0])).toEqual([
+      { transform: "translate(0.4px, 0.4px)" },
+      { transform: "translate(0.2px, 0.2px)" },
+    ]);
+
+    stop();
+  });
+
+  it("stands down on touch layouts", () => {
+    setMedia({ mobile: true });
+    document.body.innerHTML = '<div id="scope"><div data-parallax="20"></div></div>';
+    const scope = scopeElement();
+    const stop = startPointerParallax(scope);
+
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 0, clientY: 0 }));
+    expect(frames).toHaveLength(0);
+
+    stop();
+  });
+});
+
+function trackTransforms() {
+  const latest = new Map<Element, string>();
+  HTMLElement.prototype.animate = function (this: HTMLElement, keyframes: Keyframe[]) {
+    latest.set(this, String(keyframes[0]?.transform));
+    return {
+      effect: {
+        setKeyframes: (next: Keyframe[]) => latest.set(this, String(next[0]?.transform)),
+      },
+    } as unknown as Animation;
+  } as HTMLElement["animate"];
+  return latest;
+}
+
+function settle() {
+  for (let frame = 0; frame < 200 && frames.length > 0; frame++) flushFrame();
+}
+
+describe("holdPointerParallax", () => {
+  it("freezes running drivers where they are and resumes from there", () => {
+    setMedia({});
+    document.body.innerHTML = '<div data-parallax="50"></div>';
+    const layer = document.querySelector("[data-parallax]");
+    const transforms = trackTransforms();
+    const stop = startParallax();
+
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 0, clientY: 0 }));
+    flushFrame();
+    expect(transforms.get(layer!)).toBe("translate(1px, 1px)");
+
+    const release = holdPointerParallax();
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 1024, clientY: 768 }));
+    settle();
+    expect(transforms.get(layer!)).toBe("translate(1px, 1px)");
+
+    release();
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 0, clientY: 0 }));
+    flushFrame();
+    const [x, y] = (transforms.get(layer!)?.match(/-?[\d.]+/g) ?? []).map(Number);
+    expect(x).toBeCloseTo(1.95);
+    expect(y).toBeCloseTo(1.95);
+
+    stop();
+  });
+
+  it("leaves drivers started after the hold free", () => {
+    setMedia({});
+    document.body.innerHTML =
+      '<div id="page" data-parallax="50"></div><div id="scope"><div data-parallax="20"></div></div>';
+    const transforms = trackTransforms();
+    const stopPage = startParallax();
+    const release = holdPointerParallax();
+    const scope = scopeElement();
+    const stopScope = startPointerParallax(scope);
+
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 0, clientY: 0 }));
+    flushFrame();
+
+    expect(transforms.get(document.querySelector("#page")!)).toBeUndefined();
+    expect(transforms.get(scope.firstElementChild!)).toBe("translate(0.4px, 0.4px)");
+
+    stopScope();
+    release();
+    stopPage();
+  });
+
+  it("leaves a driver stopped before the hold out of it, so a reopened one is free", () => {
+    setMedia({});
+    document.body.innerHTML = '<div id="scope"><div data-parallax="20"></div></div>';
+    const transforms = trackTransforms();
+    const scope = scopeElement();
+    startPointerParallax(scope)();
+    const release = holdPointerParallax();
+    const stopReopened = startPointerParallax(scope);
+
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 0, clientY: 0 }));
+    flushFrame();
+
+    expect(transforms.get(scope.firstElementChild!)).toBe("translate(0.4px, 0.4px)");
+
+    stopReopened();
+    release();
+  });
+
+  it("keeps the active hint while any driver is still moving", () => {
+    setMedia({});
+    document.body.innerHTML =
+      '<div data-parallax="50"></div><div id="scope"><div data-parallax="20"></div></div>';
+    trackTransforms();
+    const stopPage = startParallax();
+    const scope = scopeElement();
+    const stopScope = startPointerParallax(scope);
+
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 0, clientY: 0 }));
+    flushFrame();
+    stopScope();
+    expect(root.classList.contains("parallax-active")).toBe(true);
+
+    settle();
+    expect(root.classList.contains("parallax-active")).toBe(false);
+
+    stopPage();
   });
 });

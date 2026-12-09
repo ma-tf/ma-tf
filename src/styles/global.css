@@ -1044,14 +1044,6 @@ body {
   --delay: calc(--value(integer) * -1ms);
 }
 
-@utility max-w-dvw-* {
-  max-width: calc(--value(integer) * 1dvw);
-}
-
-@utility max-h-dvh-* {
-  max-height: calc(--value(integer) * 1dvh);
-}
-
 @utility page-bg-* {
   background-size: calc(--value(integer) * 1px) auto;
 }

@@ -5,16 +5,24 @@ The photo grid and the media dialog that opens a frame.
 ## Sub-features
 
 - `grid`: three columns of 24 frames, each a dialog trigger.
-- `lightbox`: the media dialog with the photo, its caption and the camera line.
-- `caption-toggle`: the `Caption` button hides and shows the caption block
-  (`aria-pressed` tracks it).
-- `caption-close`: clicking the dialog surface outside the photo closes it.
+- `lightbox`: a full-screen dark dialog (in either theme) with the caption and
+  camera line above a stage holding the photo.
+- `bracket-aperture`: the reveal once the photo loads; `[data-bracket-aperture]`
+  carries `data-phase` (`loading`, `revealing`, `whole`, or `failed` when the
+  photo cannot load), and only `whole` renders the photo with its alt. Reduced motion goes straight to `whole`.
+- `dialog-parallax`: on desktop, once `whole`, the frame wrapper drifts with
+  the pointer at twice the photo wrapper's travel (`data-parallax` 20 and 10),
+  so the gap stays 6–14px and is 10px with the pointer centred. The page's own
+  `[data-parallax]` layers hold still while the dialog is open. Reduced motion
+  and widths below 768px leave all of it still.
+- `outside-close`: clicking anywhere but the photo, the caption or a button
+  closes it.
 
 ## How to get to it (user POV)
 
 Open `/photography` from the home preview, the footer, or the command palette.
-Click any frame. Click the photo to toggle the caption. Click the X, press
-Escape, or click the dialog's empty margin to close.
+Click any frame. Click the X, press Escape, or click the dialog's empty margin
+to close.
 
 ## Driving it with control-m4t
 
@@ -29,23 +37,21 @@ node .agents/skills/verify-m4t/control-m4t.mjs count 'button[data-slot="dialog-t
 node .agents/skills/verify-m4t/control-m4t.mjs click 'button[data-slot="dialog-trigger"]'
 node .agents/skills/verify-m4t/control-m4t.mjs wait --selector='[data-slot="dialog-content"][role="dialog"]'
 node .agents/skills/verify-m4t/control-m4t.mjs text '[data-slot="dialog-title"]'
-node .agents/skills/verify-m4t/control-m4t.mjs attr '[data-slot="dialog-content"] button[aria-label="Caption"]' aria-pressed
+node .agents/skills/verify-m4t/control-m4t.mjs wait --selector='[data-bracket-aperture][data-phase="whole"]'
 node .agents/skills/verify-m4t/control-m4t.mjs screenshot photography-lightbox.png
 node .agents/skills/verify-m4t/control-m4t.mjs press Escape
 node .agents/skills/verify-m4t/control-m4t.mjs count '[data-slot="dialog-content"]'
 ```
 
 End state: 24 triggers, the dialog shows a caption and `Shot by the <camera>`,
-`aria-pressed` flips when the photo is clicked, and the dialog count returns to
-zero after Escape.
+the phase reaches `whole` with the brackets 10px outside the photo, and the
+dialog count returns to zero after Escape with focus back on the trigger.
 
 ## Gotchas
 
-- The close button is decorative at 1280px: the caption block overlaps its
-  centre by about 20px (`md:static` caption, `z-10`, full dialog width), so a
-  pointer click on the X is intercepted by the caption text. Use Escape or a
-  backdrop click in a journey; report the overlapping hit target rather than
-  changing the journey.
+- `click` and `goto` wait for motion to settle, so sample a mid-reveal phase
+  inside one `eval` that clicks and polls. `--reduced-motion` persists across
+  later `goto` calls until `media default`.
 - The dialog is portalled to `body > [data-slot="dialog-portal"]`; while it is
   open the header, main and footer carry `aria-hidden` and `data-base-ui-inert`.
 - Nothing is portalled until a dialog opens, so a `count` of zero before opening

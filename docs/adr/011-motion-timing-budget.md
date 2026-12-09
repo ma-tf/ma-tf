@@ -33,6 +33,8 @@ different interfaces, and the longer values made the site feel sluggish.
   route, limited to **900–2800ms** so a short flight still reads and a long one
   never drags ([motion-flight-route](../motion-flight-route.md)).
   Every other navigation keeps the 150ms root crossfade.
+- Also exempt: the bracket aperture in the photography dialog, up to **700ms**
+  ([ADR 035](035-bracket-aperture-exempt-from-the-timing-budget.md)).
 
 ## Consequences
 

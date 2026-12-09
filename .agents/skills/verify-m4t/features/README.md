@@ -52,7 +52,7 @@ observable result.
   read the side effect.
 - [Blog reading](blog-reading.md) — index, inner pane, post, tag pill, tag
   orbit, mobile menu.
-- [Photography lightbox](photography-lightbox.md) — grid, dialog, caption toggle,
+- [Photography lightbox](photography-lightbox.md) — grid, dialog, bracket aperture,
   close.
 - [Ask](ask.md) — composer, answer, sources, refusal, error, endpoint.
 - [Discovery surface](discovery-surface.md) — llms, OpenAPI, catalogues, feeds,

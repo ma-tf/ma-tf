@@ -12,6 +12,16 @@ and its scope are in [ADR 019](adr/019-replay-motion-control.md).
   content that carries `data-parallax` outside one (such as the still-life page
   headers) moves on desktop and stays still on mobile.
 - Under the scroll driver only the y factor has any effect.
+- `holdPointerParallax()` freezes every pointer driver running at the call
+  where it stands until released; drivers started later stay free. The
+  photography dialog holds the page's while open, so the page stays still and
+  resumes from there on the next move after close. Its scroll lock stills
+  the scroll driver.
+- Layers that mount after page load start their own pointer driver through
+  `startPointerParallax(scope)`, with the same gates. The photography dialog
+  starts one once the bracket aperture is whole: frame at 20, photograph at 10,
+  so the 10px gap stays between 6 and 14px. It runs on wrappers, never on the
+  elements the reveal animates.
 - Each frame tunes its own travel and overscan: the still-life card section uses
   `scale: 1` so the text is not scaled.
 
@@ -22,6 +32,9 @@ and its scope are in [ADR 019](adr/019-replay-motion-control.md).
 - `animate-paginate` slides the blog's months in when the page changes. It is an
   interaction, not an entrance, so it is not named `animate-fade-*`: the
   revisit, skip and flight rules leave it alone and only reduced motion stops it.
+- The bracket aperture, the photography dialog's reveal, is an interaction too:
+  only reduced motion stops it
+  ([ADR 035](adr/035-bracket-aperture-exempt-from-the-timing-budget.md)).
 - `animate-rock-roll` is the error-page ball; its length matches `rock.ogg`.
 - `title-fit` is a fixed display size for the vertical page titles, so
   collapsing mobile browser chrome cannot resize them mid-scroll.

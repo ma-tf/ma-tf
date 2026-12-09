@@ -34,7 +34,19 @@ const collect = (elements: Iterable<HTMLElement>): Layer[] =>
     effect: null,
   }));
 
+type PointerDriver = { held: number; freeze: () => void };
+
+const movingAnimators = new Set<symbol>();
+const pointerDrivers = new Set<PointerDriver>();
+
+function setMoving(animator: symbol, moving: boolean) {
+  if (moving) movingAnimators.add(animator);
+  else movingAnimators.delete(animator);
+  document.documentElement.classList.toggle(ACTIVE_CLASS, movingAnimators.size > 0);
+}
+
 function createAnimator(layers: Layer[], scale = 1, easing = EASING) {
+  const animatorId = Symbol("parallax animator");
   const target = { x: 0, y: 0 };
   const current = { x: 0, y: 0 };
   const overscan = scale === 1 ? "" : ` scale(${scale})`;
@@ -55,7 +67,16 @@ function createAnimator(layers: Layer[], scale = 1, easing = EASING) {
         { transform: "translate(0px, 0px)" },
       ]);
     }
-    document.documentElement.classList.remove(ACTIVE_CLASS);
+    setMoving(animatorId, false);
+  };
+
+  const freeze = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    dirty = false;
+    target.x = current.x;
+    target.y = current.y;
+    setMoving(animatorId, false);
   };
 
   const tick = () => {
@@ -63,7 +84,7 @@ function createAnimator(layers: Layer[], scale = 1, easing = EASING) {
     const dy = target.y - current.y;
     if (!dirty && Math.max(Math.abs(dx), Math.abs(dy)) < 0.01) {
       raf = 0;
-      document.documentElement.classList.remove(ACTIVE_CLASS);
+      setMoving(animatorId, false);
       return;
     }
     dirty = false;
@@ -86,10 +107,11 @@ function createAnimator(layers: Layer[], scale = 1, easing = EASING) {
       target.y = y;
       dirty = true;
       if (raf) return;
-      document.documentElement.classList.add(ACTIVE_CLASS);
+      setMoving(animatorId, true);
       raf = requestAnimationFrame(tick);
     },
     reset,
+    freeze,
   };
 }
 
@@ -124,6 +146,49 @@ const createRunner = (frame: HTMLElement) => {
   };
 };
 
+export function holdPointerParallax(): () => void {
+  const held = Array.from(pointerDrivers);
+  for (const driver of held) {
+    driver.held += 1;
+    driver.freeze();
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    for (const driver of held) driver.held -= 1;
+  };
+}
+
+export function startPointerParallax(scope: ParentNode): () => void {
+  const layers = collect(scope.querySelectorAll<HTMLElement>(LAYER_SELECTOR));
+  if (layers.length === 0) return () => {};
+  const animator = createAnimator(layers);
+  const driver: PointerDriver = { held: 0, freeze: animator.freeze };
+  pointerDrivers.add(driver);
+
+  const onMouseMove = (event: MouseEvent) => {
+    if (driver.held > 0) return;
+    animator.to(
+      -(event.clientX / window.innerWidth - 0.5) * 2 * INTENSITY,
+      -(event.clientY / window.innerHeight - 0.5) * 2 * INTENSITY,
+    );
+  };
+
+  const stop = whileMotionAllowed(
+    false,
+    () => window.addEventListener("mousemove", onMouseMove, { passive: true }),
+    () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      animator.reset();
+    },
+  );
+  return () => {
+    pointerDrivers.delete(driver);
+    stop();
+  };
+}
+
 /**
  * Pointer-driven parallax on hover-capable layouts, and scroll-driven parallax
  * for the subtrees of every `[data-parallax-scroll]` frame on touch layouts;
@@ -133,27 +198,7 @@ const createRunner = (frame: HTMLElement) => {
  * with no value stays still. Disabled under `prefers-reduced-motion`.
  */
 export function startParallax(): () => void {
-  let stopPointer: (() => void) | undefined;
-  const layers = collect(document.querySelectorAll<HTMLElement>(LAYER_SELECTOR));
-  if (layers.length > 0) {
-    const animator = createAnimator(layers);
-
-    const onMouseMove = (event: MouseEvent) => {
-      animator.to(
-        -(event.clientX / window.innerWidth - 0.5) * 2 * INTENSITY,
-        -(event.clientY / window.innerHeight - 0.5) * 2 * INTENSITY,
-      );
-    };
-
-    stopPointer = whileMotionAllowed(
-      false,
-      () => window.addEventListener("mousemove", onMouseMove, { passive: true }),
-      () => {
-        window.removeEventListener("mousemove", onMouseMove);
-        animator.reset();
-      },
-    );
-  }
+  const stopPointer = startPointerParallax(document);
 
   let stopScroll: (() => void) | undefined;
   const frames = Array.from(document.querySelectorAll<HTMLElement>(SCROLL_FRAME_SELECTOR));
@@ -192,7 +237,7 @@ export function startParallax(): () => void {
   }
 
   return () => {
-    stopPointer?.();
+    stopPointer();
     stopScroll?.();
   };
 }

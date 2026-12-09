@@ -1,57 +1,28 @@
+import type { Size } from "@features/photography/bracket-aperture-layout";
 import type { ReactNode } from "react";
 
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import {
+  BRACKET_APERTURE_IMAGE_SELECTOR,
+  BracketAperture,
+} from "@features/photography/bracket-aperture";
 import { usePhotographyColumnItem } from "@features/photography/photography-column-item-context";
 import { useSfxOnChange } from "@hooks/use-sfx-on-change";
+import { holdPointerParallax } from "@lib/parallax";
+import { XIcon } from "@phosphor-icons/react";
+import { Button } from "@ui/button";
 import {
   Dialog,
-  DialogContent,
+  DialogClose,
   DialogDescription,
   DialogHeader,
+  DialogPortal,
   DialogTitle,
   DialogTrigger,
 } from "@ui/dialog";
 import { Skeleton } from "@ui/skeleton";
 import { cn } from "cn";
-import { useState } from "react";
-
-function LoadableImage({
-  className,
-  pressed,
-  onToggle,
-}: {
-  className: string;
-  pressed: boolean;
-  onToggle: () => void;
-}) {
-  const {
-    photo: { src, alt },
-  } = usePhotographyColumnItem();
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <>
-      {!loaded && (
-        <div className="absolute inset-0 flex items-center justify-center md:static md:size-64">
-          <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
-        </div>
-      )}
-      <button
-        type="button"
-        aria-label="Caption"
-        data-sfx="click"
-        aria-pressed={pressed}
-        onClick={onToggle}
-        className="flex cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <img
-          src={src}
-          alt={alt}
-          onLoad={() => setLoaded(true)}
-          className={cn(className, !loaded ? "hidden" : "")}
-        />
-      </button>
-    </>
-  );
-}
+import { useEffect, useState } from "react";
 
 function Thumbnail() {
   const {
@@ -82,12 +53,29 @@ export function PhotographyDialog({
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [showCaption, setShowCaption] = useState(true);
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
+  const [stageSize, setStageSize] = useState<Size | null>(null);
+  const [opening, setOpening] = useState(0);
   useSfxOnChange(open);
   const {
     orientation,
-    photo: { camera, film },
+    photo: { src, alt, camera, film },
   } = usePhotographyColumnItem();
+
+  useEffect(() => {
+    if (!open) return;
+    return holdPointerParallax();
+  }, [open]);
+
+  useEffect(() => {
+    if (!stage) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      setStageSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [stage, opening]);
 
   return (
     <div
@@ -100,42 +88,56 @@ export function PhotographyDialog({
       <Dialog
         open={open}
         onOpenChange={(nextOpen) => {
+          if (nextOpen) {
+            setStageSize(null);
+            setOpening((count) => count + 1);
+          }
           setOpen(nextOpen);
-          if (nextOpen) setShowCaption(true);
         }}
       >
         <DialogTrigger render={<button className="relative size-full" />}>
           <Thumbnail />
         </DialogTrigger>
-        <DialogContent
-          size="media"
-          showCloseButton
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
-        >
-          <div
-            className={cn(
-              "absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-popover via-popover/80 to-transparent p-4 transition-opacity duration-150 md:static md:bg-none md:p-0",
-              !showCaption && "pointer-events-none opacity-0",
-            )}
+        <DialogPortal>
+          <DialogPrimitive.Backdrop className="dark fixed inset-0 z-50 bg-background/95 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+          <DialogPrimitive.Popup
+            data-slot="dialog-content"
+            className="dark fixed inset-0 z-50 flex flex-col text-sm text-foreground outline-none data-closed:animate-out data-closed:duration-100 data-closed:fade-out-0"
+            onClick={(event) => {
+              const target = event.target as Element;
+              if (
+                target.closest(
+                  `${BRACKET_APERTURE_IMAGE_SELECTOR}, [data-slot=dialog-header], button`,
+                )
+              )
+                return;
+              setOpen(false);
+            }}
           >
-            <DialogHeader>
-              <DialogTitle>{children}</DialogTitle>
-              <DialogDescription>
-                Shot by the{" "}
-                <span className="text-ember-600 dark:text-ember-400">
-                  {camera} {film ? ` on ${film}` : null}
-                </span>
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-          <LoadableImage
-            pressed={showCaption}
-            onToggle={() => setShowCaption((visible) => !visible)}
-            className="max-h-dvh max-w-dvw object-contain md:max-h-dvh-85 md:max-w-dvw-85"
-          />
-        </DialogContent>
+            <div className="flex items-start justify-between gap-4 p-4 md:px-12 md:pt-6">
+              <DialogHeader>
+                <DialogTitle>{children}</DialogTitle>
+                <DialogDescription>
+                  Shot by the{" "}
+                  <span className="text-ember-600 dark:text-ember-400">
+                    {camera} {film ? ` on ${film}` : null}
+                  </span>
+                </DialogDescription>
+              </DialogHeader>
+              <DialogClose
+                render={
+                  <Button variant="ghost" size="icon-sm">
+                    <XIcon />
+                    <span className="sr-only">Close</span>
+                  </Button>
+                }
+              />
+            </div>
+            <div ref={setStage} data-photography-stage="" className="relative min-h-0 flex-1">
+              <BracketAperture key={opening} src={src} alt={alt} stage={stageSize} active={open} />
+            </div>
+          </DialogPrimitive.Popup>
+        </DialogPortal>
       </Dialog>
     </div>
   );

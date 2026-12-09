@@ -42,8 +42,6 @@ const dialogContentVariants = cva(
       size: {
         default:
           "top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl p-4 sm:max-w-sm",
-        media:
-          "inset-0 flex items-center justify-center overflow-hidden rounded-none p-0 md:inset-auto md:top-1/2 md:left-1/2 md:grid md:w-fit md:max-w-dvw-90 md:items-stretch md:justify-start md:overflow-visible md:rounded-xl md:p-4 md:-translate-x-1/2 md:-translate-y-1/2",
       },
     },
     defaultVariants: { size: "default" },
