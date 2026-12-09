@@ -17,7 +17,7 @@ export function PostBird({
   function handleClick() {
     if (!audioRef.current) audioRef.current = sfxAudio(audioSrc);
     audioRef.current.currentTime = 0;
-    if (!isSfxMuted()) void audioRef.current.play();
+    if (!isSfxMuted()) void audioRef.current.play().catch(() => {});
 
     const image = imageRef.current;
     if (!image) return;

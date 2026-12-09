@@ -36,7 +36,7 @@ const audioUrl = `${CDN_BASE}/misc/rock.ogg`;
 
     ball.addEventListener("click", () => {
       audio.currentTime = 0;
-      if (!isSfxMuted()) void audio.play();
+      if (!isSfxMuted()) void audio.play().catch(() => {});
       ball.classList.remove("animate-rock-roll");
       void ball.offsetWidth;
       ball.classList.add("animate-rock-roll");
