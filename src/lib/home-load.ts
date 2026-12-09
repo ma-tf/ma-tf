@@ -4,10 +4,10 @@ import { sections } from "@lib/page-inventory";
 export const HOME_TITLE_START_MS = 400;
 export const HOME_TITLE_STEP_MS = 150;
 export const HOME_TITLE_FLICKER_MS = 1000;
-const HOME_TITLE_GLYPH_BOUNDS = sections.reduce<readonly number[]>(
-  (bounds, { label }) => [...bounds, (bounds.at(-1) ?? 0) + label.length],
-  [0],
-);
+const HOME_TITLE_GLYPH_BOUNDS: number[] = [0];
+for (const { label } of sections) {
+  HOME_TITLE_GLYPH_BOUNDS.push((HOME_TITLE_GLYPH_BOUNDS.at(-1) ?? 0) + label.length);
+}
 export const HOME_TITLE_GLYPH_OFFSETS = HOME_TITLE_GLYPH_BOUNDS.slice(0, -1);
 export const HOME_TITLE_LETTERS = HOME_TITLE_GLYPH_BOUNDS.at(-1) ?? 0;
 

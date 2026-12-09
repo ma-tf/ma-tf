@@ -11,7 +11,7 @@
     "src/features/faq/ask-tool.ts",
     "src/features/discovery/static-headers.ts"
   ],
-  "ignoreDependencies": ["cmdk", "is-agentic", "motion"],
+  "ignoreDependencies": ["cmdk", "is-agentic"],
   "ignorePatterns": [
     ".agents/**",
     ".opencode/**",
