@@ -25,12 +25,12 @@ its entrance at all cannot wait for any script that runs after it.
   entrance and a new tab plays it once.
 - **The revisit decision is made before paint.** An inline script in
   `Layout.astro`, generated from `src/lib/root-state.ts` so the store's key and
-  path normalisation live once, reads the store and sets
-  `data-motion="revisit"` on `<html>` before the body is parsed; CSS keys off `data-motion`, so a revisit never
-  flashes an entrance. Revisits finish entrances at once rather than removing
-  them, so [the fold](../motion-reveal.md#the-fold) still sees them, and leave
-  scroll reveals playing because they answer the reader's own scrolling. A skip
-  turns both off.
+  path normalisation live once, reads the store and sets `data-motion="revisit"`
+  on `<html>` before the body is parsed; CSS keys off `data-motion`, so a
+  revisit never flashes an entrance. Revisits finish entrances at once rather
+  than removing them, so [the fold](../motion-reveal.md#the-fold) still sees
+  them, and leave scroll reveals playing because they answer the reader's own
+  scrolling. A skip turns both off.
 - **The control is part of the header island.** It is a React component in
   `src/components/header.tsx`, started on every page through `onEveryPage`, and
   takes its initial state from the `data-motion` value the pre-paint script
@@ -58,8 +58,10 @@ owns the entrance phase (waiting for a flight, running, finished, skipped,
 revisit, declined, none) and its finish detection, for CSS and scripted
 entrances alike, including entrances that start late. The control only maps a
 phase to a state and calls the phase's skip and replay; skip shows while a
-flight is still flying. The timeout fallback forces reset rather than checking
-again, and `src/lib/root-state.ts` alone writes `data-motion`.
+flight is still flying. Finished is final for the page. The fallback forces
+reset without checking again, but only once the tracked CSS animations are due
+to end plus a margin, and never while a scripted entrance is registered.
+`src/lib/root-state.ts` alone writes `data-motion`.
 
 ## Consequences
 
@@ -82,8 +84,8 @@ again, and `src/lib/root-state.ts` alone writes `data-motion`.
 - A new entrance utility must be added to the entrance rule, the reduced-motion
   off-switches, the entrance selector and, if it brings new keyframes, the
   entrance keyframes.
-- Detecting when an entrance has finished is best-effort: a fallback forces
-  reset five seconds after the last entrance started, even if one still runs.
+- Detecting when an entrance has finished is best-effort: a CSS animation whose
+  finish never settles holds skip until a second after it was due to end.
 
 ## Applied To
 

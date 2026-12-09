@@ -11,14 +11,15 @@ export const ENTRANCE_KEYFRAMES: ReadonlySet<string> = new Set([
 
 export const TYPEWRITER_SELECTOR = "[data-typewriter]";
 const FLIGHT_ATTRIBUTE = "data-flight";
-const FALLBACK_TIMEOUT = 5000;
+const UNKNOWN_REMAINING_MS = 5000;
+const FALLBACK_MARGIN_MS = 1000;
 
 type Cleanup = () => void;
 type Start = () => Cleanup | void;
 
 const noop: Cleanup = () => {};
 
-export type EntranceGate = {
+type EntranceGate = {
   declined: "drop" | "start" | "hold";
   delay?: number;
   dropped?: () => void;
@@ -39,7 +40,7 @@ type EntranceControl = {
   stop: Cleanup;
 };
 
-export type ScriptedEntrance = {
+type ScriptedEntrance = {
   play: () => Promise<unknown>;
   finish: () => void;
   cancel: () => void;
@@ -188,6 +189,15 @@ export function watchScriptedEntrances(watcher: (started: boolean) => void): Cle
   };
 }
 
+function remainingMs(animation: Animation) {
+  const end = animation.effect?.getComputedTiming().endTime;
+  const { currentTime, playbackRate } = animation;
+  if (typeof end !== "number" || typeof currentTime !== "number" || !Number.isFinite(end)) {
+    return UNKNOWN_REMAINING_MS;
+  }
+  return Math.max(0, (end - currentTime) / (Math.abs(playbackRate) || 1));
+}
+
 export function startEntrancePhase(
   onPhase: (phase: EntrancePhase) => void,
   root: Document = document,
@@ -199,6 +209,7 @@ export function startEntrancePhase(
   let phase: EntrancePhase | undefined;
   let landed = false;
   let fallback = 0;
+  let settling = 0;
   let stopLanding = noop;
   let stopWatching = noop;
 
@@ -213,15 +224,13 @@ export function startEntrancePhase(
     stopLanding();
     stopWatching();
     view.clearTimeout(fallback);
+    view.cancelAnimationFrame(settling);
     tracked.clear();
   };
 
-  const arm = () => {
-    view.clearTimeout(fallback);
-    fallback = view.setTimeout(() => {
-      quit();
-      show("finished");
-    }, FALLBACK_TIMEOUT);
+  const finish = () => {
+    quit();
+    show("finished");
   };
 
   const track = (animation: Animation) => {
@@ -230,11 +239,29 @@ export function startEntrancePhase(
     if (!ENTRANCE_KEYFRAMES.has(animationName)) return;
     seen.add(animation);
     tracked.add(animation);
-    arm();
     const done = () => {
       if (tracked.delete(animation)) update();
     };
     void animation.finished.then(done, done);
+  };
+
+  const scan = () => {
+    if (tracked.size > 0 || scriptedEntranceRunning()) return true;
+    for (const element of Array.from(root.querySelectorAll(ENTRANCE_SELECTOR))) {
+      element.getAnimations().forEach(track);
+    }
+    return tracked.size > 0 || scriptedEntranceRunning();
+  };
+
+  const run = () => {
+    view.cancelAnimationFrame(settling);
+    settling = 0;
+    view.clearTimeout(fallback);
+    if (!scriptedEntranceRunning()) {
+      const due = Math.max(...Array.from(tracked, remainingMs));
+      fallback = view.setTimeout(finish, due + FALLBACK_MARGIN_MS);
+    }
+    show("running");
   };
 
   const update = () => {
@@ -243,12 +270,16 @@ export function startEntrancePhase(
       show("waiting");
       return;
     }
-    if (tracked.size === 0 && !scriptedEntranceRunning()) {
-      for (const element of Array.from(root.querySelectorAll(ENTRANCE_SELECTOR))) {
-        element.getAnimations().forEach(track);
-      }
+    if (scan()) {
+      run();
+      return;
     }
-    show(tracked.size > 0 || scriptedEntranceRunning() ? "running" : "finished");
+    if (settling) return;
+    settling = view.requestAnimationFrame(() => {
+      settling = 0;
+      if (scan()) run();
+      else finish();
+    });
   };
 
   const control: EntranceControl = {
@@ -290,14 +321,9 @@ export function startEntrancePhase(
     },
     { capture: true, signal: listening.signal },
   );
-  stopWatching = watchScriptedEntrances((started) => {
-    if (started) arm();
-    update();
-  });
-  arm();
+  stopWatching = watchScriptedEntrances(update);
   stopLanding = whenLanded(root.documentElement, () => {
     landed = true;
-    arm();
     update();
   });
   if (!landed) show("waiting");

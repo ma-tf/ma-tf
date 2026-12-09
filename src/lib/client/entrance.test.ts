@@ -340,14 +340,35 @@ describe("startEntrancePhase", () => {
   type Running = Animation & { end: () => void };
 
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-  function animation(playState: AnimationPlayState = "running"): Running {
+  function animation(playState: AnimationPlayState = "running", endTime?: number): Running {
     const settle = { end: () => {} };
     const finished = new Promise<void>((resolve) => {
       settle.end = resolve;
     });
     if (playState === "finished") settle.end();
-    return { animationName: "fadeUpFade", playState, finished, end: () => settle.end() } as never;
+    const effect = endTime === undefined ? null : { getComputedTiming: () => ({ endTime }) };
+    return {
+      animationName: "fadeUpFade",
+      playState,
+      finished,
+      effect,
+      currentTime: 0,
+      playbackRate: 1,
+      end: () => settle.end(),
+    } as never;
+  }
+
+  function scripted() {
+    const ends: (() => void)[] = [];
+    startScriptedEntrance((end) => {
+      ends.push(end);
+      return { play: () => new Promise(() => {}), finish: () => {}, cancel: () => {} };
+    });
+    return () => {
+      for (const end of ends) end();
+    };
   }
 
   function entrance(...animations: Animation[]) {
@@ -381,14 +402,19 @@ describe("startEntrancePhase", () => {
     expect(phases().seen).toEqual([expected]);
   });
 
-  it("finishes at once when the entrances already have", () => {
+  it("finishes a frame after starting when the entrances already have", async () => {
     entrance(animation("finished"));
-    expect(phases().seen).toEqual(["finished"]);
+    const { seen } = phases();
+    expect(seen).toEqual([]);
+    await frame();
+    expect(seen).toEqual(["finished"]);
   });
 
-  it("ignores animations that are not entrances", () => {
+  it("ignores animations that are not entrances", async () => {
     entrance(Object.assign(animation(), { animationName: "caret-blink" }));
-    expect(phases().seen).toEqual(["finished"]);
+    const { seen } = phases();
+    await frame();
+    expect(seen).toEqual(["finished"]);
   });
 
   it("runs until the last entrance finishes", async () => {
@@ -402,6 +428,7 @@ describe("startEntrancePhase", () => {
     expect(seen).toEqual(["running"]);
     second.end();
     await flush();
+    await frame();
     expect(seen).toEqual(["running", "finished"]);
   });
 
@@ -415,6 +442,7 @@ describe("startEntrancePhase", () => {
     await flush();
     fade.end();
     await flush();
+    await frame();
 
     expect(seen).toEqual(["waiting", "running", "finished"]);
   });
@@ -450,52 +478,78 @@ describe("startEntrancePhase", () => {
 
     late.end();
     await flush();
+    await frame();
     expect(seen).toEqual(["running", "finished"]);
   });
 
-  it("runs again when an entrance starts after the others have finished", async () => {
+  it("stays finished when an entrance starts later, such as dates re-mounting", async () => {
     const element = entrance(animation("finished"));
     const { seen } = phases();
+    await frame();
 
     const late = animation();
     element.getAnimations = () => [late];
     element.dispatchEvent(new Event("animationstart", { bubbles: true }));
-    expect(seen).toEqual(["finished", "running"]);
-
     late.end();
     await flush();
-    expect(seen).toEqual(["finished", "running", "finished"]);
+    await frame();
+
+    expect(seen).toEqual(["finished"]);
   });
 
-  it("runs while a scripted entrance is registered", () => {
+  it("runs while a scripted entrance is registered", async () => {
     entrance();
     const { seen } = phases();
-    const ends: (() => void)[] = [];
-    startScriptedEntrance((end) => {
-      ends.push(end);
-      return { play: () => new Promise(() => {}), finish: () => {}, cancel: () => {} };
-    });
+    const end = scripted();
+    expect(seen).toEqual(["running"]);
 
-    for (const end of ends) end();
-    expect(seen).toEqual(["finished", "running", "finished"]);
+    end();
+    expect(seen).toEqual(["running"]);
+    await frame();
+    expect(seen).toEqual(["running", "finished"]);
   });
 
-  it("forces the finish five seconds after the last entrance started", async () => {
-    vi.useFakeTimers();
-    entrance(animation());
+  it("keeps running when an entrance appears just after the last scripted one ends", async () => {
+    const element = entrance();
     const { seen } = phases();
-    await vi.advanceTimersByTimeAsync(4000);
-    startScriptedEntrance(() => ({
-      play: () => new Promise(() => {}),
-      finish: () => {},
-      cancel: () => {},
-    }));
+    const end = scripted();
 
-    await vi.advanceTimersByTimeAsync(4999);
+    end();
+    const chips = animation();
+    element.getAnimations = () => [chips];
+    await frame();
+    expect(seen).toEqual(["running"]);
+
+    chips.end();
+    await flush();
+    await frame();
+    expect(seen).toEqual(["running", "finished"]);
+  });
+
+  it("never forces the finish while a scripted entrance is registered", async () => {
+    vi.useFakeTimers();
+    entrance(animation("running", 600));
+    const { seen } = phases();
+    const end = scripted();
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(seen).toEqual(["running"]);
+    expect(scriptedEntranceRunning()).toBe(true);
+
+    end();
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(seen).toEqual(["running", "finished"]);
+  });
+
+  it("forces the finish only after a long-delayed entrance is due to end", async () => {
+    vi.useFakeTimers();
+    entrance(animation("running", 5850));
+    const { seen } = phases();
+
+    await vi.advanceTimersByTimeAsync(6849);
     expect(seen).toEqual(["running"]);
     await vi.advanceTimersByTimeAsync(1);
     expect(seen).toEqual(["running", "finished"]);
-    expect(scriptedEntranceRunning()).toBe(true);
   });
 
   it("replays this page, or every page, by forgetting visits", async () => {

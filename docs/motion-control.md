@@ -24,10 +24,17 @@ obvious:
 - `startEntrancePhase` owns the phase. The control maps waiting and running to
   skip, finished, skipped and revisit to reset, and declined and none to
   hidden. Running lasts while a scripted entrance is registered or an entrance
-  animation is unfinished; when the last one ends it scans the entrance
-  elements again, and an `animationstart` on one runs it again, so entrances
-  that start late, such as the projects rows after the typewriter, keep skip.
-  Five seconds after the last entrance started it forces finished.
+  animation is unfinished, and an `animationstart` on an entrance element joins
+  it. When the last one ends the phase waits a frame and scans the entrance
+  elements again, so entrances that start as another ends, such as the projects
+  rows after the typewriter, keep skip. Finished is final for the page: it
+  stops listening, so later animations, such as month dates re-mounting on tag
+  pagination, never bring skip back.
+- The fallback is a safety net for an animation whose `finished` never
+  settles. It is never armed while a scripted entrance is registered, since the
+  gate guarantees those end. Otherwise it forces finished one second after the
+  tracked animations are due to end, from each one's remaining delay and
+  duration (five seconds when unknown), recomputed whenever the phase updates.
 - A skip finishes every scripted entrance through `finishScriptedEntrances()`
   without naming any of them. A scripted entrance's `play` returns a promise;
   the registration ends and is announced when it settles, fails or throws, on
