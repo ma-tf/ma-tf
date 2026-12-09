@@ -9,8 +9,7 @@ const ENTRANCE_SOUNDS: Record<string, SfxName> = {
 type Cleanup = () => void;
 
 export function startEntranceSfx(root: Document = document): Cleanup {
-  const owed = new Set<SfxName>();
-  const waits = new Set<Cleanup>();
+  const waits = new Map<SfxName, Cleanup>();
 
   const onAnimationStart = (event: Event) => {
     const { animationName, target } = event as AnimationEvent;
@@ -21,25 +20,27 @@ export function startEntranceSfx(root: Document = document): Cleanup {
       .find((item) => (item as CSSAnimation).animationName === animationName)
       ?.effect?.getTiming();
     if (timing?.duration === 0) return;
-    if (owed.has(name)) return;
-    owed.add(name);
-    let wait: Cleanup | undefined;
-    wait = gateEntrance(
+    if (waits.has(name)) return;
+    let gated = false;
+    const forget = () => {
+      gated = true;
+      waits.delete(name);
+    };
+    const wait = gateEntrance(
       () => {
-        if (wait) waits.delete(wait);
-        if (owed.delete(name)) playSfx(name);
+        forget();
+        playSfx(name);
       },
-      { declined: "drop" },
+      { declined: "drop", dropped: forget },
       root,
     );
-    if (owed.has(name)) waits.add(wait);
+    if (!gated) waits.set(name, wait);
   };
 
   root.addEventListener("animationstart", onAnimationStart, true);
   return () => {
     root.removeEventListener("animationstart", onAnimationStart, true);
-    for (const wait of waits) wait();
+    for (const wait of waits.values()) wait();
     waits.clear();
-    owed.clear();
   };
 }

@@ -19,6 +19,7 @@ const noop: Cleanup = () => {};
 export type EntranceGate = {
   declined: "drop" | "start" | "hold";
   delay?: number;
+  dropped?: () => void;
 };
 
 export type ScriptedEntrance = {
@@ -42,24 +43,30 @@ export function pageHasEntrance(root: ParentNode = document) {
 
 export function gateEntrance(
   start: Start,
-  { declined, delay = 0 }: EntranceGate,
+  { declined, delay = 0, dropped }: EntranceGate,
   root: Document = document,
 ): Cleanup {
   if (declined !== "hold" && entranceDeclined(root)) {
-    if (declined === "drop") return noop;
-    return start() ?? noop;
+    if (declined === "start") return start() ?? noop;
+    dropped?.();
+    return noop;
   }
 
   let cleanup: Cleanup | void;
   let timer = 0;
-  const land = () => {
-    if (delay === 0) {
-      cleanup = start();
+  const run = () => {
+    if (declined === "drop" && entranceDeclined(root)) {
+      dropped?.();
       return;
     }
-    timer = window.setTimeout(() => {
-      cleanup = start();
-    }, delay);
+    cleanup = start();
+  };
+  const land = () => {
+    if (delay === 0) {
+      run();
+      return;
+    }
+    timer = window.setTimeout(run, delay);
   };
 
   const html = root.documentElement;
@@ -88,21 +95,24 @@ function announce(started: boolean) {
 }
 
 export function startScriptedEntrance(
-  prepare: () => ScriptedEntrance | undefined,
+  prepare: (end: () => void) => ScriptedEntrance | undefined,
   root: Document = document,
 ): Cleanup {
   if (entranceDeclined(root)) return noop;
-  const run = prepare();
-  if (!run) return noop;
 
   let settled = false;
   let stopWaiting = noop;
 
-  const end = () => {
-    if (settled) return;
+  const settle = () => {
+    if (settled) return false;
     settled = true;
     stopWaiting();
-    if (running.delete(registration)) announce(false);
+    running.delete(registration);
+    return true;
+  };
+
+  const end = () => {
+    if (settle()) announce(false);
   };
 
   const registration: Registration = {
@@ -110,12 +120,15 @@ export function startScriptedEntrance(
       if (settled) return;
       stopWaiting();
       try {
-        run.finish();
+        run?.finish();
       } finally {
         end();
       }
     },
   };
+
+  const run = prepare(end);
+  if (!run || settled) return noop;
 
   running.add(registration);
   announce(true);
@@ -137,11 +150,7 @@ export function startScriptedEntrance(
   );
 
   return () => {
-    if (settled) return;
-    settled = true;
-    stopWaiting();
-    running.delete(registration);
-    run.cancel();
+    if (settle()) run.cancel();
   };
 }
 

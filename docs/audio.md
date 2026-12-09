@@ -51,9 +51,10 @@ rest sits below −60 dB. It is about 3.9 KB, most of it the Vorbis header.
 It answers only `fadeUpFade`, so an element sounds once even when
 `fade-move-delay-*` starts its move later. A revisit finishes the entrances at
 zero duration and the browser still fires `animationstart` for each, so the
-fade-up sound goes through the entrance gate with `declined: "drop"`. The fold's `[data-fold="below"]` and
-`[data-fold="revealed"]` set `animation: none`, so no event fires
-([Reveal and the fold](motion-reveal.md)).
+sound goes through `gateEntrance` with `declined: "drop"`, which drops it then
+and again if a skip lands before the flight does. The fold's
+`[data-fold="below"]` and `[data-fold="revealed"]` set `animation: none`, so no
+event fires ([Reveal and the fold](motion-reveal.md)).
 
 During a [sphere flight](motion-transitions.md#entrances) the entrances are paused,
 but a fade-up with no delay still fires `animationstart` before landing; those

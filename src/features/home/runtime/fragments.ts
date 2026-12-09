@@ -9,9 +9,10 @@ import {
   type FragmentSize,
   type PlacementOptions,
 } from "@features/home/runtime/fragment-placement";
+import { gateEntrance } from "@lib/client/entrance";
 import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 import { markGlyphs, resolveGlyphs, settleGlyphs, type ResolveHandle } from "@lib/glyph-resolve";
-import { TYPEWRITER_CHAR_CLASS, finishTypeText, typeText } from "@lib/typewriter";
+import { finishTypeText, hideTypeText, typeText } from "@lib/typewriter";
 
 type RuntimeConfig = {
   visible: number;
@@ -600,22 +601,25 @@ export function startHomeFragments(): () => void {
           settled();
           return;
         }
-        let marked: HTMLElement[] = [];
-        let resolve: ResolveHandle | undefined;
-        const typing = typeText(element, {
-          caret: false,
-          sound: true,
-          onFinish: () => {
-            resolve = resolveGlyphs(marked, { sound: true, onFinish: settled });
+        const marked = markGlyphs(hideTypeText(element));
+        const stopWaiting = gateEntrance(
+          () => {
+            let resolve: ResolveHandle | undefined;
+            const typing = typeText(element, {
+              caret: false,
+              sound: true,
+              onFinish: () => {
+                resolve = resolveGlyphs(marked, { sound: true, onFinish: settled });
+              },
+            });
+            return () => {
+              typing.cancel();
+              resolve?.cancel();
+            };
           },
-        });
-        marked = markGlyphs(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
-        reveals.set(slot, {
-          cancel: () => {
-            typing.cancel();
-            resolve?.cancel();
-          },
-        });
+          { declined: "hold" },
+        );
+        reveals.set(slot, { cancel: stopWaiting });
       });
     },
     retire: ({ slot }, element) => {

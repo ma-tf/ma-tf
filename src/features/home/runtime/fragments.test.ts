@@ -498,6 +498,58 @@ describe("startHomeFragments", () => {
     expect(root.querySelectorAll("[data-resolved]")).toHaveLength(count);
   });
 
+  it("holds a fragment hidden and silent during a flight, and drops it on teardown", async () => {
+    vi.useFakeTimers();
+    const root = renderPage();
+    mockReduced();
+    mockFrames();
+    mockObserver();
+    sfx.holds.length = 0;
+    document.documentElement.dataset.flight = "right";
+
+    const stop = startHomeFragments();
+    const first = Array.from(root.querySelectorAll<HTMLElement>("[data-home-fragment]")).find(
+      (fragment) => !fragment.hidden,
+    );
+    if (!first) throw new Error("missing fragment");
+    vi.advanceTimersByTime(5000);
+
+    expect(first.classList.contains("typewriter-active")).toBe(true);
+    expect(first.querySelectorAll(".typewriter-char-typed")).toHaveLength(0);
+    expect(first.querySelectorAll("[data-resolved]")).toHaveLength(0);
+    expect(sfx.holds).toEqual([]);
+
+    stop();
+    vi.useRealTimers();
+    delete document.documentElement.dataset.flight;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(first.querySelectorAll(".typewriter-char-typed")).toHaveLength(0);
+    expect(sfx.holds).toEqual([]);
+  });
+
+  it("types a fragment held by a flight once it lands", async () => {
+    const root = renderPage();
+    mockReduced();
+    mockFrames();
+    mockObserver();
+    document.documentElement.dataset.flight = "right";
+
+    const stop = startHomeFragments();
+    const first = Array.from(root.querySelectorAll<HTMLElement>("[data-home-fragment]")).find(
+      (fragment) => !fragment.hidden,
+    );
+    if (!first) throw new Error("missing fragment");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(first.querySelectorAll(".typewriter-char-typed")).toHaveLength(0);
+
+    delete document.documentElement.dataset.flight;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(first.querySelectorAll(".typewriter-char-typed").length).toBeGreaterThan(0);
+    stop();
+  });
+
   it.each(["revisit", "skipped"])("resolves fragments after a %s", (motion) => {
     vi.useFakeTimers();
     const root = renderPage();

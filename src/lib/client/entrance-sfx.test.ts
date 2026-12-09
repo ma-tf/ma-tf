@@ -5,22 +5,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("@lib/sfx", () => ({ playSfx: vi.fn() }));
 
+type Policy = { declined: string; dropped?: () => void };
+
 const gate = vi.hoisted(() => ({
   holding: false,
+  declined: false,
   held: [] as (() => void)[],
-  policies: [] as unknown[],
+  policies: [] as string[],
 }));
 
 vi.mock("@lib/client/entrance", () => ({
-  gateEntrance: (start: () => void, policy: unknown) => {
-    gate.policies.push(policy);
+  gateEntrance: (start: () => void, policy: Policy) => {
+    gate.policies.push(policy.declined);
+    const run = () => (gate.declined ? policy.dropped?.() : start());
     if (!gate.holding) {
-      start();
+      run();
       return () => {};
     }
     let live = true;
     gate.held.push(() => {
-      if (live) start();
+      if (live) run();
     });
     return () => {
       live = false;
@@ -55,6 +59,7 @@ function start(target: Element, animationName = "fadeUpFade") {
 beforeEach(() => {
   vi.mocked(playSfx).mockClear();
   gate.holding = false;
+  gate.declined = false;
   gate.held.length = 0;
   gate.policies.length = 0;
   stop = startEntranceSfx();
@@ -95,7 +100,27 @@ describe("startEntranceSfx", () => {
   it("leaves the gate to drop the sound when the entrance is declined", () => {
     start(element());
 
-    expect(gate.policies).toEqual([{ declined: "drop" }]);
+    expect(gate.policies).toEqual(["drop"]);
+  });
+
+  it("keeps nothing owed for a sound the gate drops at once", () => {
+    gate.declined = true;
+    start(element());
+    gate.declined = false;
+    start(element());
+
+    expect(vi.mocked(playSfx).mock.calls).toEqual([["fadeUp"]]);
+  });
+
+  it("keeps nothing owed for a held sound the gate drops on landing", () => {
+    gate.holding = true;
+    start(element());
+    gate.declined = true;
+    land();
+    gate.declined = false;
+    start(element());
+
+    expect(vi.mocked(playSfx).mock.calls).toEqual([["fadeUp"]]);
   });
 
   it("stays silent for a zero-duration hold", () => {

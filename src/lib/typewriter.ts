@@ -51,7 +51,7 @@ export function finishTypeText(element: HTMLElement) {
   for (const caret of Array.from(element.querySelectorAll(`.${CARET_CLASS}`))) caret.remove();
 }
 
-function hideText(element: HTMLElement) {
+export function hideTypeText(element: HTMLElement) {
   element.classList.add(ACTIVE_CLASS);
   const chars = Array.from(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));
   if (chars.length === 0) split(element, chars);
@@ -63,7 +63,7 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   const interval = options.interval ?? CHAR_INTERVAL;
   const caret = options.caret ?? true;
 
-  const chars = hideText(element);
+  const chars = hideTypeText(element);
 
   const caretNode = caret ? document.createElement("span") : null;
   if (caretNode) caretNode.className = CARET_CLASS;
@@ -123,7 +123,7 @@ export function startTypewriter(): () => void {
       return undefined;
     }
 
-    for (const target of targets) hideText(target);
+    for (const target of targets) hideTypeText(target);
 
     let current: TypewriterHandle | null = null;
     let done = false;

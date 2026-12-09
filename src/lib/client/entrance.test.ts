@@ -53,9 +53,9 @@ describe("pageHasEntrance", () => {
   });
 });
 
-describe("the entrance gate", () => {
+describe("gateEntrance", () => {
   type When = "now" | "landing" | "never";
-  type Visit = { flying: boolean; reduced?: boolean; motion?: string };
+  type Visit = { flying: boolean; reduced?: boolean; motion?: string; skip?: boolean };
 
   const mutations = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -65,6 +65,7 @@ describe("the entrance gate", () => {
     reduced: { flying: true, reduced: true },
     revisit: { flying: true, motion: "revisit" },
     skipped: { flying: true, motion: "skipped" },
+    "skipped during flight": { flying: true, skip: true },
   };
 
   const runners: Record<string, (start: () => void) => void> = {
@@ -88,6 +89,7 @@ describe("the entrance gate", () => {
     ["reduced", "never", "now", "landing", "never"],
     ["revisit", "never", "now", "landing", "never"],
     ["skipped", "never", "now", "landing", "never"],
+    ["skipped during flight", "never", "landing", "landing", "never"],
   ])("%s: drop %s, start %s, hold %s, scripted %s", async (visit, ...expected) => {
     const seen: (When | "early")[] = [];
     for (const runner of Object.keys(runners)) {
@@ -95,7 +97,7 @@ describe("the entrance gate", () => {
       delete html().dataset.motion;
       delete html().dataset.flight;
       vi.restoreAllMocks();
-      const { flying, reduced = false, motion } = visits[visit] as Visit;
+      const { flying, reduced = false, motion, skip = false } = visits[visit] as Visit;
       mockReduced(reduced);
       if (motion) html().dataset.motion = motion;
       if (flying) html().dataset.flight = "right";
@@ -106,6 +108,10 @@ describe("the entrance gate", () => {
       if (ran()) {
         seen.push("now");
         continue;
+      }
+      if (skip) {
+        html().dataset.motion = "skipped";
+        finishScriptedEntrances();
       }
       html().dataset.flight = "back";
       await mutations();
@@ -140,6 +146,24 @@ describe("the entrance gate", () => {
     gateEntrance(declined, { declined: "start", delay: 1000 });
     expect(declined).toHaveBeenCalledOnce();
     vi.useRealTimers();
+  });
+
+  it("tells a dropping caller when it drops, at once or on landing", async () => {
+    html().dataset.motion = "revisit";
+    const start = vi.fn();
+    const dropped = vi.fn();
+    gateEntrance(start, { declined: "drop", dropped });
+    expect(dropped).toHaveBeenCalledOnce();
+
+    delete html().dataset.motion;
+    html().dataset.flight = "left";
+    gateEntrance(start, { declined: "drop", dropped });
+    html().dataset.motion = "skipped";
+    delete html().dataset.flight;
+    await mutations();
+
+    expect(dropped).toHaveBeenCalledTimes(2);
+    expect(start).not.toHaveBeenCalled();
   });
 
   it("cancels a held start and forwards the cleanup of one that ran", async () => {
@@ -268,6 +292,26 @@ describe("scripted entrances", () => {
     expect(run.finish).not.toHaveBeenCalled();
     expect(scriptedEntranceRunning()).toBe(false);
     expect(watcher.seen).toEqual([]);
+    watcher.stop();
+  });
+
+  it("ends without playing when the entrance ends itself before landing", async () => {
+    html().dataset.flight = "left";
+    const watcher = watch();
+    let end: (() => void) | undefined;
+    const run = { play: vi.fn(() => new Promise(() => {})), finish: vi.fn(), cancel: vi.fn() };
+    startScriptedEntrance((ended) => {
+      end = ended;
+      return run;
+    });
+
+    end?.();
+    delete html().dataset.flight;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(run.play).not.toHaveBeenCalled();
+    expect(scriptedEntranceRunning()).toBe(false);
+    expect(watcher.seen).toEqual([true, false]);
     watcher.stop();
   });
 

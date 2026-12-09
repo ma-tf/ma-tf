@@ -216,6 +216,43 @@ describe("startTitleResolve", () => {
     expect(scriptedEntranceRunning()).toBe(false);
   });
 
+  it("keeps each letter's place in the sweep when a title is hovered during the flight", async () => {
+    mockReduced();
+    const chars = renderTitles();
+    document.documentElement.dataset.flight = "left";
+    startTitleResolve();
+    const [blog] = Array.from(document.querySelectorAll<HTMLElement>("[data-title]"));
+
+    blog?.dispatchEvent(new Event("pointerenter"));
+    expect(resolved(chars)).toEqual(chars.slice(0, 4));
+    delete document.documentElement.dataset.flight;
+    await vi.advanceTimersByTimeAsync(HOME_RESOLVE_START_MS + 4 * HOME_RESOLVE_STEP_MS);
+    await vi.advanceTimersByTimeAsync(HOME_RESOLVE_MS - 1);
+    expect(resolved(chars)).toEqual(chars.slice(0, 4));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(resolved(chars)).toEqual(chars.slice(0, 5));
+    delete document.documentElement.dataset.flight;
+  });
+
+  it("ends at once when every title is hovered before the flight lands", () => {
+    mockReduced();
+    const chars = renderTitles();
+    document.documentElement.dataset.flight = "left";
+    const seen: boolean[] = [];
+    const stopWatching = watchScriptedEntrances((started) => seen.push(started));
+    startTitleResolve();
+
+    for (const title of Array.from(document.querySelectorAll<HTMLElement>("[data-title]"))) {
+      title.dispatchEvent(new Event("pointerenter"));
+    }
+
+    expect(resolved(chars)).toEqual(chars);
+    expect(scriptedEntranceRunning()).toBe(false);
+    expect(seen).toEqual([true, false]);
+    stopWatching();
+    delete document.documentElement.dataset.flight;
+  });
+
   it("finishes the sweep when the motion control skips", () => {
     mockReduced();
     const chars = renderTitles();

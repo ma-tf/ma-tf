@@ -63,7 +63,7 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
   const duration = options.duration ?? HOME_RESOLVE_MS;
   const interval = duration / frames;
   const random = options.random ?? Math.random;
-  const remaining = new Set(chars);
+  const remaining = new Set(chars.filter((char) => char.dataset.resolved === undefined));
   const timers = new Map<HTMLElement, number>();
   let done = false;
   let releaseSfx: (() => void) | undefined;
@@ -111,15 +111,20 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
     );
   };
 
+  const starts: number[] = [];
   chars.forEach((char, index) => {
+    if (!remaining.has(char)) return;
+    const start = startDelay + index * step;
+    starts.push(start);
     timers.set(
       char,
-      window.setTimeout(() => scramble(char, 0), startDelay + index * step),
+      window.setTimeout(() => scramble(char, 0), start),
     );
   });
-  if (chars.length > 0 && !sfxClosed) {
-    const end = startDelay + (chars.length - 1) * step + duration;
-    const release = Math.max(startDelay, end - SFX_LEAD_PASSES * loopMs("resolve"));
+  const [first = 0] = starts;
+  const last = starts.at(-1) ?? 0;
+  if (starts.length > 0 && !sfxClosed) {
+    const release = Math.max(first, last + duration - SFX_LEAD_PASSES * loopMs("resolve"));
     sfxTimer = window.setTimeout(silence, release);
   }
 
@@ -128,7 +133,7 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
     timers.clear();
   };
 
-  if (chars.length === 0) complete();
+  if (remaining.size === 0) complete();
 
   return {
     finish: () => {
@@ -153,17 +158,26 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
 }
 
 export function startTitleResolve(): () => void {
-  return startScriptedEntrance(() => {
-    const chars = Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR))
-      .sort((a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex))
-      .filter((char) => char.dataset.resolved === undefined);
-    if (chars.length === 0) return undefined;
+  return startScriptedEntrance((end) => {
+    const chars = Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR)).sort(
+      (a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex),
+    );
+    if (chars.every((char) => char.dataset.resolved !== undefined)) return undefined;
 
     const listeners = new AbortController();
     let handle: ResolveHandle | undefined;
 
     for (const title of Array.from(document.querySelectorAll<HTMLElement>(TITLE_SELECTOR))) {
-      const finishTitle = () => (handle ? handle.finishWithin(title) : settleGlyphs(title));
+      const finishTitle = () => {
+        if (handle) {
+          handle.finishWithin(title);
+          return;
+        }
+        settleGlyphs(title);
+        if (chars.some((char) => char.dataset.resolved === undefined)) return;
+        listeners.abort();
+        end();
+      };
       title.addEventListener("pointerenter", finishTitle, { signal: listeners.signal });
       title.addEventListener("focusin", finishTitle, { signal: listeners.signal });
     }
@@ -171,17 +185,14 @@ export function startTitleResolve(): () => void {
     return {
       play: () =>
         new Promise<void>((resolved) => {
-          handle = resolveGlyphs(
-            chars.filter((char) => char.dataset.resolved === undefined),
-            {
-              startDelay: HOME_RESOLVE_START_MS,
-              sound: true,
-              onFinish: () => {
-                listeners.abort();
-                resolved();
-              },
+          handle = resolveGlyphs(chars, {
+            startDelay: HOME_RESOLVE_START_MS,
+            sound: true,
+            onFinish: () => {
+              listeners.abort();
+              resolved();
             },
-          );
+          });
         }),
       finish: () => {
         listeners.abort();

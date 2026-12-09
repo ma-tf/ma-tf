@@ -19,10 +19,12 @@ release holds a louder burst near 0.4s.
 A resolve releases its hold one loop pass before its last letter is due to
 settle, so the tail rings out past the sweep's end. The schedule is fixed once
 the sweep starts, which is why the release time is set when `resolveGlyphs` is
-called (after the gate lets the entrance play) rather than at the first scramble. A hovered title settles early but does not
-move the release. The release time ignores detune, which shifts a pass by up
-to 12%. A title sweep plays about three passes before its release; a fragment,
-five to seven.
+called rather than at the first scramble: for the titles, when the flight lands;
+for a fragment, when its typing ends. A title hovered before the sweep starts
+drops out of it, and the release counts from the letters left; one hovered
+during the sweep settles early but does not move the release. The release time
+ignores detune, which shifts a pass by up to 12%. A title sweep plays about
+three passes before its release; a fragment, five to seven.
 
 ## Typewriter loop
 
