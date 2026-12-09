@@ -9,6 +9,7 @@ import { SphereBackdrop } from "@features/home/sphere";
 import { mcpPath, resourceByRel } from "@features/discovery/catalog";
 import { askEnabled } from "@lib/feature-flags";
 import { pageAccent, type PageAccent } from "@lib/page-inventory";
+import { VISIT_SCRIPT } from "@lib/root-state";
 import {
 	pageDescriptionFor,
 	pageNameFor,
@@ -82,33 +83,21 @@ const pageDescription =
 	document.documentElement.classList[isDark ? "add" : "remove"]("dark");
 </script>
 
+<script is:inline set:html={VISIT_SCRIPT}></script>
+
 <script is:inline>
-	const path = location.pathname.replace(/\/+$/, "") || "/";
-	let visited = [];
-	try {
-		const storedVisits = JSON.parse(
-			sessionStorage.getItem("visited-pages") || "[]",
-		);
-		if (Array.isArray(storedVisits)) visited = storedVisits;
-	} catch {}
-	if (visited.includes(path)) {
-		document.documentElement.dataset.motion = "revisit";
-	} else {
-		try {
-			sessionStorage.setItem("visited-pages", JSON.stringify([...visited, path]));
-		} catch {}
-		if (
-			path === "/" &&
-			matchMedia("(prefers-reduced-motion: no-preference)").matches
-		) {
-			const preload = document.createElement("link");
-			preload.rel = "preload";
-			preload.href = "/precursoralpha.woff2";
-			preload.as = "font";
-			preload.type = "font/woff2";
-			preload.crossOrigin = "anonymous";
-			document.head.append(preload);
-		}
+	if (
+		location.pathname === "/" &&
+		!document.documentElement.dataset.motion &&
+		matchMedia("(prefers-reduced-motion: no-preference)").matches
+	) {
+		const preload = document.createElement("link");
+		preload.rel = "preload";
+		preload.href = "/precursoralpha.woff2";
+		preload.as = "font";
+		preload.type = "font/woff2";
+		preload.crossOrigin = "anonymous";
+		document.head.append(preload);
 	}
 </script>
 

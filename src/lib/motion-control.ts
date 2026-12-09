@@ -1,21 +1,21 @@
-import {
-  ENTRANCE_SELECTOR,
-  finishScriptedEntrances,
-  pageHasEntrance,
-  scriptedEntranceRunning,
-  watchScriptedEntrances,
-} from "@lib/client/entrance";
-import { prefersReducedMotion } from "@lib/client/reduced-motion";
-import { forgetAllVisits, forgetVisit } from "@lib/root-state";
-import { navigate } from "astro:transitions/client";
+import { startEntrancePhase, type EntrancePhase } from "@lib/client/entrance";
 
 const CONTROL_SELECTOR = "[data-motion-control]";
-const FALLBACK_TIMEOUT = 5000;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP_PX = 10;
 const RELEASE_CLICK_WINDOW_MS = 100;
 
 type MotionMode = "skip" | "reset" | "hidden";
+
+export const MODES: Record<EntrancePhase, MotionMode> = {
+  waiting: "skip",
+  running: "skip",
+  finished: "reset",
+  skipped: "reset",
+  revisit: "reset",
+  declined: "hidden",
+  none: "hidden",
+};
 
 const LABELS: Record<Exclude<MotionMode, "hidden">, string> = {
   skip: "Skip animations",
@@ -41,11 +41,10 @@ export function startMotionControl(): () => void {
   teardown?.();
 
   activeControls = new Set(controls);
+  let mode: MotionMode = "hidden";
 
-  const running = new Set<Animation>();
-  let fallback = 0;
-
-  const setMode = (mode: MotionMode) => {
+  const entrance = startEntrancePhase((phase) => {
+    mode = MODES[phase];
     for (const control of controls) {
       control.dataset.mode = mode;
       control.dataset.sfx = mode === "reset" ? "click hover focus" : "click";
@@ -53,25 +52,7 @@ export function startMotionControl(): () => void {
       control.setAttribute("aria-label", LABELS[mode]);
       control.setAttribute("title", TITLES[mode]);
     }
-  };
-
-  const settleIfIdle = () => {
-    if (running.size === 0 && !scriptedEntranceRunning()) setMode("reset");
-  };
-
-  const settle = (animation: Animation) => {
-    running.delete(animation);
-    settleIfIdle();
-  };
-
-  const isResetMode = () => controls[0]?.dataset.mode === "reset";
-
-  const replayHere = () => void navigate(window.location.href, { history: "replace" });
-
-  const replayEveryPage = () => {
-    forgetAllVisits();
-    replayHere();
-  };
+  });
 
   let pressTimer = 0;
   let pressOrigin: { x: number; y: number } | null = null;
@@ -84,11 +65,11 @@ export function startMotionControl(): () => void {
   const onPointerDown = (event: PointerEvent) => {
     cancelPress();
     swallowReleaseClick = false;
-    if (event.pointerType !== "touch" || !isResetMode()) return;
+    if (event.pointerType !== "touch" || mode !== "reset") return;
     pressOrigin = { x: event.clientX, y: event.clientY };
     pressTimer = window.setTimeout(() => {
       pressOrigin = null;
-      if (!isResetMode()) return;
+      if (mode !== "reset") return;
       swallowReleaseClick = true;
       const released = new AbortController();
       const release = () => {
@@ -100,7 +81,7 @@ export function startMotionControl(): () => void {
       const releaseOptions = { capture: true, signal: released.signal };
       window.addEventListener("pointerup", release, releaseOptions);
       window.addEventListener("pointercancel", release, releaseOptions);
-      replayEveryPage();
+      entrance.replay(true);
     }, LONG_PRESS_MS);
   };
 
@@ -119,18 +100,8 @@ export function startMotionControl(): () => void {
       swallowReleaseClick = false;
       return;
     }
-    if (isResetMode()) {
-      if (event.shiftKey) {
-        replayEveryPage();
-        return;
-      }
-      forgetVisit(location.pathname);
-      replayHere();
-    } else {
-      document.documentElement.dataset.motion = "skipped";
-      finishScriptedEntrances();
-      setMode("reset");
-    }
+    if (mode === "reset") entrance.replay(event.shiftKey);
+    else if (mode === "skip") entrance.skip();
   };
 
   const listenerScope = new AbortController();
@@ -144,47 +115,14 @@ export function startMotionControl(): () => void {
     control.addEventListener("pointerleave", cancelPress, options);
     control.addEventListener("contextmenu", onContextMenu, options);
   }
-  const stopWatching = watchScriptedEntrances((started) => {
-    if (started) setMode("skip");
-    else settleIfIdle();
-  });
 
   teardown = () => {
-    window.clearTimeout(fallback);
     cancelPress();
     listenerScope.abort();
-    stopWatching();
-    running.clear();
+    entrance.stop();
     activeControls = new Set();
     teardown = null;
   };
-
-  let mode: MotionMode | null = null;
-  if (prefersReducedMotion() || !pageHasEntrance()) mode = "hidden";
-  else if (document.documentElement.dataset.motion) mode = "reset";
-  if (mode) {
-    setMode(mode);
-    return stopMotionControl;
-  }
-
-  setMode("skip");
-
-  const watch = (animation: Animation) => {
-    if (animation.playState === "finished") return;
-    running.add(animation);
-    void animation.finished.then(
-      () => settle(animation),
-      () => settle(animation),
-    );
-  };
-
-  document
-    .querySelectorAll<HTMLElement>(ENTRANCE_SELECTOR)
-    .forEach((element) => element.getAnimations().forEach(watch));
-
-  settleIfIdle();
-
-  fallback = window.setTimeout(settleIfIdle, FALLBACK_TIMEOUT);
 
   return stopMotionControl;
 }

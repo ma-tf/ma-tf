@@ -2,11 +2,30 @@ import { BEFORE_SWAP_EVENT } from "@lib/page-lifecycle";
 
 const VISITED_KEY = "visited-pages";
 const THEME_KEY = "theme";
+const TRAILING_SLASHES = /\/+$/;
+const REVISIT = "revisit";
+
+export const VISIT_SCRIPT = `(() => {
+  const key = ${JSON.stringify(VISITED_KEY)};
+  const path = location.pathname.replace(${String(TRAILING_SLASHES)}, "") || "/";
+  let visited = [];
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(key) || "[]");
+    if (Array.isArray(stored)) visited = stored.filter((entry) => typeof entry === "string");
+  } catch {}
+  if (visited.includes(path)) {
+    document.documentElement.dataset.motion = ${JSON.stringify(REVISIT)};
+    return;
+  }
+  try {
+    sessionStorage.setItem(key, JSON.stringify([...visited, path]));
+  } catch {}
+})();`;
 
 type BeforeSwap = Event & { newDocument: Document; to: URL };
 
 export function visitPath(pathname: string): string {
-  return pathname.replace(/\/+$/, "") || "/";
+  return pathname.replace(TRAILING_SLASHES, "") || "/";
 }
 
 function readVisited(): string[] {
@@ -52,8 +71,12 @@ export function carryRootState(next: Document, to: URL): void {
     dark = true;
   }
   root.classList.toggle("dark", dark);
-  if (recordVisit(to.pathname)) root.dataset.motion = "revisit";
+  if (recordVisit(to.pathname)) root.dataset.motion = REVISIT;
   else delete root.dataset.motion;
+}
+
+export function markMotionSkipped(root: Document): void {
+  root.documentElement.dataset.motion = "skipped";
 }
 
 let started = false;

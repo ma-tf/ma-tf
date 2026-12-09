@@ -12,24 +12,33 @@ obvious:
 - A [sphere flight](motion-transitions.md#entrances) holds a first visit's
   entrance until it lands; a revisit stays a revisit.
 - The entrance selector in `src/lib/client/entrance.ts` is held by a test to the
-  `:is(...)` entrance rule in `global.css`; change both together.
-- `src/lib/client/entrance.ts` is the only reader of `data-flight`.
-  `gateEntrance` holds a start until the flight lands and says what a decline
+  `:is(...)` entrance rule in `global.css`; change both together. Finish
+  detection counts only animations named in `ENTRANCE_KEYFRAMES`.
+- `src/lib/client/entrance.ts` is the only reader of `data-flight`, and
+  `src/lib/root-state.ts` the only writer of `data-motion`: the pre-paint
+  script is its `VISIT_SCRIPT`.
+- `gateEntrance` holds a start until the flight lands and says what a decline
   does: `drop` it, checked again on landing so a skip in flight drops it too;
   `start` at once; or `hold` as if not declined. `startScriptedEntrance` adds
-  the motion control's registration.
+  a registration that holds the phase on running.
+- `startEntrancePhase` owns the phase. The control maps waiting and running to
+  skip, finished, skipped and revisit to reset, and declined and none to
+  hidden. Running lasts while a scripted entrance is registered or an entrance
+  animation is unfinished; when the last one ends it scans the entrance
+  elements again, and an `animationstart` on one runs it again, so entrances
+  that start late, such as the projects rows after the typewriter, keep skip.
+  Five seconds after the last entrance started it forces finished.
 - A skip finishes every scripted entrance through `finishScriptedEntrances()`
   without naming any of them. A scripted entrance's `play` returns a promise;
   the registration ends and is announced when it settles, fails or throws, on
-  a skip, or when the entrance calls the `end` it was prepared with, so the
-  control cannot stick on skip. Teardown cancels the entrance and removes the
-  registration without announcing it: the next page's control sets its own
-  state.
-- The control is server-rendered hidden and takes its first state from
-  `data-motion` when the header island starts it, so a revisit never flashes
-  the skip icon.
-- In reset mode a shift-click or a 500ms touch long-press clears the whole
-  `visited-pages` store first. The long-press swallows its release click even
-  after the replay has rebuilt the control, and the button sets
+  a skip, or when the entrance calls the `end` it was prepared with. Teardown
+  cancels the entrance and removes the registration without announcing it:
+  the next page's control sets its own state.
+- The control is server-rendered hidden and takes its first state from the
+  phase when the header island starts it, so a revisit never flashes the skip
+  icon.
+- In reset mode a shift-click or a 500ms touch long-press replays with the
+  whole `visited-pages` store forgotten. The long-press swallows its release
+  click even after the replay has rebuilt the control, and the button sets
   `touch-action: none` and suppresses the callout so the browser cannot cancel
   or hijack the press.

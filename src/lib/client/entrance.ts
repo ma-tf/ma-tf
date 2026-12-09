@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from "@lib/client/reduced-motion";
+import { forgetAllVisits, forgetVisit, markMotionSkipped } from "@lib/root-state";
 
 export const ENTRANCE_SELECTOR =
   '[class*="animate-fade-up"], [class*="animate-fade-in"]:not([class*="animate-fade-in-scroll"])';
@@ -10,6 +11,7 @@ export const ENTRANCE_KEYFRAMES: ReadonlySet<string> = new Set([
 
 export const TYPEWRITER_SELECTOR = "[data-typewriter]";
 const FLIGHT_ATTRIBUTE = "data-flight";
+const FALLBACK_TIMEOUT = 5000;
 
 type Cleanup = () => void;
 type Start = () => Cleanup | void;
@@ -20,6 +22,21 @@ export type EntranceGate = {
   declined: "drop" | "start" | "hold";
   delay?: number;
   dropped?: () => void;
+};
+
+export type EntrancePhase =
+  | "waiting"
+  | "running"
+  | "finished"
+  | "skipped"
+  | "revisit"
+  | "declined"
+  | "none";
+
+type EntranceControl = {
+  skip: () => void;
+  replay: (everyPage?: boolean) => void;
+  stop: Cleanup;
 };
 
 export type ScriptedEntrance = {
@@ -39,6 +56,20 @@ function entranceDeclined(root: Document) {
 
 export function pageHasEntrance(root: ParentNode = document) {
   return root.querySelector(`${ENTRANCE_SELECTOR}, ${TYPEWRITER_SELECTOR}`) !== null;
+}
+
+function whenLanded(html: HTMLElement, land: () => void): Cleanup {
+  if (!html.hasAttribute(FLIGHT_ATTRIBUTE)) {
+    land();
+    return noop;
+  }
+  const watching = new MutationObserver(() => {
+    if (html.hasAttribute(FLIGHT_ATTRIBUTE)) return;
+    watching.disconnect();
+    land();
+  });
+  watching.observe(html, { attributes: true, attributeFilter: [FLIGHT_ATTRIBUTE] });
+  return () => watching.disconnect();
 }
 
 export function gateEntrance(
@@ -69,22 +100,10 @@ export function gateEntrance(
     timer = window.setTimeout(run, delay);
   };
 
-  const html = root.documentElement;
-  let observer: MutationObserver | undefined;
-  if (html.hasAttribute(FLIGHT_ATTRIBUTE)) {
-    const watching = new MutationObserver(() => {
-      if (html.hasAttribute(FLIGHT_ATTRIBUTE)) return;
-      watching.disconnect();
-      land();
-    });
-    watching.observe(html, { attributes: true, attributeFilter: [FLIGHT_ATTRIBUTE] });
-    observer = watching;
-  } else {
-    land();
-  }
+  const stopLanding = whenLanded(root.documentElement, land);
 
   return () => {
-    observer?.disconnect();
+    stopLanding();
     if (timer) window.clearTimeout(timer);
     cleanup?.();
   };
@@ -167,4 +186,120 @@ export function watchScriptedEntrances(watcher: (started: boolean) => void): Cle
   return () => {
     watchers.delete(watcher);
   };
+}
+
+export function startEntrancePhase(
+  onPhase: (phase: EntrancePhase) => void,
+  root: Document = document,
+): EntranceControl {
+  const view = root.defaultView ?? window;
+  const tracked = new Set<Animation>();
+  const seen = new WeakSet<Animation>();
+  const listening = new AbortController();
+  let phase: EntrancePhase | undefined;
+  let landed = false;
+  let fallback = 0;
+  let stopLanding = noop;
+  let stopWatching = noop;
+
+  const show = (next: EntrancePhase) => {
+    if (next === phase) return;
+    phase = next;
+    onPhase(next);
+  };
+
+  const quit = () => {
+    listening.abort();
+    stopLanding();
+    stopWatching();
+    view.clearTimeout(fallback);
+    tracked.clear();
+  };
+
+  const arm = () => {
+    view.clearTimeout(fallback);
+    fallback = view.setTimeout(() => {
+      quit();
+      show("finished");
+    }, FALLBACK_TIMEOUT);
+  };
+
+  const track = (animation: Animation) => {
+    const { animationName } = animation as CSSAnimation;
+    if (seen.has(animation) || animation.playState === "finished") return;
+    if (!ENTRANCE_KEYFRAMES.has(animationName)) return;
+    seen.add(animation);
+    tracked.add(animation);
+    arm();
+    const done = () => {
+      if (tracked.delete(animation)) update();
+    };
+    void animation.finished.then(done, done);
+  };
+
+  const update = () => {
+    if (listening.signal.aborted) return;
+    if (!landed) {
+      show("waiting");
+      return;
+    }
+    if (tracked.size === 0 && !scriptedEntranceRunning()) {
+      for (const element of Array.from(root.querySelectorAll(ENTRANCE_SELECTOR))) {
+        element.getAnimations().forEach(track);
+      }
+    }
+    show(tracked.size > 0 || scriptedEntranceRunning() ? "running" : "finished");
+  };
+
+  const control: EntranceControl = {
+    skip: () => {
+      if (phase !== "waiting" && phase !== "running") return;
+      quit();
+      markMotionSkipped(root);
+      finishScriptedEntrances();
+      show("skipped");
+    },
+    replay: (everyPage = false) => {
+      if (everyPage) forgetAllVisits();
+      else forgetVisit(view.location.pathname);
+      const { href } = view.location;
+      void import("astro:transitions/client").then(({ navigate }) =>
+        navigate(href, { history: "replace" }),
+      );
+    },
+    stop: quit,
+  };
+
+  const { motion } = root.documentElement.dataset;
+  let settled: EntrancePhase | undefined;
+  if (prefersReducedMotion()) settled = "declined";
+  else if (!pageHasEntrance(root)) settled = "none";
+  else if (motion) settled = motion === "revisit" ? "revisit" : "skipped";
+  if (settled) {
+    show(settled);
+    return control;
+  }
+
+  root.addEventListener(
+    "animationstart",
+    (event) => {
+      const { target } = event;
+      if (!(target instanceof Element) || !target.matches(ENTRANCE_SELECTOR)) return;
+      target.getAnimations().forEach(track);
+      update();
+    },
+    { capture: true, signal: listening.signal },
+  );
+  stopWatching = watchScriptedEntrances((started) => {
+    if (started) arm();
+    update();
+  });
+  arm();
+  stopLanding = whenLanded(root.documentElement, () => {
+    landed = true;
+    arm();
+    update();
+  });
+  if (!landed) show("waiting");
+  return control;
 }

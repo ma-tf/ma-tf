@@ -24,8 +24,9 @@ its entrance at all cannot wait for any script that runs after it.
   `sessionStorage` (`visited-pages`), so a return within the tab skips the load
   entrance and a new tab plays it once.
 - **The revisit decision is made before paint.** An inline script in
-  `Layout.astro` reads the store and sets `data-motion="revisit"` on `<html>`
-  before the body is parsed; CSS keys off `data-motion`, so a revisit never
+  `Layout.astro`, generated from `src/lib/root-state.ts` so the store's key and
+  path normalisation live once, reads the store and sets
+  `data-motion="revisit"` on `<html>` before the body is parsed; CSS keys off `data-motion`, so a revisit never
   flashes an entrance. Revisits finish entrances at once rather than removing
   them, so [the fold](../motion-reveal.md#the-fold) still sees them, and leave
   scroll reveals playing because they answer the reader's own scrolling. A skip
@@ -52,6 +53,14 @@ full reload, and the revisit decision for in-site navigations is written onto
 the incoming document before the swap, because the router does not re-run the
 inline script.
 
+**Amendment: one owner for the entrance phase.** `src/lib/client/entrance.ts`
+owns the entrance phase (waiting for a flight, running, finished, skipped,
+revisit, declined, none) and its finish detection, for CSS and scripted
+entrances alike, including entrances that start late. The control only maps a
+phase to a state and calls the phase's skip and replay; skip shows while a
+flight is still flying. The timeout fallback forces reset rather than checking
+again, and `src/lib/root-state.ts` alone writes `data-motion`.
+
 ## Consequences
 
 ### Positive
@@ -70,11 +79,11 @@ inline script.
 - The control is standing rather than transient on any page with an entrance,
   and a return within the tab shows no entrance, so content appears immediately
   and can read as abrupt.
-- The `visited-pages` key and pathname normalisation live in both the inline
-  script and `src/lib/root-state.ts`, and a new entrance utility must be added to
-  the entrance rule, the reduced-motion off-switches and the entrance selector.
-- Detecting when an entrance has finished is best-effort, with a timeout
-  fallback, and the control cannot shorten the entrance itself.
+- A new entrance utility must be added to the entrance rule, the reduced-motion
+  off-switches, the entrance selector and, if it brings new keyframes, the
+  entrance keyframes.
+- Detecting when an entrance has finished is best-effort: a fallback forces
+  reset five seconds after the last entrance started, even if one still runs.
 
 ## Applied To
 

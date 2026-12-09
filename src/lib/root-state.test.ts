@@ -3,9 +3,12 @@ import {
   carryRootState,
   forgetAllVisits,
   forgetVisit,
+  markMotionSkipped,
   recordVisit,
+  VISIT_SCRIPT,
   visitPath,
 } from "@lib/root-state";
+import { runInNewContext } from "node:vm";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 function nextDocument() {
@@ -15,7 +18,15 @@ function nextDocument() {
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
+  delete document.documentElement.dataset.motion;
 });
+
+function runVisitScript(pathname: string) {
+  history.replaceState(null, "", pathname);
+  delete document.documentElement.dataset.motion;
+  runInNewContext(VISIT_SCRIPT, { location, sessionStorage, document });
+  return document.documentElement.dataset.motion;
+}
 
 describe("visit records", () => {
   it("normalises trailing slashes", () => {
@@ -76,5 +87,31 @@ describe("carryRootState", () => {
     const again = nextDocument();
     carryRootState(again, new URL("https://m4t.tf/cv"));
     expect(again.documentElement.dataset.motion).toBe("revisit");
+  });
+});
+
+describe("the before-paint visit script", () => {
+  it.each(["/", "/about", "/about/", "/posts/a//"])("agrees with recordVisit on %s", (path) => {
+    expect(runVisitScript(path)).toBeUndefined();
+    expect(recordVisit(path)).toBe(true);
+    expect(runVisitScript(path.endsWith("/") ? visitPath(path) : `${path}/`)).toBe("revisit");
+
+    sessionStorage.clear();
+    expect(recordVisit(path)).toBe(false);
+    expect(runVisitScript(path)).toBe("revisit");
+  });
+
+  it("keeps the visits it cannot read out of the record, as recordVisit does", () => {
+    sessionStorage.setItem("visited-pages", JSON.stringify([1, "/cv"]));
+    runVisitScript("/about");
+    expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "")).toEqual(["/cv", "/about"]);
+    expect(runVisitScript("/cv/")).toBe("revisit");
+  });
+});
+
+describe("markMotionSkipped", () => {
+  it("marks the page skipped", () => {
+    markMotionSkipped(document);
+    expect(document.documentElement.dataset.motion).toBe("skipped");
   });
 });

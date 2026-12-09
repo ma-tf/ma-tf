@@ -6,11 +6,16 @@ import {
   gateEntrance,
   pageHasEntrance,
   scriptedEntranceRunning,
+  startEntrancePhase,
   startScriptedEntrance,
   watchScriptedEntrances,
+  type EntrancePhase,
 } from "@lib/client/entrance";
+import { navigate } from "astro:transitions/client";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("astro:transitions/client", () => ({ navigate: vi.fn() }));
 
 const html = () => document.documentElement;
 
@@ -328,6 +333,195 @@ describe("scripted entrances", () => {
     startScriptedEntrance(prepare);
 
     expect(prepare).not.toHaveBeenCalled();
+  });
+});
+
+describe("startEntrancePhase", () => {
+  type Running = Animation & { end: () => void };
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  function animation(playState: AnimationPlayState = "running"): Running {
+    const settle = { end: () => {} };
+    const finished = new Promise<void>((resolve) => {
+      settle.end = resolve;
+    });
+    if (playState === "finished") settle.end();
+    return { animationName: "fadeUpFade", playState, finished, end: () => settle.end() } as never;
+  }
+
+  function entrance(...animations: Animation[]) {
+    const element = document.createElement("div");
+    element.className = "animate-fade-up";
+    element.getAnimations = () => animations;
+    document.body.append(element);
+    return element;
+  }
+
+  function phases() {
+    const seen: EntrancePhase[] = [];
+    const control = startEntrancePhase((phase) => seen.push(phase));
+    return { seen, control };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.mocked(navigate).mockClear();
+    sessionStorage.clear();
+  });
+
+  it.each<[string, () => void, EntrancePhase]>([
+    ["reduced motion", () => mockReduced(true), "declined"],
+    ["no entrance", () => (document.body.innerHTML = ""), "none"],
+    ["a revisit", () => (html().dataset.motion = "revisit"), "revisit"],
+    ["a skip already taken", () => (html().dataset.motion = "skipped"), "skipped"],
+  ])("settles at once on %s", (_, arrange, expected) => {
+    entrance(animation());
+    arrange();
+    expect(phases().seen).toEqual([expected]);
+  });
+
+  it("finishes at once when the entrances already have", () => {
+    entrance(animation("finished"));
+    expect(phases().seen).toEqual(["finished"]);
+  });
+
+  it("ignores animations that are not entrances", () => {
+    entrance(Object.assign(animation(), { animationName: "caret-blink" }));
+    expect(phases().seen).toEqual(["finished"]);
+  });
+
+  it("runs until the last entrance finishes", async () => {
+    const first = animation();
+    const second = animation();
+    entrance(first, second);
+    const { seen } = phases();
+
+    first.end();
+    await flush();
+    expect(seen).toEqual(["running"]);
+    second.end();
+    await flush();
+    expect(seen).toEqual(["running", "finished"]);
+  });
+
+  it("waits for the flight, then runs once it lands", async () => {
+    html().dataset.flight = "left";
+    const fade = animation();
+    entrance(fade);
+    const { seen } = phases();
+
+    delete html().dataset.flight;
+    await flush();
+    fade.end();
+    await flush();
+
+    expect(seen).toEqual(["waiting", "running", "finished"]);
+  });
+
+  it("skips while waiting, marking the page skipped and finishing scripted entrances", async () => {
+    html().dataset.flight = "left";
+    entrance(animation());
+    const run = { play: vi.fn(() => new Promise(() => {})), finish: vi.fn(), cancel: vi.fn() };
+    startScriptedEntrance(() => run);
+    const { seen, control } = phases();
+
+    control.skip();
+    delete html().dataset.flight;
+    await flush();
+
+    expect(seen).toEqual(["waiting", "skipped"]);
+    expect(html().dataset.motion).toBe("skipped");
+    expect(run.finish).toHaveBeenCalledOnce();
+    expect(run.play).not.toHaveBeenCalled();
+  });
+
+  it("keeps running through an entrance that starts as another ends", async () => {
+    const first = animation();
+    const late = animation();
+    const lateElement = entrance();
+    entrance(first);
+    const { seen } = phases();
+
+    lateElement.getAnimations = () => [late];
+    first.end();
+    await flush();
+    expect(seen).toEqual(["running"]);
+
+    late.end();
+    await flush();
+    expect(seen).toEqual(["running", "finished"]);
+  });
+
+  it("runs again when an entrance starts after the others have finished", async () => {
+    const element = entrance(animation("finished"));
+    const { seen } = phases();
+
+    const late = animation();
+    element.getAnimations = () => [late];
+    element.dispatchEvent(new Event("animationstart", { bubbles: true }));
+    expect(seen).toEqual(["finished", "running"]);
+
+    late.end();
+    await flush();
+    expect(seen).toEqual(["finished", "running", "finished"]);
+  });
+
+  it("runs while a scripted entrance is registered", () => {
+    entrance();
+    const { seen } = phases();
+    const ends: (() => void)[] = [];
+    startScriptedEntrance((end) => {
+      ends.push(end);
+      return { play: () => new Promise(() => {}), finish: () => {}, cancel: () => {} };
+    });
+
+    for (const end of ends) end();
+    expect(seen).toEqual(["finished", "running", "finished"]);
+  });
+
+  it("forces the finish five seconds after the last entrance started", async () => {
+    vi.useFakeTimers();
+    entrance(animation());
+    const { seen } = phases();
+    await vi.advanceTimersByTimeAsync(4000);
+    startScriptedEntrance(() => ({
+      play: () => new Promise(() => {}),
+      finish: () => {},
+      cancel: () => {},
+    }));
+
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(seen).toEqual(["running"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(seen).toEqual(["running", "finished"]);
+    expect(scriptedEntranceRunning()).toBe(true);
+  });
+
+  it("replays this page, or every page, by forgetting visits", async () => {
+    sessionStorage.setItem("visited-pages", JSON.stringify([location.pathname, "/elsewhere"]));
+    entrance();
+    const { control } = phases();
+
+    control.replay();
+    expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "")).toEqual(["/elsewhere"]);
+    control.replay(true);
+    expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "")).toEqual([]);
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
+    expect(navigate).toHaveBeenCalledTimes(2);
+    expect(navigate).toHaveBeenCalledWith(location.href, { history: "replace" });
+  });
+
+  it("reports nothing once stopped", async () => {
+    const fade = animation();
+    entrance(fade);
+    const { seen, control } = phases();
+
+    control.stop();
+    fade.end();
+    await flush();
+
+    expect(seen).toEqual(["running"]);
   });
 });
 

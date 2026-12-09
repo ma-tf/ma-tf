@@ -1,20 +1,23 @@
 // @vitest-environment happy-dom
-import {
-  finishScriptedEntrances,
-  scriptedEntranceRunning,
-  startScriptedEntrance,
-} from "@lib/client/entrance";
-import { startMotionControl } from "@lib/motion-control";
-import { navigate } from "astro:transitions/client";
+import { startEntrancePhase, type EntrancePhase } from "@lib/client/entrance";
+import { MODES, startMotionControl } from "@lib/motion-control";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-vi.mock("astro:transitions/client", () => ({ navigate: vi.fn() }));
+const entrance = vi.hoisted(() => ({
+  show: (_phase: string) => {},
+  skip: vi.fn(),
+  replay: vi.fn(),
+  stop: vi.fn(),
+}));
 
-const originalMatchMedia = window.matchMedia.bind(window);
+vi.mock("@lib/client/entrance", () => ({
+  startEntrancePhase: vi.fn((onPhase: (phase: string) => void) => {
+    entrance.show = onPhase;
+    return { skip: entrance.skip, replay: entrance.replay, stop: entrance.stop };
+  }),
+}));
 
-function setReducedMotion(matches: boolean) {
-  window.matchMedia = (query: string) => ({ matches, media: query }) as MediaQueryList;
-}
+let stop = () => {};
 
 function renderControl() {
   document.body.insertAdjacentHTML(
@@ -27,172 +30,83 @@ function renderControl() {
   return control;
 }
 
-function addEntrance() {
-  const entrance = document.createElement("div");
-  entrance.className = "animate-fade-up";
-  document.body.append(entrance);
-  return entrance;
-}
-
-function finishedAnimation() {
-  return { playState: "finished", finished: Promise.resolve() } as unknown as Animation;
-}
-
-function runningAnimation() {
-  return {
-    playState: "running",
-    finished: new Promise<Animation>(() => {}),
-  } as unknown as Animation;
-}
-
-function scriptedEntrance() {
-  const settle = { end: () => {} };
-  const finish = vi.fn();
-  startScriptedEntrance(() => ({
-    play: () =>
-      new Promise<void>((resolve) => {
-        settle.end = resolve;
-      }),
-    finish,
-    cancel: () => {},
-  }));
-  return { end: () => settle.end(), finish };
+function start(phase: EntrancePhase) {
+  stop = startMotionControl();
+  entrance.show(phase);
 }
 
 function press(control: HTMLElement, type: string, pointerType: string, clientX = 0) {
   control.dispatchEvent(new PointerEvent(type, { pointerType, clientX, clientY: 0 }));
 }
 
-function currentPath() {
-  return location.pathname.replace(/\/+$/, "") || "/";
-}
-
-function visitedPages(): unknown {
-  return JSON.parse(sessionStorage.getItem("visited-pages") ?? "[]");
-}
-
 beforeEach(() => {
   document.body.innerHTML = "";
-  document.documentElement.removeAttribute("data-motion");
-  sessionStorage.clear();
-  setReducedMotion(false);
 });
 
 afterEach(() => {
-  finishScriptedEntrances();
-  vi.restoreAllMocks();
-  vi.mocked(navigate).mockClear();
-  window.matchMedia = originalMatchMedia;
+  stop();
+  vi.clearAllMocks();
 });
 
 describe("startMotionControl", () => {
-  it("hides the control when reduced motion is preferred", () => {
-    setReducedMotion(true);
+  it.each<[EntrancePhase, string]>([
+    ["waiting", "skip"],
+    ["running", "skip"],
+    ["finished", "reset"],
+    ["skipped", "reset"],
+    ["revisit", "reset"],
+    ["declined", "hidden"],
+    ["none", "hidden"],
+  ])("shows the %s phase as %s", (phase, mode) => {
+    expect(MODES[phase]).toBe(mode);
     const control = renderControl();
-    addEntrance();
-
-    startMotionControl();
-
-    expect(control.dataset.mode).toBe("hidden");
+    start(phase);
+    expect(control.dataset.mode).toBe(mode);
   });
 
-  it("hides the control when the page has no entrance", () => {
-    const control = renderControl();
+  it("labels each mode and keeps every control in sync", () => {
+    const first = renderControl();
+    const second = renderControl();
 
-    startMotionControl();
+    start("running");
+    expect(second.getAttribute("aria-label")).toBe("Skip animations");
 
-    expect(control.dataset.mode).toBe("hidden");
+    entrance.show("finished");
+    expect(first.dataset.mode).toBe("reset");
+    expect(second.dataset.mode).toBe("reset");
+    expect(first.getAttribute("aria-label")).toBe("Reset animations");
+    expect(first.dataset.sfx).toBe("click hover focus");
   });
 
-  it("detects responsive-prefixed entrances such as md:animate-fade-in", () => {
-    const entrance = document.createElement("div");
-    entrance.className = "md:animate-fade-in";
-    document.body.append(entrance);
-    const control = renderControl();
-
+  it("starts one phase per set of controls and stops it on teardown", () => {
+    renderControl();
+    start("running");
     startMotionControl();
+    expect(startEntrancePhase).toHaveBeenCalledOnce();
 
-    expect(control.dataset.mode).toBe("reset");
+    stop();
+    expect(entrance.stop).toHaveBeenCalledOnce();
   });
 
-  it("ignores the scroll-driven animate-fade-in-scroll", () => {
-    const scroller = document.createElement("div");
-    scroller.className = "animate-fade-in-scroll";
-    document.body.append(scroller);
+  it("skips in skip mode, even with shift held", () => {
     const control = renderControl();
+    start("waiting");
 
-    startMotionControl();
-
-    expect(control.dataset.mode).toBe("hidden");
-  });
-
-  it("starts in reset mode on a repeat visit", () => {
-    document.documentElement.dataset.motion = "skipped";
-    addEntrance();
-    const control = renderControl();
-
-    startMotionControl();
-
-    expect(control.dataset.mode).toBe("reset");
-    expect(control.getAttribute("aria-label")).toBe("Reset animations");
-  });
-
-  it("skip click marks the visit skipped and flips to reset", () => {
-    addEntrance().getAnimations = () => [runningAnimation()];
-    const control = renderControl();
-
-    startMotionControl();
-
-    expect(control.dataset.mode).toBe("skip");
-    expect(control.getAttribute("aria-label")).toBe("Skip animations");
-
-    control.click();
-
-    expect(document.documentElement.dataset.motion).toBe("skipped");
-    expect(control.dataset.mode).toBe("reset");
-  });
-
-  it("reset click forgets the current page and replays it in place", () => {
-    sessionStorage.setItem("visited-pages", JSON.stringify([currentPath(), "/elsewhere"]));
-    document.documentElement.dataset.motion = "skipped";
-    addEntrance();
-    const control = renderControl();
-
-    startMotionControl();
-
-    expect(control.dataset.mode).toBe("reset");
-
-    control.click();
-
-    expect(visitedPages()).toEqual(["/elsewhere"]);
-    expect(navigate).toHaveBeenCalledWith(window.location.href, { history: "replace" });
-  });
-
-  it("shift-click in reset mode forgets every page and replays this one", () => {
-    sessionStorage.setItem("visited-pages", JSON.stringify(["/", "/about", "/elsewhere"]));
-    document.documentElement.dataset.motion = "revisit";
-    addEntrance();
-    const control = renderControl();
-
-    startMotionControl();
     control.dispatchEvent(new MouseEvent("click", { shiftKey: true }));
 
-    expect(visitedPages()).toEqual([]);
-    expect(navigate).toHaveBeenCalledWith(window.location.href, { history: "replace" });
+    expect(entrance.skip).toHaveBeenCalledOnce();
+    expect(entrance.replay).not.toHaveBeenCalled();
   });
 
-  it("shift-click in skip mode only skips", () => {
-    sessionStorage.setItem("visited-pages", JSON.stringify(["/about"]));
-    addEntrance().getAnimations = () => [runningAnimation()];
+  it("replays this page on a click and every page on a shift-click in reset mode", () => {
     const control = renderControl();
+    start("revisit");
 
-    startMotionControl();
-    expect(control.dataset.mode).toBe("skip");
+    control.click();
     control.dispatchEvent(new MouseEvent("click", { shiftKey: true }));
 
-    expect(visitedPages()).toEqual(["/about"]);
-    expect(document.documentElement.dataset.motion).toBe("skipped");
-    expect(navigate).not.toHaveBeenCalled();
+    expect(entrance.replay.mock.calls).toEqual([[false], [true]]);
+    expect(entrance.skip).not.toHaveBeenCalled();
   });
 
   describe("touch long-press", () => {
@@ -204,81 +118,67 @@ describe("startMotionControl", () => {
       vi.useRealTimers();
     });
 
-    function revisitControl() {
-      sessionStorage.setItem("visited-pages", JSON.stringify([currentPath(), "/about"]));
-      document.documentElement.dataset.motion = "revisit";
-      addEntrance();
-      return renderControl();
-    }
-
     function release(control: HTMLElement) {
       press(control, "pointerup", "touch");
       control.click();
       vi.advanceTimersByTime(100);
     }
 
-    it("forgets every page, replays once and swallows the release click", () => {
-      const control = revisitControl();
+    it("replays every page once and swallows the release click", () => {
+      const control = renderControl();
+      start("revisit");
 
-      startMotionControl();
       press(control, "pointerdown", "touch");
       vi.advanceTimersByTime(500);
       release(control);
 
-      expect(visitedPages()).toEqual([]);
-      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(entrance.replay.mock.calls).toEqual([[true]]);
     });
 
     it("swallows the release click on the next page's control", () => {
-      const control = revisitControl();
-
-      const stop = startMotionControl();
+      const control = renderControl();
+      start("revisit");
       press(control, "pointerdown", "touch");
       vi.advanceTimersByTime(500);
       stop();
-      delete document.documentElement.dataset.motion;
-      document.querySelector<HTMLElement>(".animate-fade-up")!.getAnimations = () => [
-        runningAnimation(),
-      ];
-      startMotionControl();
+
+      start("running");
       expect(control.dataset.mode).toBe("skip");
       release(control);
 
-      expect(document.documentElement.dataset.motion).toBeUndefined();
-      expect(control.dataset.mode).toBe("skip");
-      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(entrance.skip).not.toHaveBeenCalled();
+      expect(entrance.replay).toHaveBeenCalledOnce();
     });
 
     it("stops swallowing clicks once the finger has lifted", () => {
-      const control = revisitControl();
+      const control = renderControl();
+      start("revisit");
 
-      startMotionControl();
       press(control, "pointerdown", "touch");
       vi.advanceTimersByTime(500);
       press(control, "pointerup", "touch");
       vi.advanceTimersByTime(100);
       control.click();
 
-      expect(navigate).toHaveBeenCalledTimes(2);
+      expect(entrance.replay.mock.calls).toEqual([[true], [false]]);
     });
 
-    it("leaves a short tap to reset only the current page", () => {
-      const control = revisitControl();
+    it("leaves a short tap to replay only this page", () => {
+      const control = renderControl();
+      start("finished");
 
-      startMotionControl();
       press(control, "pointerdown", "touch");
       vi.advanceTimersByTime(200);
       release(control);
       vi.advanceTimersByTime(500);
 
-      expect(visitedPages()).toEqual(["/about"]);
-      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(entrance.replay.mock.calls).toEqual([[false]]);
     });
 
     it("ignores a mouse, a pen, or a press that drifts", () => {
-      const control = revisitControl();
+      const control = renderControl();
+      start("revisit");
 
-      startMotionControl();
       for (const pointerType of ["mouse", "pen"]) {
         press(control, "pointerdown", pointerType);
         vi.advanceTimersByTime(500);
@@ -287,79 +187,19 @@ describe("startMotionControl", () => {
       press(control, "pointermove", "touch", 20);
       vi.advanceTimersByTime(500);
 
-      expect(visitedPages()).toEqual([currentPath(), "/about"]);
-      expect(navigate).not.toHaveBeenCalled();
+      expect(entrance.replay).not.toHaveBeenCalled();
     });
 
     it("does nothing in skip mode, leaving the tap to skip", () => {
-      addEntrance().getAnimations = () => [runningAnimation()];
       const control = renderControl();
+      start("running");
 
-      startMotionControl();
       press(control, "pointerdown", "touch");
       vi.advanceTimersByTime(500);
       release(control);
 
-      expect(document.documentElement.dataset.motion).toBe("skipped");
-      expect(navigate).not.toHaveBeenCalled();
+      expect(entrance.skip).toHaveBeenCalledOnce();
+      expect(entrance.replay).not.toHaveBeenCalled();
     });
-  });
-
-  it("flips to reset once entrance animations finish", () => {
-    addEntrance().getAnimations = () => [finishedAnimation()];
-    const control = renderControl();
-
-    startMotionControl();
-
-    expect(control.dataset.mode).toBe("reset");
-  });
-
-  it("keeps every control in sync", () => {
-    addEntrance().getAnimations = () => [finishedAnimation()];
-    const first = renderControl();
-    const second = renderControl();
-
-    startMotionControl();
-
-    expect(first.dataset.mode).toBe("reset");
-    expect(second.dataset.mode).toBe("reset");
-
-    scriptedEntrance();
-
-    expect(first.dataset.mode).toBe("skip");
-    expect(second.dataset.mode).toBe("skip");
-    expect(second.getAttribute("aria-label")).toBe("Skip animations");
-  });
-
-  it("stays on skip while a scripted entrance runs, until it ends", async () => {
-    addEntrance().getAnimations = () => [finishedAnimation()];
-    const control = renderControl();
-
-    startMotionControl();
-    expect(control.dataset.mode).toBe("reset");
-
-    const { end } = scriptedEntrance();
-    expect(control.dataset.mode).toBe("skip");
-    expect(control.getAttribute("aria-label")).toBe("Skip animations");
-
-    end();
-    await Promise.resolve();
-    expect(control.dataset.mode).toBe("reset");
-  });
-
-  it("starts on skip over a running scripted entrance, and skip finishes it", () => {
-    addEntrance().getAnimations = () => [finishedAnimation()];
-    const { finish } = scriptedEntrance();
-    const control = renderControl();
-
-    startMotionControl();
-    expect(control.dataset.mode).toBe("skip");
-
-    control.click();
-
-    expect(finish).toHaveBeenCalledOnce();
-    expect(scriptedEntranceRunning()).toBe(false);
-    expect(document.documentElement.dataset.motion).toBe("skipped");
-    expect(control.dataset.mode).toBe("reset");
   });
 });
