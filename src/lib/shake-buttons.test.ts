@@ -60,6 +60,7 @@ beforeEach(() => {
     playbackRate = 1;
     preservesPitch = true;
     play = vi.fn(() => Promise.resolve());
+    addEventListener = vi.fn();
 
     constructor(src: string) {
       this.src = src;

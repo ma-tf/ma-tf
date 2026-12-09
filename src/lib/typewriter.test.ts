@@ -12,7 +12,7 @@ const sfx = vi.hoisted(() => {
   return {
     holds,
     held: () => holds.filter((hold) => hold.held).length,
-    holdLoopSfx: (name: string) => {
+    holdLoop: (name: string) => {
       const hold = { name, held: true };
       holds.push(hold);
       return () => {
@@ -22,7 +22,10 @@ const sfx = vi.hoisted(() => {
   };
 });
 
-vi.mock("@lib/loop-sfx", () => ({ holdLoopSfx: sfx.holdLoopSfx }));
+vi.mock("@lib/sfx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lib/sfx")>()),
+  holdLoop: sfx.holdLoop,
+}));
 
 const START_DELAY = 4100;
 

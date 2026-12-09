@@ -1,5 +1,5 @@
 import { startScriptedEntrance, TYPEWRITER_SELECTOR } from "@lib/client/entrance";
-import { holdLoopSfx } from "@lib/loop-sfx";
+import { holdLoop } from "@lib/sfx";
 
 const CHAR_INTERVAL = 6;
 const TEXT_NODE = 3;
@@ -105,7 +105,7 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
       finish();
       return;
     }
-    if (sounding && !releaseSfx) releaseSfx = holdLoopSfx("typewriter");
+    if (sounding && !releaseSfx) releaseSfx = holdLoop("typewriter");
     character.classList.add(TYPED_CLASS);
     if (caretNode) character.after(caretNode);
     index += 1;

@@ -1,4 +1,4 @@
-import { isSfxMuted, sfxAudio } from "@lib/sfx";
+import { type SfxClip, sfxClip } from "@lib/sfx";
 
 const SHAKE_SELECTOR = "[data-shake]";
 const SHAKE_CLASS = "animate-bird-shake";
@@ -11,25 +11,17 @@ export function startShakeButtons(root: ParentNode = document): () => void {
   );
   if (buttons.length === 0) return () => {};
 
-  const sounds = new Map<string, HTMLAudioElement>();
+  const sounds = new Map<string, SfxClip>();
 
   for (const button of buttons) {
     bound.add(button);
     const src = button.dataset.shakeSound;
     if (src && !sounds.has(src)) {
-      const audio = sfxAudio(src);
-      audio.preload = "auto";
-      audio.preservesPitch = false;
-      sounds.set(src, audio);
+      sounds.set(src, sfxClip(src, { preservesPitch: false }));
     }
 
     button.addEventListener("click", () => {
-      const audio = src ? sounds.get(src) : undefined;
-      if (audio) {
-        audio.currentTime = 0;
-        audio.playbackRate = Number(button.dataset.playbackRate ?? 1);
-        if (!isSfxMuted()) void audio.play().catch(() => {});
-      }
+      if (src) sounds.get(src)?.play(Number(button.dataset.playbackRate ?? 1));
 
       const target = button.querySelector<HTMLElement>(":scope > *");
       if (!target) return;
@@ -40,6 +32,6 @@ export function startShakeButtons(root: ParentNode = document): () => void {
   }
 
   return () => {
-    for (const audio of sounds.values()) audio.pause();
+    for (const sound of sounds.values()) sound.stop();
   };
 }

@@ -61,12 +61,7 @@ type Voice = { source: AudioBufferSourceNode; gain: GainNode; loop: boolean };
 
 const voices: Voice[] = [];
 const loops = new Set<() => void>();
-
-export function sfxAudio(src?: string): HTMLAudioElement {
-  const audio = new Audio(src);
-  audio.volume = SFX_VOLUME;
-  return audio;
-}
+const clips = new Set<HTMLAudioElement>();
 
 export function isSfxMuted(): boolean {
   try {
@@ -83,7 +78,10 @@ export function setSfxMuted(muted: boolean): void {
   } catch {
     return;
   }
-  if (muted) for (const silence of Array.from(loops)) silence();
+  if (!muted) return;
+  for (const silence of Array.from(loops)) silence();
+  for (const audio of Array.from(clips)) audio.pause();
+  clips.clear();
 }
 
 function wakeContext(): AudioContext | null {
@@ -171,16 +169,35 @@ export function playSfx(name: SfxName = "default", maxMs?: number) {
   }
 }
 
-export function loopSeconds(name: SfxName): number | undefined {
-  return LOOP_END_S[name];
+type LoopName = Extract<SfxName, "resolve" | "typewriter">;
+type Loop = { stop: () => void; playing: () => boolean };
+
+const holds = new Map<LoopName, { active: number; sound: Loop | undefined }>();
+
+export function loopMs(name: LoopName): number {
+  return (LOOP_END_S[name] ?? 0) * 1000;
 }
 
-export type LoopSfx = { stop: () => void; playing: () => boolean };
+export function holdLoop(name: LoopName): () => void {
+  const hold = holds.get(name) ?? { active: 0, sound: undefined };
+  holds.set(name, hold);
+  hold.active += 1;
+  let held = true;
+  const release = () => {
+    if (!held) return;
+    held = false;
+    hold.active -= 1;
+    if (hold.active > 0) return;
+    hold.sound?.stop();
+    hold.sound = undefined;
+  };
+  if (hold.sound?.playing()) return release;
+  hold.sound?.stop();
+  hold.sound = undefined;
 
-export function loopSfx(name: SfxName): LoopSfx | undefined {
   const audio = wakeContext();
   const buffer = buffers.get(name);
-  if (!audio || !buffer) return undefined;
+  if (!audio || !buffer) return release;
 
   let voice: Voice | undefined;
   let stopped = false;
@@ -213,7 +230,7 @@ export function loopSfx(name: SfxName): LoopSfx | undefined {
   if (audio.state === "running") begin();
   else void audio.resume().then(begin, () => loops.delete(silence));
 
-  return {
+  hold.sound = {
     stop: () => {
       if (stopped) return;
       stopped = true;
@@ -225,6 +242,46 @@ export function loopSfx(name: SfxName): LoopSfx | undefined {
       voice.source.loop = false;
     },
     playing: () => !stopped && loops.has(silence),
+  };
+  return release;
+}
+
+export type SfxClip = {
+  play: (rate?: number) => void;
+  stop: () => void;
+  duration: () => Promise<number>;
+};
+
+export function sfxClip(src: string | undefined, { preservesPitch = true } = {}): SfxClip {
+  const audio = new Audio(src);
+  audio.volume = SFX_VOLUME;
+  audio.preload = "auto";
+  audio.preservesPitch = preservesPitch;
+  const forget = () => clips.delete(audio);
+  audio.addEventListener("ended", forget);
+  audio.addEventListener("pause", forget);
+
+  return {
+    play: (rate = 1) => {
+      if (isSfxMuted()) return;
+      audio.currentTime = 0;
+      audio.playbackRate = rate;
+      clips.add(audio);
+      void audio.play().catch(forget);
+    },
+    stop: () => {
+      audio.pause();
+      forget();
+    },
+    duration: () =>
+      new Promise((resolve) => {
+        const settle = () => {
+          if (!Number.isFinite(audio.duration) || audio.duration <= 0) return false;
+          resolve(audio.duration);
+          return true;
+        };
+        if (!settle()) audio.addEventListener("loadedmetadata", settle, { once: true });
+      }),
   };
 }
 

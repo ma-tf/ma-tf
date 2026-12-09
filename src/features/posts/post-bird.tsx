@@ -1,4 +1,4 @@
-import { isSfxMuted, sfxAudio } from "@lib/sfx";
+import { type SfxClip, sfxClip } from "@lib/sfx";
 import { cn } from "cn";
 import { useRef } from "react";
 
@@ -11,13 +11,12 @@ export function PostBird({
   audioSrc: string;
   className?: string;
 }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const soundRef = useRef<SfxClip | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
   function handleClick() {
-    if (!audioRef.current) audioRef.current = sfxAudio(audioSrc);
-    audioRef.current.currentTime = 0;
-    if (!isSfxMuted()) void audioRef.current.play().catch(() => {});
+    soundRef.current ??= sfxClip(audioSrc);
+    soundRef.current.play();
 
     const image = imageRef.current;
     if (!image) return;

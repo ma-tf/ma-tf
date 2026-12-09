@@ -16,27 +16,19 @@ const audioUrl = `${CDN_BASE}/misc/rock.ogg`;
 
 <script>
   import { onEveryPage } from "@lib/page-lifecycle";
-  import { isSfxMuted, sfxAudio } from "@lib/sfx";
+  import { sfxClip } from "@lib/sfx";
 
   onEveryPage(() => {
     const ball = document.querySelector<HTMLElement>("[data-rock-ball]");
     if (!ball) return;
 
-    const audio = sfxAudio(ball.dataset.audioSrc);
-    audio.preload = "auto";
-
-    const syncDuration = () => {
-      if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        ball.style.setProperty("--rock-duration", `${audio.duration * 800}ms`);
-      }
-    };
-
-    audio.addEventListener("loadedmetadata", syncDuration);
-    syncDuration();
+    const sound = sfxClip(ball.dataset.audioSrc);
+    void sound.duration().then((seconds) => {
+      ball.style.setProperty("--rock-duration", `${seconds * 800}ms`);
+    });
 
     ball.addEventListener("click", () => {
-      audio.currentTime = 0;
-      if (!isSfxMuted()) void audio.play().catch(() => {});
+      sound.play();
       ball.classList.remove("animate-rock-roll");
       void ball.offsetWidth;
       ball.classList.add("animate-rock-roll");
@@ -46,6 +38,6 @@ const audioUrl = `${CDN_BASE}/misc/rock.ogg`;
       ball.classList.remove("animate-rock-roll");
     });
 
-    return () => audio.pause();
+    return () => sound.stop();
   });
 </script>

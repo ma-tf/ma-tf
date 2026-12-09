@@ -13,9 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const sfx = vi.hoisted(() => ({ holds: [] as string[] }));
 
-vi.mock("@lib/loop-sfx", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@lib/loop-sfx")>()),
-  holdLoopSfx: (name: string) => {
+vi.mock("@lib/sfx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lib/sfx")>()),
+  holdLoop: (name: string) => {
     sfx.holds.push(name);
     return () => {};
   },

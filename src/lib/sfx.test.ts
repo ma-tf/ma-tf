@@ -79,6 +79,18 @@ function wait(ms = 1000) {
   now += ms;
 }
 
+function spyClips() {
+  const played: HTMLMediaElement[] = [];
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    played.push(this);
+    return Promise.resolve();
+  });
+  const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  return { played, play, pause };
+}
+
 async function setup(markup: string) {
   const sfx = await import("@lib/sfx");
   const root = document.createElement("div");
@@ -110,6 +122,7 @@ function focus(target: HTMLElement, visible: boolean) {
 
 beforeEach(() => {
   vi.resetModules();
+  window.localStorage.clear();
   starts.mockClear();
   stops.mockClear();
   played.length = 0;
@@ -291,12 +304,14 @@ describe("playSfx", () => {
 
 describe("volume", () => {
   it("scales every sound effect by the master volume", async () => {
-    const { playSfx, sfxAudio, SFX_VOLUME } = await setup("");
+    const { playSfx, sfxClip, SFX_VOLUME } = await setup("");
+    const clips = spyClips();
 
     playSfx();
+    sfxClip("/bird.ogg").play();
 
     expect(gains[0]?.gain.value).toBeCloseTo(0.2 * SFX_VOLUME);
-    expect(sfxAudio("/bird.ogg").volume).toBeCloseTo(SFX_VOLUME);
+    expect(clips.played[0]?.volume).toBeCloseTo(SFX_VOLUME);
   });
 });
 
@@ -319,10 +334,10 @@ describe("detune", () => {
       .mockReturnValueOnce(0)
       .mockReturnValueOnce(1)
       .mockReturnValueOnce(0.75);
-    const { playSfx, loopSfx } = await setup("");
+    const { playSfx, holdLoop } = await setup("");
 
     playSfx("fadeUp");
-    loopSfx("resolve");
+    holdLoop("resolve");
     playSfx("flicker");
 
     expect(sources.map((source) => source.detune.value)).toEqual([-200, 200, 100]);
@@ -338,20 +353,20 @@ describe("detune", () => {
   });
 });
 
-describe("loopSfx", () => {
-  it("loops the resolve's first quarter second and rings out into its tail when stopped", async () => {
-    const { loopSeconds, loopSfx } = await setup("");
+describe("holdLoop", () => {
+  it("loops the resolve's first quarter second and rings out into its tail when released", async () => {
+    const { holdLoop, loopMs } = await setup("");
 
-    const loop = loopSfx("resolve");
+    const release = holdLoop("resolve");
     const [source] = sources;
 
     expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/misc/resolve.ogg");
     expect(looped).toEqual([7]);
     expect(source?.loopEnd).toBe(6002 / 24_000);
-    expect(loopSeconds("resolve")).toBe(source?.loopEnd);
+    expect(loopMs("resolve")).toBe((source?.loopEnd ?? 0) * 1000);
 
-    loop?.stop();
-    loop?.stop();
+    release();
+    release();
 
     expect(source?.loop).toBe(false);
     expect(stops).not.toHaveBeenCalled();
@@ -359,29 +374,75 @@ describe("loopSfx", () => {
 
   it("loops the typewriter's first 0.29s at a fixed detune", async () => {
     const random = vi.spyOn(Math, "random").mockReturnValueOnce(0.75);
-    const { loopSfx } = await setup("");
+    const { holdLoop, loopMs } = await setup("");
 
-    loopSfx("typewriter");
+    holdLoop("typewriter");
     const [source] = sources;
 
     expect(fetch).toHaveBeenCalledWith("https://cdn.m4t.tf/misc/typewrite.ogg");
     expect(looped).toEqual([8]);
     expect(source?.loopEnd).toBe(4645 / 16_000);
+    expect(loopMs("typewriter")).toBe((4645 / 16_000) * 1000);
     expect(source?.detune.value).toBe(100);
     random.mockRestore();
   });
 
-  it("fades out a ringing tail when muted, and forgets it once it ends", async () => {
-    const { loopSfx, setSfxMuted } = await setup("");
+  it("shares one voice between overlapping holds and stops after the last release", async () => {
+    const { holdLoop } = await setup("");
 
-    loopSfx("resolve")?.stop();
+    const title = holdLoop("resolve");
+    const fragment = holdLoop("resolve");
+
+    expect(looped).toEqual([7]);
+
+    title();
+    title();
+
+    expect(sources[0]?.loop).toBe(true);
+
+    fragment();
+
+    expect(sources[0]?.loop).toBe(false);
+  });
+
+  it("starts a fresh voice once every hold has been released", async () => {
+    const { holdLoop } = await setup("");
+
+    holdLoop("resolve")();
+    holdLoop("resolve")();
+
+    expect(looped).toEqual([7, 7]);
+  });
+
+  it("counts each sound on its own", async () => {
+    const { holdLoop } = await setup("");
+
+    const resolve = holdLoop("resolve");
+    const typing = holdLoop("typewriter");
+
+    expect(looped).toEqual([7, 8]);
+
+    typing();
+
+    expect(sources[1]?.loop).toBe(false);
+    expect(sources[0]?.loop).toBe(true);
+
+    resolve();
+
+    expect(sources[0]?.loop).toBe(false);
+  });
+
+  it("fades out a ringing tail when muted, and forgets it once it ends", async () => {
+    const { holdLoop, setSfxMuted } = await setup("");
+
+    holdLoop("resolve")();
     setSfxMuted(true);
     setSfxMuted(false);
 
     expect(stops).toHaveBeenCalledWith(7, 0.04);
 
     stops.mockClear();
-    loopSfx("resolve")?.stop();
+    holdLoop("resolve")();
     sources[1]?.onended?.();
     setSfxMuted(true);
     setSfxMuted(false);
@@ -390,98 +451,74 @@ describe("loopSfx", () => {
   });
 
   it("stays silent while muted and before user activation", async () => {
-    const { loopSfx, setSfxMuted } = await setup("");
+    const { holdLoop, setSfxMuted } = await setup("");
 
     setSfxMuted(true);
-    expect(loopSfx("resolve")).toBeUndefined();
+    holdLoop("resolve")();
     setSfxMuted(false);
     setActivation(false);
-    expect(loopSfx("resolve")).toBeUndefined();
+    holdLoop("resolve")();
 
     expect(starts).not.toHaveBeenCalled();
     expect(stops).not.toHaveBeenCalled();
   });
 
-  it("starts once a suspended context resumes, unless stopped or still suspended", async () => {
+  it("retries a hold that came before user activation when another arrives", async () => {
+    setActivation(false);
+    const { holdLoop } = await setup("");
+
+    const early = holdLoop("typewriter");
+    setActivation(true);
+    const late = holdLoop("typewriter");
+
+    expect(looped).toEqual([8]);
+
+    early();
+    expect(sources[0]?.loop).toBe(true);
+
+    late();
+    expect(sources[0]?.loop).toBe(false);
+  });
+
+  it("starts once a suspended context resumes, unless released or still suspended", async () => {
     state = "suspended";
-    const { loopSfx } = await setup("");
+    const { holdLoop } = await setup("");
 
-    loopSfx("resolve");
+    const waiting = holdLoop("resolve");
     await Promise.resolve();
+    waiting();
 
-    loopSfx("resolve")?.stop();
+    holdLoop("resolve")();
     state = "running";
-    loopSfx("resolve");
+    holdLoop("resolve");
     await Promise.resolve();
 
     expect(looped).toEqual([7]);
   });
 
-  it("fades out a running loop when muted", async () => {
-    const { loopSfx, setSfxMuted } = await setup("");
-
-    const loop = loopSfx("resolve");
-    setSfxMuted(true);
-    setSfxMuted(false);
-    loop?.stop();
-
-    expect(stops).toHaveBeenCalledTimes(1);
-    expect(stops).toHaveBeenCalledWith(7, 0.04);
-  });
-
-  it("holds a voice that one-shots fade out around but never evict until it rings out", async () => {
-    const { loopSfx, playSfx } = await setup("");
-
-    const loop = loopSfx("resolve");
-    for (const name of ["up", "down", "hover", "default"] as const) {
-      playSfx(name);
-      wait(100);
-    }
-
-    expect(stops).toHaveBeenCalledTimes(1);
-    expect(stops).toHaveBeenCalledWith(2, 0.04);
-
-    loop?.stop();
-    playSfx("up");
-
-    expect(stops).toHaveBeenLastCalledWith(7, 0.04);
-  });
-
-  it("reports a loop as playing only while it is pending or sounding", async () => {
+  it("does not retry a voice still waiting on its context", async () => {
     state = "suspended";
-    const { loopSfx, setSfxMuted } = await setup("");
+    const { holdLoop } = await setup("");
 
-    const pending = loopSfx("resolve");
-    expect(pending?.playing()).toBe(true);
-    await Promise.resolve();
-    expect(pending?.playing()).toBe(false);
-
+    holdLoop("resolve");
+    holdLoop("resolve");
     state = "running";
-    const sounding = loopSfx("resolve");
-    expect(sounding?.playing()).toBe(true);
-    setSfxMuted(true);
-    setSfxMuted(false);
-    expect(sounding?.playing()).toBe(false);
+    await Promise.resolve();
 
-    const ringing = loopSfx("resolve");
-    sources.at(-1)?.onended?.();
-    expect(ringing?.playing()).toBe(false);
+    expect(looped).toEqual([7]);
   });
-});
 
-describe("holdLoopSfx", () => {
-  it("retries a loop left silent by a context that never resumed", async () => {
+  it("retries a voice left silent by a context that never resumed", async () => {
     state = "suspended";
-    await setup("");
-    const { holdLoopSfx } = await import("@lib/loop-sfx");
+    const { holdLoop } = await setup("");
 
-    const first = holdLoopSfx("resolve");
+    const first = holdLoop("resolve");
     await Promise.resolve();
     expect(looped).toEqual([]);
 
     state = "running";
-    const second = holdLoopSfx("resolve");
-    const third = holdLoopSfx("resolve");
+    const second = holdLoop("resolve");
+    const third = holdLoop("resolve");
 
     expect(looped).toEqual([7]);
 
@@ -492,21 +529,147 @@ describe("holdLoopSfx", () => {
     expect(sources[0]?.loop).toBe(false);
   });
 
-  it("restarts a held loop silenced by mute once a later hold arrives", async () => {
-    await setup("");
-    const { holdLoopSfx } = await import("@lib/loop-sfx");
-    const { setSfxMuted } = await import("@lib/sfx");
+  it("fades out a held voice when muted", async () => {
+    const { holdLoop, setSfxMuted } = await setup("");
 
-    const first = holdLoopSfx("resolve");
+    const release = holdLoop("resolve");
     setSfxMuted(true);
     setSfxMuted(false);
-    const second = holdLoopSfx("resolve");
+    release();
+
+    expect(stops).toHaveBeenCalledTimes(1);
+    expect(stops).toHaveBeenCalledWith(7, 0.04);
+  });
+
+  it("restarts a held voice cut by mute once a later hold arrives", async () => {
+    const { holdLoop, setSfxMuted } = await setup("");
+
+    const first = holdLoop("resolve");
+    setSfxMuted(true);
+    setSfxMuted(false);
+    const second = holdLoop("resolve");
+
+    expect(looped).toEqual([7, 7]);
+
+    first();
+    expect(sources[1]?.loop).toBe(true);
+    second();
+    expect(sources[1]?.loop).toBe(false);
+  });
+
+  it("restarts a voice that rang out while still held", async () => {
+    const { holdLoop } = await setup("");
+
+    const first = holdLoop("resolve");
+    sources[0]?.onended?.();
+    const second = holdLoop("resolve");
 
     expect(looped).toEqual([7, 7]);
 
     first();
     second();
     expect(sources[1]?.loop).toBe(false);
+  });
+
+  it("holds a voice that one-shots fade out around but never evict until it rings out", async () => {
+    const { holdLoop, playSfx } = await setup("");
+
+    const release = holdLoop("resolve");
+    for (const name of ["up", "down", "hover", "default"] as const) {
+      playSfx(name);
+      wait(100);
+    }
+
+    expect(stops).toHaveBeenCalledTimes(1);
+    expect(stops).toHaveBeenCalledWith(2, 0.04);
+
+    release();
+    playSfx("up");
+
+    expect(stops).toHaveBeenLastCalledWith(7, 0.04);
+  });
+});
+
+describe("sfxClip", () => {
+  it("plays at the given rate and pitch", async () => {
+    const { sfxClip } = await setup("");
+    const clips = spyClips();
+
+    sfxClip("/shutter.ogg", { preservesPitch: false }).play(0.98);
+
+    const [audio] = clips.played;
+    expect(audio?.playbackRate).toBe(0.98);
+    expect(audio?.preservesPitch).toBe(false);
+    expect(audio?.preload).toBe("auto");
+  });
+
+  it("does not play while muted", async () => {
+    const { setSfxMuted, sfxClip } = await setup("");
+    const clips = spyClips();
+
+    setSfxMuted(true);
+    sfxClip("/bird.ogg").play();
+
+    expect(clips.play).not.toHaveBeenCalled();
+  });
+
+  it("swallows a play the browser refuses", async () => {
+    const { sfxClip } = await setup("");
+    const clips = spyClips();
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    clips.play.mockImplementationOnce(() => Promise.reject(new Error("NotSupportedError")));
+
+    sfxClip("/missing.ogg").play();
+    await new Promise((resolve) => setTimeout(resolve));
+    process.off("unhandledRejection", unhandled);
+
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
+  it("rewinds to the start on every play", async () => {
+    const { sfxClip } = await setup("");
+    const clips = spyClips();
+    const clip = sfxClip("/rock.ogg");
+
+    clip.play();
+    const [audio] = clips.played;
+    if (audio) audio.currentTime = 0.9;
+    clip.play();
+
+    expect(clips.play).toHaveBeenCalledTimes(2);
+    expect(audio?.currentTime).toBe(0);
+  });
+
+  it("pauses a playing clip when muted, but not a stopped one", async () => {
+    const { setSfxMuted, sfxClip } = await setup("");
+    const clips = spyClips();
+    const playing = sfxClip("/rock.ogg");
+    const stopped = sfxClip("/bird.ogg");
+
+    playing.play();
+    stopped.play();
+    stopped.stop();
+    clips.pause.mockClear();
+    setSfxMuted(true);
+
+    expect(clips.pause).toHaveBeenCalledTimes(1);
+    expect(clips.pause.mock.contexts).toEqual([clips.played[0]]);
+  });
+
+  it("reports its duration once the metadata loads", async () => {
+    const { sfxClip } = await setup("");
+    const clips = spyClips();
+    const clip = sfxClip("/rock.ogg");
+    clip.play();
+    const [audio] = clips.played;
+    if (!audio) throw new Error("expected a played clip");
+
+    const duration = clip.duration();
+    Object.defineProperty(audio, "duration", { value: 1.25 });
+    audio.dispatchEvent(new Event("loadedmetadata"));
+
+    await expect(duration).resolves.toBe(1.25);
   });
 });
 

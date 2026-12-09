@@ -31,10 +31,11 @@ and only a cache purge clears it. To replace a sound, encode, upload and point
 
 ## Interaction sound
 
-A sound that does not go through `playSfx()` (pigeon, cameras, rock ball) must
-check `isSfxMuted()` itself and build its element with `sfxAudio()`, so
-`SFX_VOLUME` in `sfx.ts` scales it with every other effect. That constant is the
-master level for sound effects; music has its own.
+A sound that does not go through `playSfx()` (pigeon, cameras, rock ball) is a
+clip from `sfxClip()`: it stays silent while muted, a mute cuts it mid-play, a
+failed load is swallowed, and `SFX_VOLUME` in `sfx.ts` scales it with every
+other effect. That constant is the master level for sound effects; music has
+its own.
 
 `html[data-switching]` sets `--open-delay` while a home title is open and just
 after it closes (`src/features/home/runtime/switch.ts`); a `data-sfx-settle`

@@ -18,7 +18,7 @@ const sfx = vi.hoisted(() => {
   return {
     state,
     loopMs: (_name: string) => state.loopMs,
-    holdLoopSfx: (_name: string) => {
+    holdLoop: (_name: string) => {
       state.held += 1;
       state.holds += 1;
       state.peak = Math.max(state.peak, state.held);
@@ -29,7 +29,11 @@ const sfx = vi.hoisted(() => {
   };
 });
 
-vi.mock("@lib/loop-sfx", () => ({ holdLoopSfx: sfx.holdLoopSfx, loopMs: sfx.loopMs }));
+vi.mock("@lib/sfx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lib/sfx")>()),
+  holdLoop: sfx.holdLoop,
+  loopMs: sfx.loopMs,
+}));
 
 function mockReduced(matches = false) {
   vi.spyOn(window, "matchMedia").mockImplementation(

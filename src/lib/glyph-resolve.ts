@@ -5,7 +5,7 @@ import {
   HOME_RESOLVE_START_MS,
   HOME_RESOLVE_STEP_MS,
 } from "@lib/home-load";
-import { holdLoopSfx, loopMs } from "@lib/loop-sfx";
+import { holdLoop, loopMs } from "@lib/sfx";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const LETTER = /^[A-Za-z]$/;
@@ -102,7 +102,7 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
     if (frame === 0 && !sfxClosed && (!releaseSfx || group !== sfxGroup)) {
       releaseSfx?.();
       sfxGroup = group;
-      releaseSfx = holdLoopSfx("resolve");
+      releaseSfx = holdLoop("resolve");
     }
     char.dataset.glyph = randomGlyph(random);
     timers.set(
