@@ -12,18 +12,27 @@ export const TYPEWRITER_SELECTOR = "[data-typewriter]";
 const FLIGHT_ATTRIBUTE = "data-flight";
 
 type Cleanup = () => void;
+type Start = () => Cleanup | void;
 
-type ScriptedEntrance = {
+const noop: Cleanup = () => {};
+
+export type EntranceGate = {
+  declined: "drop" | "start" | "hold";
+  delay?: number;
+};
+
+export type ScriptedEntrance = {
+  play: () => Promise<unknown>;
   finish: () => void;
-  start: () => void;
-  end: () => void;
   cancel: () => void;
 };
 
-const running = new Set<ScriptedEntrance>();
+type Registration = { finish: () => void };
+
+const running = new Set<Registration>();
 const watchers = new Set<(started: boolean) => void>();
 
-export function entranceDeclined(root: Document = document) {
+function entranceDeclined(root: Document) {
   return prefersReducedMotion() || Boolean(root.documentElement.dataset.motion);
 }
 
@@ -31,41 +40,109 @@ export function pageHasEntrance(root: ParentNode = document) {
   return root.querySelector(`${ENTRANCE_SELECTOR}, ${TYPEWRITER_SELECTOR}`) !== null;
 }
 
-export function afterFlight(start: () => void, root: Document = document): Cleanup {
-  const html = root.documentElement;
-  if (!html.hasAttribute(FLIGHT_ATTRIBUTE)) {
-    start();
-    return () => {};
+export function gateEntrance(
+  start: Start,
+  { declined, delay = 0 }: EntranceGate,
+  root: Document = document,
+): Cleanup {
+  if (declined !== "hold" && entranceDeclined(root)) {
+    if (declined === "drop") return noop;
+    return start() ?? noop;
   }
 
-  const observer = new MutationObserver(() => {
-    if (html.hasAttribute(FLIGHT_ATTRIBUTE)) return;
-    observer.disconnect();
-    start();
-  });
-  observer.observe(html, { attributes: true, attributeFilter: [FLIGHT_ATTRIBUTE] });
-  return () => observer.disconnect();
+  let cleanup: Cleanup | void;
+  let timer = 0;
+  const land = () => {
+    if (delay === 0) {
+      cleanup = start();
+      return;
+    }
+    timer = window.setTimeout(() => {
+      cleanup = start();
+    }, delay);
+  };
+
+  const html = root.documentElement;
+  let observer: MutationObserver | undefined;
+  if (html.hasAttribute(FLIGHT_ATTRIBUTE)) {
+    const watching = new MutationObserver(() => {
+      if (html.hasAttribute(FLIGHT_ATTRIBUTE)) return;
+      watching.disconnect();
+      land();
+    });
+    watching.observe(html, { attributes: true, attributeFilter: [FLIGHT_ATTRIBUTE] });
+    observer = watching;
+  } else {
+    land();
+  }
+
+  return () => {
+    observer?.disconnect();
+    if (timer) window.clearTimeout(timer);
+    cleanup?.();
+  };
 }
 
 function announce(started: boolean) {
   for (const watcher of Array.from(watchers)) watcher(started);
 }
 
-export function createScriptedEntrance(finish: () => void): ScriptedEntrance {
-  const entrance: ScriptedEntrance = {
-    finish,
-    start: () => {
-      running.add(entrance);
-      announce(true);
-    },
-    end: () => {
-      if (running.delete(entrance)) announce(false);
-    },
-    cancel: () => {
-      running.delete(entrance);
+export function startScriptedEntrance(
+  prepare: () => ScriptedEntrance | undefined,
+  root: Document = document,
+): Cleanup {
+  if (entranceDeclined(root)) return noop;
+  const run = prepare();
+  if (!run) return noop;
+
+  let settled = false;
+  let stopWaiting = noop;
+
+  const end = () => {
+    if (settled) return;
+    settled = true;
+    stopWaiting();
+    if (running.delete(registration)) announce(false);
+  };
+
+  const registration: Registration = {
+    finish: () => {
+      if (settled) return;
+      stopWaiting();
+      try {
+        run.finish();
+      } finally {
+        end();
+      }
     },
   };
-  return entrance;
+
+  running.add(registration);
+  announce(true);
+  if (settled) return noop;
+
+  stopWaiting = gateEntrance(
+    () => {
+      let playing: Promise<unknown>;
+      try {
+        playing = run.play();
+      } catch (error) {
+        end();
+        throw error;
+      }
+      void playing.then(end, end);
+    },
+    { declined: "hold" },
+    root,
+  );
+
+  return () => {
+    if (settled) return;
+    settled = true;
+    stopWaiting();
+    running.delete(registration);
+    run.cancel();
+  };
 }
 
 export function scriptedEntranceRunning() {

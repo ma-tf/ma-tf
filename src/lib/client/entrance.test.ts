@@ -2,15 +2,13 @@
 import {
   ENTRANCE_KEYFRAMES,
   ENTRANCE_SELECTOR,
-  afterFlight,
-  createScriptedEntrance,
-  entranceDeclined,
   finishScriptedEntrances,
+  gateEntrance,
   pageHasEntrance,
   scriptedEntranceRunning,
+  startScriptedEntrance,
   watchScriptedEntrances,
 } from "@lib/client/entrance";
-import { prefersReducedMotion } from "@lib/client/reduced-motion";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -34,26 +32,6 @@ afterEach(() => {
   delete html().dataset.flight;
 });
 
-describe("entranceDeclined", () => {
-  it("lets an entrance play on a first visit with motion allowed", () => {
-    expect(prefersReducedMotion()).toBe(false);
-    expect(entranceDeclined()).toBe(false);
-  });
-
-  it("declines under reduced motion", () => {
-    mockReduced(true);
-    expect(prefersReducedMotion()).toBe(true);
-    expect(entranceDeclined()).toBe(true);
-  });
-
-  it("declines on a skip or a revisit", () => {
-    for (const motion of ["skipped", "revisit"]) {
-      html().dataset.motion = motion;
-      expect(entranceDeclined()).toBe(true);
-    }
-  });
-});
-
 describe("pageHasEntrance", () => {
   const page = (markup: string) => {
     document.body.innerHTML = markup;
@@ -75,112 +53,237 @@ describe("pageHasEntrance", () => {
   });
 });
 
-describe("afterFlight", () => {
+describe("the entrance gate", () => {
+  type When = "now" | "landing" | "never";
+  type Visit = { flying: boolean; reduced?: boolean; motion?: string };
+
   const mutations = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it("starts at once when no flight is under way", () => {
-    const start = vi.fn();
+  const visits: Record<string, Visit> = {
+    "already landed": { flying: false },
+    "in flight then landed": { flying: true },
+    reduced: { flying: true, reduced: true },
+    revisit: { flying: true, motion: "revisit" },
+    skipped: { flying: true, motion: "skipped" },
+  };
 
-    afterFlight(start);
+  const runners: Record<string, (start: () => void) => void> = {
+    drop: (start) => gateEntrance(start, { declined: "drop" }),
+    start: (start) => gateEntrance(start, { declined: "start" }),
+    hold: (start) => gateEntrance(start, { declined: "hold" }),
+    scripted: (start) =>
+      startScriptedEntrance(() => ({
+        play: () => {
+          start();
+          return new Promise(() => {});
+        },
+        finish: () => {},
+        cancel: () => {},
+      })),
+  };
 
-    expect(start).toHaveBeenCalledOnce();
+  it.each<[string, When, When, When, When]>([
+    ["already landed", "now", "now", "now", "now"],
+    ["in flight then landed", "landing", "landing", "landing", "landing"],
+    ["reduced", "never", "now", "landing", "never"],
+    ["revisit", "never", "now", "landing", "never"],
+    ["skipped", "never", "now", "landing", "never"],
+  ])("%s: drop %s, start %s, hold %s, scripted %s", async (visit, ...expected) => {
+    const seen: (When | "early")[] = [];
+    for (const runner of Object.keys(runners)) {
+      finishScriptedEntrances();
+      delete html().dataset.motion;
+      delete html().dataset.flight;
+      vi.restoreAllMocks();
+      const { flying, reduced = false, motion } = visits[visit] as Visit;
+      mockReduced(reduced);
+      if (motion) html().dataset.motion = motion;
+      if (flying) html().dataset.flight = "right";
+      const start = vi.fn();
+      const ran = () => start.mock.calls.length > 0;
+
+      runners[runner]?.(start);
+      if (ran()) {
+        seen.push("now");
+        continue;
+      }
+      html().dataset.flight = "back";
+      await mutations();
+      if (ran()) {
+        seen.push("early");
+        continue;
+      }
+      delete html().dataset.flight;
+      await mutations();
+      seen.push(ran() ? "landing" : "never");
+    }
+    expect(seen).toEqual(expected);
   });
 
-  it("holds the start until the flight lands", async () => {
-    html().dataset.flight = "right";
-    const start = vi.fn();
-
-    afterFlight(start);
+  it("counts a delay from the landing, and skips it when a decline starts at once", async () => {
+    vi.useFakeTimers();
     html().dataset.flight = "left";
-    await mutations();
-    expect(start).not.toHaveBeenCalled();
-
-    delete html().dataset.flight;
-    await mutations();
-    expect(start).toHaveBeenCalledOnce();
-
-    html().dataset.flight = "back";
-    delete html().dataset.flight;
-    await mutations();
-    expect(start).toHaveBeenCalledOnce();
-  });
-
-  it("never starts once cancelled", async () => {
-    html().dataset.flight = "pan";
     const start = vi.fn();
 
-    afterFlight(start)();
+    gateEntrance(start, { declined: "start", delay: 1000 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(start).not.toHaveBeenCalled();
+
+    delete html().dataset.flight;
+    await vi.advanceTimersByTimeAsync(999);
+    expect(start).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(start).toHaveBeenCalledOnce();
+
+    html().dataset.motion = "revisit";
+    const declined = vi.fn();
+    gateEntrance(declined, { declined: "start", delay: 1000 });
+    expect(declined).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it("cancels a held start and forwards the cleanup of one that ran", async () => {
+    html().dataset.flight = "pan";
+    const held = vi.fn();
+    gateEntrance(held, { declined: "hold" })();
     delete html().dataset.flight;
     await mutations();
+    expect(held).not.toHaveBeenCalled();
 
-    expect(start).not.toHaveBeenCalled();
+    const stop = vi.fn();
+    gateEntrance(() => stop, { declined: "hold" })();
+    expect(stop).toHaveBeenCalledOnce();
   });
 });
 
 describe("scripted entrances", () => {
-  function scripted() {
-    const finish = vi.fn(() => entrance.end());
-    const entrance = createScriptedEntrance(finish);
-    entrance.start();
-    return { entrance, finish };
+  function deferred() {
+    const settle = { resolve: () => {} };
+    const promise = new Promise<void>((resolve) => {
+      settle.resolve = resolve;
+    });
+    return { promise, resolve: () => settle.resolve() };
   }
 
-  it("runs from its start until it ends, telling every watcher", () => {
+  function scripted(play: () => Promise<unknown> = () => new Promise(() => {})) {
+    const run = { play: vi.fn(play), finish: vi.fn(), cancel: vi.fn() };
+    const stop = startScriptedEntrance(() => run);
+    return { run, stop };
+  }
+
+  function watch() {
     const seen: boolean[] = [];
     const stop = watchScriptedEntrances((started) => seen.push(started));
+    return { seen, stop };
+  }
 
-    const { entrance } = scripted();
+  it("runs from its registration until its play settles, telling every watcher", async () => {
+    const watcher = watch();
+    const playing = deferred();
+    scripted(() => playing.promise);
+
     expect(scriptedEntranceRunning()).toBe(true);
-    entrance.end();
-    entrance.end();
+    playing.resolve();
+    await Promise.resolve();
 
     expect(scriptedEntranceRunning()).toBe(false);
-    expect(seen).toEqual([true, false]);
-    stop();
+    expect(watcher.seen).toEqual([true, false]);
+    watcher.stop();
   });
 
-  it("finishes every running entrance at once", () => {
-    const first = scripted();
-    const second = scripted();
+  it("ends itself when the play fails or throws", async () => {
+    const watcher = watch();
+    scripted(() => Promise.reject(new Error("broken")));
+    await Promise.resolve();
+    expect(scriptedEntranceRunning()).toBe(false);
+
+    expect(() =>
+      scripted(() => {
+        throw new Error("broken");
+      }),
+    ).toThrow("broken");
+    expect(scriptedEntranceRunning()).toBe(false);
+    expect(watcher.seen).toEqual([true, false, true, false]);
+    watcher.stop();
+  });
+
+  it("finishes every running entrance at once on a skip, before or during its play", () => {
+    html().dataset.flight = "left";
+    const held = scripted();
+    delete html().dataset.flight;
+    const playing = scripted();
 
     finishScriptedEntrances();
 
-    expect(first.finish).toHaveBeenCalledOnce();
-    expect(second.finish).toHaveBeenCalledOnce();
+    expect(held.run.play).not.toHaveBeenCalled();
+    expect(playing.run.play).toHaveBeenCalledOnce();
+    expect(held.run.finish).toHaveBeenCalledOnce();
+    expect(playing.run.finish).toHaveBeenCalledOnce();
     expect(scriptedEntranceRunning()).toBe(false);
   });
 
-  it("stays running while another entrance has not ended", () => {
-    const first = scripted();
+  it("never plays an entrance skipped during the flight", async () => {
+    html().dataset.flight = "left";
+    const { run } = scripted();
+
+    finishScriptedEntrances();
+    delete html().dataset.flight;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(run.play).not.toHaveBeenCalled();
+  });
+
+  it("stays running while another entrance has not ended", async () => {
+    const playing = deferred();
+    scripted(() => playing.promise);
     scripted();
 
-    first.entrance.end();
+    playing.resolve();
+    await Promise.resolve();
 
     expect(scriptedEntranceRunning()).toBe(true);
   });
 
-  it("registers nothing until it starts", () => {
-    const finish = vi.fn();
-    createScriptedEntrance(finish);
+  it("finishes cleanly when a watcher skips as soon as it starts", () => {
+    const stopWatching = watchScriptedEntrances((started) => {
+      if (started) finishScriptedEntrances();
+    });
 
-    finishScriptedEntrances();
+    const { run } = scripted();
 
+    expect(run.finish).toHaveBeenCalledOnce();
+    expect(run.play).not.toHaveBeenCalled();
     expect(scriptedEntranceRunning()).toBe(false);
-    expect(finish).not.toHaveBeenCalled();
+    stopWatching();
   });
 
-  it("drops a cancelled entrance silently and never finishes it", () => {
-    const watcher = vi.fn();
-    const { entrance, finish } = scripted();
-    const stop = watchScriptedEntrances(watcher);
+  it("cancels on teardown, silently and without finishing", () => {
+    const { run, stop } = scripted();
+    const watcher = watch();
 
-    entrance.cancel();
+    stop();
     finishScriptedEntrances();
 
+    expect(run.cancel).toHaveBeenCalledOnce();
+    expect(run.finish).not.toHaveBeenCalled();
     expect(scriptedEntranceRunning()).toBe(false);
-    expect(finish).not.toHaveBeenCalled();
-    expect(watcher).not.toHaveBeenCalled();
-    stop();
+    expect(watcher.seen).toEqual([]);
+    watcher.stop();
+  });
+
+  it("registers nothing when there is nothing to play", () => {
+    startScriptedEntrance(() => undefined);
+
+    expect(scriptedEntranceRunning()).toBe(false);
+  });
+
+  it("never prepares a declined entrance, so its content stays as rendered", () => {
+    html().dataset.motion = "revisit";
+    const prepare = vi.fn(() => undefined);
+
+    startScriptedEntrance(prepare);
+
+    expect(prepare).not.toHaveBeenCalled();
   });
 });
 

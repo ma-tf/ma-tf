@@ -13,9 +13,14 @@ obvious:
   entrance until it lands; a revisit stays a revisit.
 - The entrance selector in `src/lib/client/entrance.ts` is held by a test to the
   `:is(...)` entrance rule in `global.css`; change both together.
+- `src/lib/client/entrance.ts` is the entrance gate and the only reader of
+  `data-flight`. `gateEntrance` holds a start until the flight lands and says
+  what a decline does (`drop`, `start` at once, or `hold` as if not declined);
+  `startScriptedEntrance` adds the motion control's registration.
 - A skip finishes every scripted entrance through `finishScriptedEntrances()`
-  without naming any of them, so a new scripted entrance only needs to register
-  with `createScriptedEntrance`.
+  without naming any of them. A scripted entrance's `play` returns a promise and
+  the gate ends the registration when it settles, fails or throws, on a skip,
+  or on teardown, so the control cannot stick on skip.
 - The control is server-rendered hidden and takes its first state from
   `data-motion` when the header island starts it, so a revisit never flashes
   the skip icon.

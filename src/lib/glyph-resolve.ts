@@ -1,4 +1,4 @@
-import { afterFlight, createScriptedEntrance, entranceDeclined } from "@lib/client/entrance";
+import { startScriptedEntrance } from "@lib/client/entrance";
 import {
   HOME_RESOLVE_FRAMES,
   HOME_RESOLVE_MS,
@@ -23,6 +23,7 @@ type ResolveOptions = {
   duration?: number;
   frames?: number;
   random?: () => number;
+  sound?: boolean;
   onFinish?: () => void;
 };
 
@@ -67,7 +68,7 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
   let done = false;
   let releaseSfx: (() => void) | undefined;
   let sfxGroup: Element | null = null;
-  let sfxClosed = false;
+  let sfxClosed = !options.sound;
   let sfxTimer = 0;
 
   const silence = () => {
@@ -110,25 +111,19 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
     );
   };
 
-  const stopWaiting = afterFlight(() => {
-    const starts = chars.flatMap((char, index) =>
-      remaining.has(char) ? [startDelay + index * step] : [],
+  chars.forEach((char, index) => {
+    timers.set(
+      char,
+      window.setTimeout(() => scramble(char, 0), startDelay + index * step),
     );
-    chars.forEach((char, index) => {
-      if (!remaining.has(char)) return;
-      timers.set(
-        char,
-        window.setTimeout(() => scramble(char, 0), startDelay + index * step),
-      );
-    });
-    if (starts.length === 0) return;
-    const end = Math.max(...starts) + duration;
-    const release = Math.max(Math.min(...starts), end - SFX_LEAD_PASSES * loopMs("resolve"));
-    sfxTimer = window.setTimeout(silence, release);
   });
+  if (chars.length > 0 && !sfxClosed) {
+    const end = startDelay + (chars.length - 1) * step + duration;
+    const release = Math.max(startDelay, end - SFX_LEAD_PASSES * loopMs("resolve"));
+    sfxTimer = window.setTimeout(silence, release);
+  }
 
   const stop = () => {
-    stopWaiting();
     for (const timer of timers.values()) window.clearTimeout(timer);
     timers.clear();
   };
@@ -158,34 +153,45 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
 }
 
 export function startTitleResolve(): () => void {
-  if (entranceDeclined()) return () => {};
+  return startScriptedEntrance(() => {
+    const chars = Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR))
+      .sort((a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex))
+      .filter((char) => char.dataset.resolved === undefined);
+    if (chars.length === 0) return undefined;
 
-  const chars = Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR))
-    .sort((a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex))
-    .filter((char) => char.dataset.resolved === undefined);
-  if (chars.length === 0) return () => {};
+    const listeners = new AbortController();
+    let handle: ResolveHandle | undefined;
 
-  const listeners = new AbortController();
-  const entrance = createScriptedEntrance(() => handle.finish());
-  const handle = resolveGlyphs(chars, {
-    startDelay: HOME_RESOLVE_START_MS,
-    onFinish: () => {
-      listeners.abort();
-      entrance.end();
-    },
+    for (const title of Array.from(document.querySelectorAll<HTMLElement>(TITLE_SELECTOR))) {
+      const finishTitle = () => (handle ? handle.finishWithin(title) : settleGlyphs(title));
+      title.addEventListener("pointerenter", finishTitle, { signal: listeners.signal });
+      title.addEventListener("focusin", finishTitle, { signal: listeners.signal });
+    }
+
+    return {
+      play: () =>
+        new Promise<void>((resolved) => {
+          handle = resolveGlyphs(
+            chars.filter((char) => char.dataset.resolved === undefined),
+            {
+              startDelay: HOME_RESOLVE_START_MS,
+              sound: true,
+              onFinish: () => {
+                listeners.abort();
+                resolved();
+              },
+            },
+          );
+        }),
+      finish: () => {
+        listeners.abort();
+        if (handle) handle.finish();
+        else for (const char of chars) char.dataset.resolved = "";
+      },
+      cancel: () => {
+        listeners.abort();
+        handle?.cancel();
+      },
+    };
   });
-
-  for (const title of Array.from(document.querySelectorAll<HTMLElement>(TITLE_SELECTOR))) {
-    const finishTitle = () => handle.finishWithin(title);
-    title.addEventListener("pointerenter", finishTitle, { signal: listeners.signal });
-    title.addEventListener("focusin", finishTitle, { signal: listeners.signal });
-  }
-
-  entrance.start();
-
-  return () => {
-    listeners.abort();
-    handle.cancel();
-    entrance.cancel();
-  };
 }

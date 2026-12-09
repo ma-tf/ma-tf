@@ -43,8 +43,6 @@ afterEach(() => {
   finishScriptedEntrances();
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete document.documentElement.dataset.flight;
-  delete document.documentElement.dataset.motion;
 });
 
 describe("startTypewriter", () => {
@@ -55,33 +53,6 @@ describe("startTypewriter", () => {
     expect(typed()).toBe(0);
     vi.advanceTimersByTime(1);
     expect(typed()).toBe(1);
-  });
-
-  it("counts its start delay from the flight's landing", async () => {
-    document.documentElement.dataset.flight = "right";
-    startTypewriter();
-
-    expect(scriptedEntranceRunning()).toBe(true);
-    await vi.advanceTimersByTimeAsync(START_DELAY);
-    expect(typed()).toBe(0);
-
-    delete document.documentElement.dataset.flight;
-    await vi.advanceTimersByTimeAsync(START_DELAY - 1);
-    expect(typed()).toBe(0);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(typed()).toBe(1);
-  });
-
-  it("finishes at once when the motion control skips during the flight", async () => {
-    document.documentElement.dataset.flight = "right";
-    startTypewriter();
-
-    finishScriptedEntrances();
-    delete document.documentElement.dataset.flight;
-    await vi.advanceTimersByTimeAsync(START_DELAY);
-
-    expect(typed()).toBe(2);
-    expect(scriptedEntranceRunning()).toBe(false);
   });
 
   it("shows a caret unless the target turns it off", () => {
@@ -118,7 +89,7 @@ describe("startTypewriter with several targets", () => {
     }
   });
 
-  it("types one target after another, in document order", () => {
+  it("types one target after another, in document order", async () => {
     const seen: number[][] = [];
     startTypewriter();
 
@@ -136,6 +107,7 @@ describe("startTypewriter with several targets", () => {
       [2, 2, 0],
       [2, 2, 1],
     ]);
+    await Promise.resolve();
     expect(scriptedEntranceRunning()).toBe(false);
   });
 
@@ -196,24 +168,6 @@ describe("startTypewriter with several targets", () => {
     expect(typed()).toBe(5);
     expect(scriptedEntranceRunning()).toBe(false);
     stopWatching();
-  });
-
-  it("declines on a revisit and leaves the text visible", () => {
-    document.documentElement.dataset.motion = "revisit";
-    startTypewriter();
-    vi.advanceTimersByTime(1000);
-    expect(scriptedEntranceRunning()).toBe(false);
-    expect(typed()).toBe(0);
-    expect(document.querySelector(".typewriter-active")).toBeNull();
-  });
-
-  it("declines under reduced motion and leaves the text visible", () => {
-    vi.mocked(window.matchMedia).mockImplementation(
-      (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,
-    );
-    startTypewriter();
-    expect(scriptedEntranceRunning()).toBe(false);
-    expect(document.querySelector(".typewriter-active")).toBeNull();
   });
 
   it("stops typing when cleaned up", () => {
@@ -284,7 +238,7 @@ describe("typing sound", () => {
 
   it("releases the loop when typing is cancelled", () => {
     const element = document.getElementById("b") as HTMLElement;
-    const typing = typeText(element, { caret: false });
+    const typing = typeText(element, { caret: false, sound: true });
     vi.advanceTimersByTime(1);
     expect(sfx.held()).toBe(1);
 
@@ -293,46 +247,16 @@ describe("typing sound", () => {
     expect(sfx.held()).toBe(0);
   });
 
-  it("stays silent where the entrance is declined", () => {
-    document.documentElement.dataset.motion = "revisit";
-    startTypewriter();
-    typeText(document.getElementById("b") as HTMLElement, { caret: false });
-    vi.advanceTimersByTime(1000);
-
-    expect(document.querySelectorAll("#b .typewriter-char-typed")).toHaveLength(2);
-    expect(sfx.holds).toEqual([]);
-  });
-
-  it("sounds on a revisit when the caller asks for sound", () => {
-    document.documentElement.dataset.motion = "revisit";
+  it("sounds only when the caller asks for sound", () => {
+    typeText(document.getElementById("a") as HTMLElement, { caret: false });
     const typing = typeText(document.getElementById("b") as HTMLElement, {
       caret: false,
       sound: true,
     });
     vi.advanceTimersByTime(1000);
 
+    expect(document.querySelectorAll(".typewriter-char-typed")).toHaveLength(4);
     expect(sfx.holds.map((hold) => hold.name)).toEqual(["typewriter"]);
     typing.cancel();
-  });
-
-  it("stays silent under reduced motion even when the caller asks for sound", () => {
-    vi.mocked(window.matchMedia).mockImplementation(
-      (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,
-    );
-    typeText(document.getElementById("b") as HTMLElement, { caret: false, sound: true });
-    vi.advanceTimersByTime(1000);
-
-    expect(document.querySelectorAll("#b .typewriter-char-typed")).toHaveLength(2);
-    expect(sfx.holds).toEqual([]);
-  });
-
-  it("stays silent under reduced motion", () => {
-    vi.mocked(window.matchMedia).mockImplementation(
-      (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,
-    );
-    startTypewriter();
-    vi.advanceTimersByTime(1000);
-
-    expect(sfx.holds).toEqual([]);
   });
 });

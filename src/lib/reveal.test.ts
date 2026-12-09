@@ -15,22 +15,8 @@ function fakeElement() {
 
 type Fake = ReturnType<typeof fakeElement>;
 
-let flying = false;
-let landed: (() => void) | undefined;
-
 function root() {
-  return { hasAttribute: (name: string) => name === "data-flight" && flying };
-}
-
-class FakeMutationObserver {
-  constructor(callback: () => void) {
-    landed = () => {
-      flying = false;
-      callback();
-    };
-  }
-  observe() {}
-  disconnect() {}
+  return { hasAttribute: () => false };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -66,25 +52,6 @@ function foldDocument(candidate: ReturnType<typeof foldCandidate>, extra: object
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  flying = false;
-  landed = undefined;
-});
-
-describe("startReveal during a flight", () => {
-  it("reveals nothing until the flight lands", async () => {
-    const element = fakeElement();
-    flying = true;
-    vi.stubGlobal("MutationObserver", FakeMutationObserver);
-    vi.stubGlobal("document", { querySelectorAll: () => [element], documentElement: root() });
-    vi.stubGlobal("window", {});
-
-    startReveal();
-    await settle();
-    expect(element.classList.contains("is-revealed")).toBe(false);
-
-    landed?.();
-    expect(element.classList.contains("is-revealed")).toBe(true);
-  });
 });
 
 describe("startReveal with fold candidates", () => {

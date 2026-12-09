@@ -5,7 +5,34 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("@lib/sfx", () => ({ playSfx: vi.fn() }));
 
-const html = () => document.documentElement;
+const gate = vi.hoisted(() => ({
+  holding: false,
+  held: [] as (() => void)[],
+  policies: [] as unknown[],
+}));
+
+vi.mock("@lib/client/entrance", () => ({
+  gateEntrance: (start: () => void, policy: unknown) => {
+    gate.policies.push(policy);
+    if (!gate.holding) {
+      start();
+      return () => {};
+    }
+    let live = true;
+    gate.held.push(() => {
+      if (live) start();
+    });
+    return () => {
+      live = false;
+    };
+  },
+}));
+
+function land() {
+  gate.holding = false;
+  for (const start of gate.held.splice(0)) start();
+}
+
 let stop: () => void = () => {};
 
 function element(duration = 150) {
@@ -25,24 +52,17 @@ function start(target: Element, animationName = "fadeUpFade") {
   target.dispatchEvent(new AnimationEvent("animationstart", { bubbles: true, animationName }));
 }
 
-function landed() {
-  return new Promise((resolve) => setTimeout(resolve));
-}
-
 beforeEach(() => {
   vi.mocked(playSfx).mockClear();
-  vi.spyOn(window, "matchMedia").mockImplementation(
-    (query) => ({ matches: false, media: query }) as unknown as MediaQueryList,
-  );
+  gate.holding = false;
+  gate.held.length = 0;
+  gate.policies.length = 0;
   stop = startEntranceSfx();
 });
 
 afterEach(() => {
   stop();
-  vi.restoreAllMocks();
   document.body.innerHTML = "";
-  delete html().dataset.motion;
-  delete html().dataset.flight;
 });
 
 describe("startEntranceSfx", () => {
@@ -57,37 +77,25 @@ describe("startEntranceSfx", () => {
   });
 
   it("plays the flicker sound on the flicker keyframe", () => {
-    const target = document.createElement("span");
-    document.body.append(target);
-
-    start(target, "flickerIn");
+    start(element(), "flickerIn");
 
     expect(vi.mocked(playSfx).mock.calls).toEqual([["flicker"]]);
   });
 
-  it("plays each held sound once when a flight lands", async () => {
-    html().dataset.flight = "right";
+  it("plays each held sound once when the gate lets them through", () => {
+    gate.holding = true;
     start(element());
     start(element(), "flickerIn");
     start(element(), "flickerIn");
-    delete html().dataset.flight;
-    await landed();
+    land();
 
     expect(vi.mocked(playSfx).mock.calls).toEqual([["fadeUp"], ["flicker"]]);
   });
 
-  it("stays silent on a revisit, a skip or under reduced motion", () => {
-    for (const motion of ["revisit", "skipped"]) {
-      html().dataset.motion = motion;
-      start(element());
-    }
-    delete html().dataset.motion;
-    vi.mocked(window.matchMedia).mockImplementation(
-      (query) => ({ matches: true, media: query }) as unknown as MediaQueryList,
-    );
+  it("leaves the gate to drop the sound when the entrance is declined", () => {
     start(element());
 
-    expect(playSfx).not.toHaveBeenCalled();
+    expect(gate.policies).toEqual([{ declined: "drop" }]);
   });
 
   it("stays silent for a zero-duration hold", () => {
@@ -96,25 +104,23 @@ describe("startEntranceSfx", () => {
     expect(playSfx).not.toHaveBeenCalled();
   });
 
-  it("waits for a flight to land and plays once for the entrances it held", async () => {
-    html().dataset.flight = "right";
+  it("plays once for the entrances the gate held", () => {
+    gate.holding = true;
     start(element());
     start(element());
 
     expect(playSfx).not.toHaveBeenCalled();
 
-    delete html().dataset.flight;
-    await landed();
+    land();
 
     expect(playSfx).toHaveBeenCalledTimes(1);
   });
 
-  it("drops a held sound when the page is left before landing", async () => {
-    html().dataset.flight = "right";
+  it("drops a held sound when the page is left before the gate lets it through", () => {
+    gate.holding = true;
     start(element());
     stop();
-    delete html().dataset.flight;
-    await landed();
+    land();
 
     expect(playSfx).not.toHaveBeenCalled();
   });

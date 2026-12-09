@@ -52,7 +52,7 @@ and plays its entrance once it lands. While `html[data-flight]` is present,
 removes the attribute and they run from the start. The scripted parts (the
 `/developers` and `/projects` typewriter, the homepage glyph resolve and
 fragment loop, and the scroll reveals) count their delays from the landing
-through `afterFlight`; the fold is measured before landing
+through the entrance gate (`gateEntrance` in `src/lib/client/entrance.ts`); the fold is measured before landing
 ([The fold](motion-reveal.md#the-fold)). A revisit still shows its content at
 once, and a skip during the flight finishes everything. A navigation that cannot
 fly, or a flight whose `ready` rejects, lands at once and plays the entrance in

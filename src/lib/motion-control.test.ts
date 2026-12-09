@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import {
-  createScriptedEntrance,
   finishScriptedEntrances,
   scriptedEntranceRunning,
+  startScriptedEntrance,
 } from "@lib/client/entrance";
 import { startMotionControl } from "@lib/motion-control";
 import { navigate } from "astro:transitions/client";
@@ -46,10 +46,17 @@ function runningAnimation() {
 }
 
 function scriptedEntrance() {
-  const finish = vi.fn(() => entrance.end());
-  const entrance = createScriptedEntrance(finish);
-  entrance.start();
-  return { entrance, finish };
+  const settle = { end: () => {} };
+  const finish = vi.fn();
+  startScriptedEntrance(() => ({
+    play: () =>
+      new Promise<void>((resolve) => {
+        settle.end = resolve;
+      }),
+    finish,
+    cancel: () => {},
+  }));
+  return { end: () => settle.end(), finish };
 }
 
 function press(control: HTMLElement, type: string, pointerType: string, clientX = 0) {
@@ -324,18 +331,19 @@ describe("startMotionControl", () => {
     expect(second.getAttribute("aria-label")).toBe("Skip animations");
   });
 
-  it("stays on skip while a scripted entrance runs, until it ends", () => {
+  it("stays on skip while a scripted entrance runs, until it ends", async () => {
     addEntrance().getAnimations = () => [finishedAnimation()];
     const control = renderControl();
 
     startMotionControl();
     expect(control.dataset.mode).toBe("reset");
 
-    const { entrance } = scriptedEntrance();
+    const { end } = scriptedEntrance();
     expect(control.dataset.mode).toBe("skip");
     expect(control.getAttribute("aria-label")).toBe("Skip animations");
 
-    entrance.end();
+    end();
+    await Promise.resolve();
     expect(control.dataset.mode).toBe("reset");
   });
 

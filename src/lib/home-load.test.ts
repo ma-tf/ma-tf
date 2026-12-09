@@ -24,8 +24,6 @@ function mockReduced(matches: boolean) {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete document.documentElement.dataset.motion;
-  delete document.documentElement.dataset.flight;
 });
 
 describe("home load", () => {
@@ -60,51 +58,10 @@ describe("home load", () => {
     expect(start).toHaveBeenCalledOnce();
   });
 
-  it("counts the sequence from the flight's landing", async () => {
-    mockReduced(false);
-    vi.useFakeTimers();
-    document.documentElement.dataset.flight = "back";
-    const start = vi.fn();
-    startAfterHomeLoad(start);
-    await vi.advanceTimersByTimeAsync(HOME_FRAGMENT_START_MS);
-    expect(start).not.toHaveBeenCalled();
-
-    delete document.documentElement.dataset.flight;
-    await vi.advanceTimersByTimeAsync(HOME_FRAGMENT_START_MS - 1);
-    expect(start).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(start).toHaveBeenCalledOnce();
-  });
-
-  it("cancels a pending start and forwards the started cleanup", () => {
-    mockReduced(false);
-    vi.useFakeTimers();
-    const start = vi.fn();
-    startAfterHomeLoad(start)();
-    vi.advanceTimersByTime(HOME_FRAGMENT_START_MS);
-    expect(start).not.toHaveBeenCalled();
-
-    const stop = vi.fn();
-    const cleanup = startAfterHomeLoad(() => stop);
-    vi.advanceTimersByTime(HOME_FRAGMENT_START_MS);
-    cleanup();
-    expect(stop).toHaveBeenCalledOnce();
-  });
-
-  it("starts immediately under reduced motion", () => {
+  it("starts immediately when the entrance is declined", () => {
     mockReduced(true);
     const start = vi.fn();
     startAfterHomeLoad(start);
     expect(start).toHaveBeenCalledOnce();
-  });
-
-  it("starts immediately on a revisit or skip", () => {
-    mockReduced(false);
-    for (const motion of ["revisit", "skipped"]) {
-      document.documentElement.dataset.motion = motion;
-      const start = vi.fn();
-      startAfterHomeLoad(start);
-      expect(start).toHaveBeenCalledOnce();
-    }
   });
 });

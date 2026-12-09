@@ -50,8 +50,8 @@ rest sits below −60 dB. It is about 3.9 KB, most of it the Vorbis header.
 
 It answers only `fadeUpFade`, so an element sounds once even when
 `fade-move-delay-*` starts its move later. A revisit finishes the entrances at
-zero duration and the browser still fires `animationstart` for each, hence the
-`entranceDeclined()` check. The fold's `[data-fold="below"]` and
+zero duration and the browser still fires `animationstart` for each, so the
+fade-up sound goes through the entrance gate with `declined: "drop"`. The fold's `[data-fold="below"]` and
 `[data-fold="revealed"]` set `animation: none`, so no event fires
 ([Reveal and the fold](motion-reveal.md)).
 

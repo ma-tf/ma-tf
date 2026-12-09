@@ -1,4 +1,4 @@
-import { afterFlight, entranceDeclined } from "@lib/client/entrance";
+import { gateEntrance } from "@lib/client/entrance";
 import { sections } from "@lib/page-inventory";
 
 export const HOME_TITLE_START_MS = 400;
@@ -27,21 +27,5 @@ export const HOME_LOAD_MS = HOME_RESOLVE_START_MS + resolveSpan(HOME_TITLE_LETTE
 export const HOME_FRAGMENT_START_MS = HOME_LOAD_MS + 1000;
 
 export function startAfterHomeLoad(start: () => (() => void) | void): () => void {
-  let cleanup: (() => void) | void;
-  const delay = entranceDeclined() ? 0 : HOME_FRAGMENT_START_MS;
-  if (delay === 0) {
-    cleanup = start();
-    return () => cleanup?.();
-  }
-  let timer = 0;
-  const stopWaiting = afterFlight(() => {
-    timer = window.setTimeout(() => {
-      cleanup = start();
-    }, delay);
-  });
-  return () => {
-    stopWaiting();
-    window.clearTimeout(timer);
-    cleanup?.();
-  };
+  return gateEntrance(start, { declined: "start", delay: HOME_FRAGMENT_START_MS });
 }

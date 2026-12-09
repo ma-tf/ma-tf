@@ -606,7 +606,7 @@ export function startHomeFragments(): () => void {
           caret: false,
           sound: true,
           onFinish: () => {
-            resolve = resolveGlyphs(marked, { onFinish: settled });
+            resolve = resolveGlyphs(marked, { sound: true, onFinish: settled });
           },
         });
         marked = markGlyphs(element.querySelectorAll<HTMLElement>(`.${TYPEWRITER_CHAR_CLASS}`));

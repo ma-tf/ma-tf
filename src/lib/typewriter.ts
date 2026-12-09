@@ -1,10 +1,4 @@
-import {
-  afterFlight,
-  createScriptedEntrance,
-  entranceDeclined,
-  TYPEWRITER_SELECTOR,
-} from "@lib/client/entrance";
-import { prefersReducedMotion } from "@lib/client/reduced-motion";
+import { startScriptedEntrance, TYPEWRITER_SELECTOR } from "@lib/client/entrance";
 import { holdLoopSfx } from "@lib/loop-sfx";
 
 const CHAR_INTERVAL = 6;
@@ -77,9 +71,8 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   let index = 0;
   let timer = 0;
   let finished = false;
-  let stopWaiting = () => {};
   let releaseSfx: (() => void) | undefined;
-  const sounding = !prefersReducedMotion() && (options.sound ?? !entranceDeclined());
+  const sounding = options.sound ?? false;
 
   const silence = () => {
     releaseSfx?.();
@@ -89,7 +82,6 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   const finish = () => {
     if (finished) return;
     finished = true;
-    stopWaiting();
     window.clearTimeout(timer);
     for (let remaining = index; remaining < chars.length; remaining += 1) {
       chars[remaining]?.classList.add(TYPED_CLASS);
@@ -102,7 +94,6 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
   const cancel = () => {
     if (finished) return;
     finished = true;
-    stopWaiting();
     window.clearTimeout(timer);
     caretNode?.remove();
     silence();
@@ -121,67 +112,56 @@ export function typeText(element: HTMLElement, options: TypewriterOptions = {}):
     timer = window.setTimeout(reveal, interval);
   };
 
-  stopWaiting = afterFlight(() => {
-    timer = window.setTimeout(reveal, options.startDelay ?? 0);
-  });
+  timer = window.setTimeout(reveal, options.startDelay ?? 0);
   return { finish, cancel };
 }
 
 export function startTypewriter(): () => void {
-  if (entranceDeclined()) return () => {};
-
-  const targets = Array.from(document.querySelectorAll<HTMLElement>(TYPEWRITER_SELECTOR));
-  if (targets.length === 0 || targets.some((target) => target.classList.contains(ACTIVE_CLASS))) {
-    return () => {};
-  }
-
-  for (const target of targets) hideText(target);
-
-  let index = 0;
-  let current: TypewriterHandle | null = null;
-  let done = false;
-
-  const end = () => {
-    done = true;
-    entrance.end();
-  };
-
-  const next = () => {
-    if (done) return;
-    const target = targets[index];
-    if (!target) {
-      end();
-      return;
+  return startScriptedEntrance(() => {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>(TYPEWRITER_SELECTOR));
+    if (targets.length === 0 || targets.some((target) => target.classList.contains(ACTIVE_CLASS))) {
+      return undefined;
     }
-    index += 1;
-    current = typeText(target, {
-      startDelay: index === 1 ? Number(target.dataset.typewriterDelay ?? 0) || 0 : 0,
-      caret: target.dataset.typewriterCaret !== "off",
-      onFinish: () => {
-        target.dataset.typewriterDone = "";
-        next();
+
+    for (const target of targets) hideText(target);
+
+    let current: TypewriterHandle | null = null;
+    let done = false;
+
+    const typeFrom = (index: number, typed: () => void) => {
+      if (done) return;
+      const target = targets[index];
+      if (!target) {
+        done = true;
+        typed();
+        return;
+      }
+      current = typeText(target, {
+        startDelay: index === 0 ? Number(target.dataset.typewriterDelay ?? 0) || 0 : 0,
+        caret: target.dataset.typewriterCaret !== "off",
+        sound: true,
+        onFinish: () => {
+          target.dataset.typewriterDone = "";
+          typeFrom(index + 1, typed);
+        },
+      });
+    };
+
+    return {
+      play: () => new Promise<void>((typed) => typeFrom(0, typed)),
+      finish: () => {
+        if (done) return;
+        done = true;
+        current?.cancel();
+        for (const target of targets) {
+          finishTypeText(target);
+          target.dataset.typewriterDone = "";
+        }
       },
-    });
-  };
-
-  const finish = () => {
-    if (done) return;
-    done = true;
-    current?.cancel();
-    for (const target of targets) {
-      finishTypeText(target);
-      target.dataset.typewriterDone = "";
-    }
-    end();
-  };
-
-  const entrance = createScriptedEntrance(finish);
-  entrance.start();
-  next();
-
-  return () => {
-    done = true;
-    current?.cancel();
-    entrance.cancel();
-  };
+      cancel: () => {
+        done = true;
+        current?.cancel();
+      },
+    };
+  });
 }

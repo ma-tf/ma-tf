@@ -83,8 +83,6 @@ afterEach(() => {
   finishScriptedEntrances();
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete document.documentElement.dataset.motion;
-  delete document.documentElement.dataset.flight;
 });
 
 describe("randomGlyph", () => {
@@ -174,7 +172,7 @@ describe("resolveGlyphs", () => {
 });
 
 describe("startTitleResolve", () => {
-  it("starts after the flicker and ends with the load sequence", () => {
+  it("starts after the flicker and ends with the load sequence", async () => {
     mockReduced();
     const chars = renderTitles();
     const start = vi.fn();
@@ -192,6 +190,7 @@ describe("startTitleResolve", () => {
 
     vi.advanceTimersByTime((chars.length - 1) * HOME_RESOLVE_STEP_MS);
     expect(resolved(chars)).toEqual(chars);
+    await Promise.resolve();
     expect(end).toHaveBeenCalledOnce();
     expect(scriptedEntranceRunning()).toBe(false);
     expect(HOME_RESOLVE_START_MS + (chars.length - 1) * HOME_RESOLVE_STEP_MS).toBeLessThan(
@@ -201,7 +200,7 @@ describe("startTitleResolve", () => {
     stopWatching();
   });
 
-  it("resolves a hovered or focused title's letters at once", () => {
+  it("resolves a hovered or focused title's letters at once", async () => {
     mockReduced();
     const chars = renderTitles();
     startTitleResolve();
@@ -213,6 +212,7 @@ describe("startTitleResolve", () => {
 
     blog?.dispatchEvent(new Event("focusin"));
     expect(resolved(chars)).toEqual(chars);
+    await Promise.resolve();
     expect(scriptedEntranceRunning()).toBe(false);
   });
 
@@ -241,37 +241,6 @@ describe("startTitleResolve", () => {
     stopWatching();
   });
 
-  it("counts its start from the flight's landing", async () => {
-    mockReduced();
-    const chars = renderTitles();
-    document.documentElement.dataset.flight = "left";
-    startTitleResolve();
-
-    expect(scriptedEntranceRunning()).toBe(true);
-    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
-    expect(resolved(chars)).toHaveLength(0);
-
-    delete document.documentElement.dataset.flight;
-    await vi.advanceTimersByTimeAsync(HOME_RESOLVE_START_MS + HOME_RESOLVE_MS - 1);
-    expect(resolved(chars)).toHaveLength(0);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(resolved(chars)).toEqual(chars.slice(0, 1));
-  });
-
-  it("finishes the sweep when the motion control skips during the flight", async () => {
-    mockReduced();
-    const chars = renderTitles();
-    document.documentElement.dataset.flight = "left";
-    startTitleResolve();
-
-    finishScriptedEntrances();
-    delete document.documentElement.dataset.flight;
-    await vi.advanceTimersByTimeAsync(HOME_LOAD_MS);
-
-    expect(resolved(chars)).toEqual(chars);
-    expect(scriptedEntranceRunning()).toBe(false);
-  });
-
   it("stops the sweep on cleanup", () => {
     mockReduced();
     const chars = renderTitles();
@@ -283,29 +252,12 @@ describe("startTitleResolve", () => {
     expect(resolved(chars)).toHaveLength(0);
     expect(scriptedEntranceRunning()).toBe(false);
   });
-
-  it("declines under reduced motion", () => {
-    mockReduced(true);
-    renderTitles();
-    startTitleResolve();
-    expect(scriptedEntranceRunning()).toBe(false);
-  });
-
-  it("declines on a revisit or skip", () => {
-    mockReduced();
-    renderTitles();
-    for (const motion of ["revisit", "skipped"]) {
-      document.documentElement.dataset.motion = motion;
-      startTitleResolve();
-      expect(scriptedEntranceRunning()).toBe(false);
-    }
-  });
 });
 
 describe("resolve sound", () => {
   it("holds the loop from the first scramble until one pass before the last letter settles", () => {
     const chars = letters("Blog");
-    resolveGlyphs(chars, { startDelay: 100 });
+    resolveGlyphs(chars, { startDelay: 100, sound: true });
     const end = 100 + 3 * HOME_RESOLVE_STEP_MS + HOME_RESOLVE_MS;
 
     vi.advanceTimersByTime(99);
@@ -326,7 +278,7 @@ describe("resolve sound", () => {
 
   it("releases at the first scramble when the resolve is shorter than one pass", () => {
     sfx.state.loopMs = 1000;
-    resolveGlyphs(letters("Blog"), { startDelay: 100 });
+    resolveGlyphs(letters("Blog"), { startDelay: 100, sound: true });
 
     vi.advanceTimersByTime(100);
     expect(sfx.state.holds).toBe(1);
@@ -337,8 +289,8 @@ describe("resolve sound", () => {
   });
 
   it("releases the loop on finish and cancel, and never holds it for a sweep not yet begun", () => {
-    const finished = resolveGlyphs(letters("Music"));
-    const cancelled = resolveGlyphs(letters("Music"));
+    const finished = resolveGlyphs(letters("Music"), { sound: true });
+    const cancelled = resolveGlyphs(letters("Music"), { sound: true });
     vi.advanceTimersByTime(0);
     expect(sfx.state.held).toBe(2);
 
@@ -346,10 +298,20 @@ describe("resolve sound", () => {
     cancelled.cancel();
     expect(sfx.state.held).toBe(0);
 
-    resolveGlyphs(letters("Blog"), { startDelay: 1000 }).finish();
-    resolveGlyphs(letters("Blog"), { startDelay: 1000 }).cancel();
+    resolveGlyphs(letters("Blog"), { startDelay: 1000, sound: true }).finish();
+    resolveGlyphs(letters("Blog"), { startDelay: 1000, sound: true }).cancel();
     vi.advanceTimersByTime(5000);
     expect(sfx.state.holds).toBe(2);
+  });
+
+  it("stays silent unless the caller asks for sound", () => {
+    const chars = letters("Blog");
+    resolveGlyphs(chars);
+
+    vi.advanceTimersByTime(1000);
+
+    expect(resolved(chars)).toEqual(chars);
+    expect(sfx.state.holds).toBe(0);
   });
 
   it("releases the loop and takes a fresh one at each title", () => {
@@ -417,13 +379,5 @@ describe("resolve sound", () => {
     stop();
     vi.advanceTimersByTime(HOME_LOAD_MS);
     expect(sfx.state.held).toBe(0);
-  });
-
-  it("never holds the loop where the title sweep declines", () => {
-    mockReduced(true);
-    renderTitles();
-    startTitleResolve();
-    vi.advanceTimersByTime(HOME_LOAD_MS);
-    expect(sfx.state.holds).toBe(0);
   });
 });
