@@ -21,42 +21,27 @@ resource, which only a running server can serve.
 
 ## Decision
 
-A pure module, `src/features/ask/corpus/`, owns the transformation:
+A pure module, `src/features/ask/corpus/`, owns the transformation from pages,
+resources and tags into the corpus and the catalogue, the staleness check and
+the content hash. It imports nothing from `node:` or `astro:`. The one impure
+step, fetching a resource body, is injected as `fetchBody`, so the module is a
+pure function of its inputs; it reuses a page's markdown twin when a resource
+shares its URL, so the shell only fetches what the pages did not.
 
-- `index.ts` — `buildCorpus`, `corpusStatus` and `corpusSourceHash`, plus the
-  re-exported types.
-- `types.ts` — the artefact and input types (`CorpusPage`, `CorpusResource`,
-  `CorpusArtefact`, `ResourceArtefact`, `CorpusInput`, `CorpusStatus`,
-  `StoredCorpus`), importing nothing from `node:` or `astro:`.
-- `tags.ts` — `applyAskTags`, an internal seam tested by its own file.
-- `hash.ts` — the content hash and its TypeScript import walk. It publicly
-  exports `corpusSourceHash` and the three artefact paths the shell reads and
-  writes (`askTagsPath`, `corpusOutputPath`, `catalogueOutputPath`), while
-  `hashInputPaths` stays an internal seam kept for its own test.
+One `corpusStatus` answers whether the artefacts are current, returning
+`current` or a stale reason. It replaces a pair of near-inverse predicates that
+answered the same question two ways.
 
-`buildCorpus(input)` takes `{ pages, resources, tags, sourceHash, fetchBody }`
-and returns `{ corpus, catalogue }`. `fetchBody` is the single impure step,
-injected, so the module is a pure function of its inputs. The module stamps
-`sourceHash` into both artefacts and reuses a page's markdown twin when a
-resource shares its URL, so the shell only fetches what the pages did not.
-
-`corpusStatus(sourceHash, stored)` returns `current` or a stale reason
-(`corpus-missing`, `corpus-hash`, `resources-missing`, `resources-hash`,
-`empty-catalogue`), replacing the pair of near-inverse predicates
-(`shouldRegenerate` / `isCatalogueCurrent`) that previously answered the same
-question two ways.
-
-The shell, `scripts/generate-ask-corpus.mts`, keeps the dev-server lifecycle
-(`scripts/dev-server.mts`), the sitemap and page fetching, the file reads and
-writes, the `--check` / `--force` flags and the exit codes. It reaches the
-Resource catalogue through the dev-only `/mcp-catalogue.json` route, because
+The shell, `scripts/generate-ask-corpus.mts`, owns all I/O and dev-server
+concerns: the server lifecycle, page fetching, file reads and writes, flags and
+exit codes. It reaches the Resource catalogue through a dev-only route, because
 `astro:content` cannot be imported outside Astro; that route is the adapter at
 the content seam. `--check` stays hash-only and never starts a server.
 
-`read.ts` imports `ResourceArtefact` from the module instead of re-declaring it.
-
-The shell imports the module through tsconfig path aliases, which plain Node
-cannot resolve; see [ADR 021](021-build-scripts-resolve-path-aliases.md).
+The MCP reader imports the artefact type from the module instead of
+re-declaring it. The shell imports the module through tsconfig path aliases,
+which plain Node cannot resolve; see
+[ADR 021](021-build-scripts-resolve-path-aliases.md).
 
 ## Consequences
 
@@ -81,10 +66,3 @@ cannot resolve; see [ADR 021](021-build-scripts-resolve-path-aliases.md).
   whose hash still matches.
 - The corpus module has to be reached through the alias resolver in
   [ADR 021](021-build-scripts-resolve-path-aliases.md).
-
-## Applied To
-
-- `src/features/ask/corpus/`
-- `scripts/generate-ask-corpus.mts`
-- `scripts/dev-server.mts`
-- `src/features/mcp/read.ts`

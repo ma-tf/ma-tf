@@ -27,22 +27,11 @@ different interfaces, and the longer values made the site feel sluggish.
   glass that sweeps in 150ms reads as a glitch, not a gesture. Each icon's
   duration is declared in its own file or keyframe and may be retuned, but the
   budget does not cap it.
-- Also exempt: the sphere flight, whose route the two pages' fixed positions
-  decide, because a flight out of one sphere and into another in 150ms reads as
-  a jump cut ([motion-transitions](../motion-transitions.md)). It replaced the
-  450ms rolodex turn. A flight has no fixed duration: it moves at one speed
-  along its perceptual length (depth counted logarithmically, pans in canvas
-  widths), passing the spheres of the pages in between, limited to
-  **900–2800ms** so a short flight still reads and a long one never drags.
-  Fixed durations (900ms forward and back, 1400ms sideways and section pan)
-  were dropped once pages took fixed positions, because flights then vary from
-  one section depth to a run past four spheres; a long straight run cruises
-  faster rather than taking proportionally longer. The sideways flight and section
-  pan ease in from a moving start, brake for each sharp corner and ease out
-  over the whole route rather than in fixed phases. The limit is 2800ms, twice
-  the old fixed 1400ms sideways flight, so the corner on Blog to About (2640ms)
-  is not squeezed, and the camera's slight jostle is part of the flight, not
-  separate motion ([motion-flight-route](../motion-flight-route.md)).
+- Also exempt: the sphere flight, because a flight out of one sphere and into
+  another in 150ms reads as a jump cut
+  ([motion-transitions](../motion-transitions.md)). Its duration follows the
+  route, limited to **900–2800ms** so a short flight still reads and a long one
+  never drags ([motion-flight-route](../motion-flight-route.md)).
   Every other navigation keeps the 150ms root crossfade.
 
 ## Consequences
@@ -60,17 +49,3 @@ different interfaces, and the longer values made the site feel sluggish.
   reads as a flicker, it is the one candidate to exempt from this budget.
 - Library animations must be capped explicitly where their default exceeds
   150ms (for example `animate-accordion-down`, which defaults to 200ms).
-
-## Applied To
-
-- `src/styles/global.css`
-- `src/features/home/runtime/flight-path.ts` (the sphere flight)
-- `src/features/blog/blog.tsx`
-- `src/components/ui/accordion.tsx`
-- `src/features/vignettes/vignette-thumbnail.tsx`
-- `src/components/icons/**`
-- `src/features/home/runtime/fragments.ts`
-- `src/features/home/home-cut-lines.tsx` (the cut-line drift)
-- `src/lib/home-load.ts`, `src/lib/glyph-resolve.ts` (the glyph resolve: 90ms per
-  letter, 20ms apart)
-- Page-load entrance delays across `src/pages/` and `src/features/`

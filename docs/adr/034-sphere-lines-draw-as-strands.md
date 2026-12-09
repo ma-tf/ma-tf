@@ -14,8 +14,8 @@ flight presented 80 of about 84 frames at a 1.00px stroke and 21 at 1.01px.
 
 A line wider than one device pixel is drawn as several abutting strands, each at
 most one device pixel wide, offset sideways from the line so that together they
-weigh 0.75 units. `strandsFor` sets the count from the canvas size, and
-`toWireframe` builds the offset strands.
+weigh 0.75 units. The strand count follows the canvas's scale, so it changes
+with the viewport and pixel ratio.
 
 ## Consequences
 

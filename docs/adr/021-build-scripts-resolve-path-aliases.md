@@ -2,8 +2,8 @@
 
 ## Context
 
-[ADR 004](004-always-use-path-aliases.md) requires every import to use a tsconfig
-path alias and forbids relative imports. The `scripts/*.mts` files run under plain
+Every import uses a tsconfig path alias, enforced by the linter; relative imports
+are forbidden. The `scripts/*.mts` files run under plain
 `node`, which does not read tsconfig `paths`, so a script cannot import another
 local module at runtime. That is why `generate-ask-corpus.mts` had to hold all of
 its logic in one file, importing the shared `McpResource` type only as a
@@ -23,8 +23,8 @@ commands run the generator with
 `node --import ./scripts/alias-loader.mjs scripts/generate-ask-corpus.mts`.
 
 The loader changes nothing for tests or source: Vitest and `tsc` already resolve
-the same aliases, so a script and the modules it imports now use the aliases ADR
-004 requires.
+the same aliases, so a script and the modules it imports now use the aliases the
+linter requires.
 
 ## Consequences
 

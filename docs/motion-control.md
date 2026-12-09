@@ -16,8 +16,9 @@ obvious:
 - A skip finishes every scripted entrance through `finishScriptedEntrances()`
   without naming any of them, so a new scripted entrance only needs to register
   with `createScriptedEntrance`.
-- The control is server-rendered plus a deferred script so it decides skip or
-  reset before React would hydrate.
+- The control is server-rendered hidden and takes its first state from
+  `data-motion` when the header island starts it, so a revisit never flashes
+  the skip icon.
 - In reset mode a shift-click or a 500ms touch long-press clears the whole
   `visited-pages` store first. The long-press swallows its release click even
   after the replay has rebuilt the control, and the button sets

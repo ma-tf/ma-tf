@@ -15,26 +15,12 @@ it is working in.
 
 ## Decision
 
-The site publishes three section guides, each a first-class `DiscoveryResource`
-in `catalog.ts`:
-
-- `/blog/llms.txt` — the writing: every published post with its URL, date,
-  description and tags, plus a tag index and a pointer to `/llms-full.txt`.
-- `/developers/llms.txt` — the machine-readable surface: the published
-  resources, retrieval, errors, versioning and rate limits.
-- `/cv/llms.txt` — the professional profile: the pages that verify claims about
-  experience, skills, education and projects.
-
-Each carries `path`, `title`, `description`, `identifier`, `tags` and
-`representativeQueries`, and deliberately no `rel`. Section guides therefore
-appear in the OpenAPI document, the ARD catalogue and the developers page, but
-stay out of the per-response `Link` header, as `/llms-full.txt` and `/rss.xml`
-already do.
-
-The builders live in `documents/llms.ts`. `buildBlogLlmsTxt` takes posts as
-input, mirroring `buildLlmsFullTxt`; the other two are pure and read the
-catalogue. Root `/llms.txt` gains a `## Section Guides` heading and excludes the
-guides from `## Machine-Readable Files`, so each guide is listed once.
+Each area of the site publishes its own section guide at `<area>/llms.txt` — the
+writing, the professional profile, the machine-readable surface and the API —
+and each guide is a first-class catalogue entry with no `rel`. Section guides
+therefore appear in the OpenAPI document, the ARD catalogue and the developers
+page, but stay out of the per-response `Link` header, as `/llms-full.txt` and
+`/rss.xml` already do. Root `/llms.txt` lists each guide once.
 
 ## Consequences
 
@@ -48,7 +34,7 @@ guides from `## Machine-Readable Files`, so each guide is listed once.
 
 ### Negative
 
-- The discovery surface grows by three resources and three route shims.
+- The discovery surface grows by one resource and one route shim per area.
 - The blog guide restates post metadata that `llms-full.txt` already carries; it
   is an index, not a replacement.
 - Editorial copy for the guides is a literal in the builder, as ADR 008 allows

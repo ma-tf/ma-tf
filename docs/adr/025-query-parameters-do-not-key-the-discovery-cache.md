@@ -25,10 +25,11 @@ is set unconditionally, so every response for a URL carries the same value, as
 Netlify requires. Representation negotiation still keys the cache through
 `Vary: Accept`; only the query component is collapsed.
 
-`src/features/discovery/query-params.test.ts` fails if `searchParams`,
-`URLSearchParams` or `.search` appears anywhere in `src/`, so a future route that
-reads a query parameter is forced to revisit this decision rather than silently
-serving one cached object for every value.
+Two tests hold the decision. `cache.test.ts` asserts the header on every
+non-API response. `query-params.test.ts` fails if `searchParams`,
+`URLSearchParams` or `.search` appears in non-test source under `src/`, so a
+future route that reads a query parameter is forced to revisit this decision
+rather than silently serving one cached object for every value.
 
 ## Consequences
 
