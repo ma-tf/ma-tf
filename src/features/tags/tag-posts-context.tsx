@@ -3,7 +3,7 @@ import type { Tag } from "@features/tags/tag-data";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
-const TAG_POSTS_PAGE_SIZE = 10;
+export const TAG_POSTS_PAGE_SIZE = 10;
 
 type TagPostsMonthGroup = {
   key: string;

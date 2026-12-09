@@ -1,5 +1,6 @@
 import { SectionNav } from "@components/section-nav";
 import { sectionLinks } from "@lib/page-inventory";
+import { stagger } from "@lib/stagger";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -18,14 +19,14 @@ describe("SectionNav", () => {
 
   it("gives each link the entrance and a delay one step after the last", () => {
     const html = renderToStaticMarkup(
-      <SectionNav path="/music" entrance="animate-fade-in" delays={{ start: 100, step: 75 }} />,
+      <SectionNav path="/music" entrance="animate-fade-in" delay={stagger(100, 75)} />,
     );
 
     expect(html.match(/animate-fade-in/g)).toHaveLength(sectionLinks("/music").length);
     expect(delaysOf(html)).toEqual([100, 175, 250, 325, 400, 475]);
   });
 
-  it("leaves the links undelayed without delays", () => {
+  it("leaves the links undelayed without a delay", () => {
     expect(delaysOf(renderToStaticMarkup(<SectionNav path="/music" />))).toEqual([]);
   });
 });

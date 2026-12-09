@@ -4,7 +4,7 @@ import { holdLoop } from "@lib/sfx";
 const CHAR_INTERVAL = 6;
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
-export const TYPEWRITER_CHAR_CLASS = "typewriter-char";
+const TYPEWRITER_CHAR_CLASS = "typewriter-char";
 const TYPED_CLASS = "typewriter-char-typed";
 const ACTIVE_CLASS = "typewriter-active";
 const CARET_CLASS = "typewriter-caret";

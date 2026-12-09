@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { SectionNav } from "@components/section-nav";
+import { stagger } from "@lib/stagger";
 import { cn } from "cn";
 
 export function Graphics({ children, className, ...props }: ComponentProps<"div">) {
@@ -43,7 +44,7 @@ export function GraphicsNavigation() {
     <SectionNav
       path="/graphics"
       entrance="animate-fade-up"
-      delays={{ start: 100, step: 50 }}
+      delay={stagger(100, 50)}
       data-parallax={50}
       className="flex w-fit flex-col items-stretch gap-1 md:absolute md:top-8 md:right-8"
     />

@@ -12,7 +12,12 @@ const VIGNETTE_DESKTOP_OFFSET_CLASSES = [
   "md:translate-x-8",
 ];
 
-const vignetteThumbnailStagger = stagger(0, 50, 8);
+const VIGNETTE_COLUMNS = 3;
+const vignetteThumbnailStagger = stagger(
+  0,
+  50,
+  VIGNETTE_COLUMNS * VIGNETTE_DESKTOP_OFFSET_CLASSES.length - 1,
+);
 
 export function vignetteImageUrl(slug: string, kind: "backdrop" | "poster" | "thumb") {
   return `${CDN_BASE}/vignettes/${slug}-${kind}.avif`;
@@ -122,7 +127,7 @@ function VignetteThumbnailIcon({ children, className, ...props }: ComponentProps
 
 export function VignetteThumbnail() {
   const { vignette, index, isActive } = useVignetteThumbnail();
-  const rowIndex = Math.floor(index / 3);
+  const rowIndex = Math.floor(index / VIGNETTE_COLUMNS);
 
   return (
     <VignetteThumbnailButton

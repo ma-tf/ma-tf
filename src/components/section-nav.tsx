@@ -2,21 +2,19 @@ import type { CSSProperties, ComponentProps } from "react";
 
 import { NavButton } from "@components/nav-button";
 import { sectionLinks } from "@lib/page-inventory";
-import { stagger } from "@lib/stagger";
 
 export function SectionNav({
   path,
   entrance,
-  delays,
+  delay,
   variant,
   ...props
 }: ComponentProps<"nav"> & {
   path: string;
   entrance?: string;
-  delays?: { start: number; step: number };
+  delay?: (index: number) => string;
   variant?: ComponentProps<typeof NavButton>["variant"];
 }) {
-  const delay = delays && stagger(delays.start, delays.step);
   return (
     <nav aria-label="Section navigation" {...props}>
       {sectionLinks(path).map(({ href, label }, index) => (

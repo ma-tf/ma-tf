@@ -1,12 +1,6 @@
 import { frameAt, type FlightFrame, type FlightRoute } from "@features/home/runtime/flight-path";
 
-export type FlightPhase =
-  | "planned"
-  | "prepared"
-  | "swapping"
-  | "animating"
-  | "landed"
-  | "abandoned";
+type FlightPhase = "planned" | "prepared" | "swapping" | "animating" | "landed" | "abandoned";
 
 export type Flight<T> = {
   readonly route: FlightRoute;
@@ -16,7 +10,7 @@ export type Flight<T> = {
 
 type Entry<T> = { route: FlightRoute; detail: T; phase: FlightPhase; launchedAt?: number };
 
-export type FlightSession<T> = {
+type FlightSession<T> = {
   begin(route: FlightRoute, detail: T): Flight<T>;
   current(): Flight<T> | undefined;
   flying(): Flight<T> | undefined;

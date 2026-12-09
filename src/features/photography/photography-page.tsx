@@ -10,6 +10,7 @@ import {
   PhotographyHeader,
   PhotographyTitle,
 } from "@features/photography/photography";
+import { stagger } from "@lib/stagger";
 
 export function PhotographyPage({ children }: { children: ReactNode }) {
   return (
@@ -24,7 +25,7 @@ export function PhotographyPage({ children }: { children: ReactNode }) {
         <SectionNav
           path="/photography"
           entrance="animate-fade-up"
-          delays={{ start: 250, step: 75 }}
+          delay={stagger(250, 75)}
           className="flex w-fit flex-col items-stretch gap-1"
         />
       </PhotographyHeader>

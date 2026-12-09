@@ -80,7 +80,7 @@ export function MusicNavigation() {
     <SectionNav
       path="/music"
       entrance="animate-fade-up"
-      delays={{ start: 250, step: 50 }}
+      delay={stagger(250, 50)}
       className="flex w-fit flex-col items-stretch gap-1 self-end md:w-full md:flex-row md:flex-wrap md:justify-end"
     />
   );

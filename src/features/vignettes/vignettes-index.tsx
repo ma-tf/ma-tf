@@ -3,13 +3,14 @@ import type { CollectionEntry } from "astro:content";
 import { SectionNav } from "@components/section-nav";
 import { VignetteThumbnail } from "@features/vignettes/vignette-thumbnail";
 import { VignetteThumbnailProvider } from "@features/vignettes/vignette-thumbnail-context";
+import { stagger } from "@lib/stagger";
 
 function VignettesNavigation() {
   return (
     <SectionNav
       path="/vignettes"
       entrance="animate-fade-up"
-      delays={{ start: 1700, step: 50 }}
+      delay={stagger(1700, 50)}
       variant="solid"
       data-parallax={50}
       className="hidden flex-col items-stretch gap-1 md:flex"

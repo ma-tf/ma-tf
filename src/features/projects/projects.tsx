@@ -9,7 +9,13 @@ import { cn } from "cn";
 
 const PROJECT_TYPING_DELAY = 3050;
 
-const projectStagger = stagger(0, 50, 26);
+const PROJECT_STAGGER_STEP_MS = 50;
+const PROJECT_STAGGER_CEILING_MS = 1300;
+const projectStagger = stagger(
+  0,
+  PROJECT_STAGGER_STEP_MS,
+  PROJECT_STAGGER_CEILING_MS / PROJECT_STAGGER_STEP_MS,
+);
 
 export function Projects({ children, className, ...props }: ComponentProps<"div">) {
   return (

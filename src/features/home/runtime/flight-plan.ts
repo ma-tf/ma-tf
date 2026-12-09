@@ -6,10 +6,9 @@ import {
   sectionCentre,
   sidewaysSpacing,
   type FlightRoute,
+  type Viewport,
 } from "@features/home/runtime/flight-path";
 import { placeOf, type Place } from "@lib/page-inventory";
-
-type Viewport = { width: number; height: number };
 
 const HOMEPAGE: Place = { kind: "homepage" };
 

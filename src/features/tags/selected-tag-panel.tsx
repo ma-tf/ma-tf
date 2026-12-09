@@ -4,7 +4,11 @@ import type { CSSProperties, ComponentProps } from "react";
 
 import { SectionNav } from "@components/section-nav";
 import { TitleStop } from "@components/title-stop";
-import { TagPostsProvider, useTagPosts } from "@features/tags/tag-posts-context";
+import {
+  TAG_POSTS_PAGE_SIZE,
+  TagPostsProvider,
+  useTagPosts,
+} from "@features/tags/tag-posts-context";
 import { playSfx } from "@lib/sfx";
 import { stagger } from "@lib/stagger";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
@@ -151,7 +155,7 @@ function monthPostsDelay(months: number, index: number) {
   return MONTH_DATE_START + months * MONTH_DATE_STEP + index * MONTH_POSTS_STEP;
 }
 
-const monthDateDelay = stagger(MONTH_DATE_START, MONTH_DATE_STEP, 9);
+const monthDateDelay = stagger(MONTH_DATE_START, MONTH_DATE_STEP, TAG_POSTS_PAGE_SIZE - 1);
 const monthDateCharacterStagger = stagger(0, 30, 6);
 
 function TagPostsMonthDate({ date, index }: { date: string; index: number }) {
@@ -259,7 +263,7 @@ function PanelNav() {
       <SectionNav
         path="/blog"
         entrance="animate-fade-up"
-        delays={{ start: 2000, step: 50 }}
+        delay={stagger(2000, 50)}
         className="flex flex-col gap-1"
       />
     </div>

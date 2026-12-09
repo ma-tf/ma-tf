@@ -6,7 +6,7 @@ import {
   type Vec3,
 } from "@features/home/runtime/sphere-geometry";
 
-type Viewport = { width: number; height: number };
+export type Viewport = { width: number; height: number };
 type DepthRoute = {
   direction: "forward" | "back";
   offset: Vec3;
