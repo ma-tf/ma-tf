@@ -19,6 +19,9 @@ and its scope are in [ADR 019](adr/019-replay-motion-control.md).
 
 - `animate-reveal-*` has no call sites: entrances reach the reveal through
   [the fold](motion-reveal.md#the-fold). `animate-fade-in-scroll` has none either.
+- `animate-paginate` slides the blog's months in when the page changes. It is an
+  interaction, not an entrance, so it is not named `animate-fade-*`: the
+  revisit, skip and flight rules leave it alone and only reduced motion stops it.
 - `animate-rock-roll` is the error-page ball; its length matches `rock.ogg`.
 - `title-fit` is a fixed display size for the vertical page titles, so
   collapsing mobile browser chrome cannot resize them mid-scroll.

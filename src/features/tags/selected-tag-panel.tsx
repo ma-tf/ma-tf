@@ -6,18 +6,14 @@ import type { CSSProperties, ComponentProps } from "react";
 import { SectionNav } from "@components/section-nav";
 import { TitleStop } from "@components/title-stop";
 import { TagPostsProvider, useTagPosts } from "@features/tags/tag-posts-context";
+import { playSfx } from "@lib/sfx";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
 function TagPostsPagination() {
   const { currentPage, totalPages, goToPage, groups, paged } = useTagPosts();
-  const rows = groups.reduce((count, group) => count + group.posts.length, 0);
-  const delay =
-    MONTH_DATE_START +
-    groups.length * MONTH_DATE_STEP +
-    (rows - 1) * POST_ROW_STEP +
-    POST_ROW_DURATION;
+  const delay = monthPostsDelay(groups.length, groups.length - 1) + MONTH_POSTS_DURATION;
   return (
     <nav
       aria-label="Tag posts pages"
@@ -71,9 +67,32 @@ function TagPostsList({ children, className, ...props }: ComponentProps<"div">) 
   );
 }
 
-function TagPostsMonth({ children, className, ...props }: ComponentProps<"section">) {
+const PAGINATE_STEP = 50;
+const PAGINATE_DISTANCE = 12;
+
+function TagPostsMonth({
+  index,
+  children,
+  className,
+  style,
+  ...props
+}: ComponentProps<"section"> & { index: number }) {
+  const { paged, turn } = useTagPosts();
   return (
-    <section className={cn("flex min-w-0 flex-col gap-2", className)} {...props}>
+    <section
+      className={cn("flex min-w-0 flex-col gap-2", paged && "animate-paginate", className)}
+      onAnimationStart={paged && index === 0 ? () => playSfx("fadeUp") : undefined}
+      style={
+        paged
+          ? ({
+              "--delay": `${index * PAGINATE_STEP}ms`,
+              "--paginate-from": `${turn * PAGINATE_DISTANCE}px`,
+              ...style,
+            } as CSSProperties)
+          : style
+      }
+      {...props}
+    >
       {children}
     </section>
   );
@@ -91,16 +110,16 @@ function TagPostsMonthLabel({ children, className, ...props }: ComponentProps<"s
 }
 
 const MONTH_MARKER_DELAYS = [
-  "animation-delay-2050",
-  "animation-delay-2100",
-  "animation-delay-2150",
-  "animation-delay-2200",
-  "animation-delay-2250",
-  "animation-delay-2300",
-  "animation-delay-2350",
-  "animation-delay-2400",
-  "animation-delay-2450",
-  "animation-delay-2500",
+  "animation-delay-2150 md:animation-delay-2550",
+  "animation-delay-2200 md:animation-delay-2600",
+  "animation-delay-2250 md:animation-delay-2650",
+  "animation-delay-2300 md:animation-delay-2700",
+  "animation-delay-2350 md:animation-delay-2750",
+  "animation-delay-2400 md:animation-delay-2800",
+  "animation-delay-2450 md:animation-delay-2850",
+  "animation-delay-2500 md:animation-delay-2900",
+  "animation-delay-2550 md:animation-delay-2950",
+  "animation-delay-2600 md:animation-delay-3000",
 ];
 
 function TagPostsMonthMarker({
@@ -112,7 +131,7 @@ function TagPostsMonthMarker({
   return (
     <span
       className={cn(
-        !paged && "animate-fade-in",
+        !paged && "inline-block animate-fade-up",
         !paged && MONTH_MARKER_DELAYS[Math.min(index, MONTH_MARKER_DELAYS.length - 1)],
         className,
       )}
@@ -125,8 +144,12 @@ function TagPostsMonthMarker({
 
 const MONTH_DATE_START = 3500;
 const MONTH_DATE_STEP = 210;
-const POST_ROW_STEP = 50;
-const POST_ROW_DURATION = 150;
+const MONTH_POSTS_STEP = 50;
+const MONTH_POSTS_DURATION = 150;
+
+function monthPostsDelay(months: number, index: number) {
+  return MONTH_DATE_START + months * MONTH_DATE_STEP + index * MONTH_POSTS_STEP;
+}
 
 const MONTH_DATE_DELAYS = [
   "animation-delay-3500",
@@ -168,30 +191,29 @@ function TagPostsMonthDate({ date, index }: { date: string; index: number }) {
   ));
 }
 
-function TagPostsMonthPosts({ children, className, ...props }: ComponentProps<"ul">) {
+function TagPostsMonthPosts({
+  index,
+  children,
+  className,
+  style,
+  ...props
+}: ComponentProps<"ul"> & { index: number }) {
+  const { groups, paged } = useTagPosts();
+  const delay = monthPostsDelay(groups.length, index);
   return (
-    <ul className={cn("flex min-w-0 flex-col gap-2", className)} {...props}>
+    <ul
+      className={cn("flex min-w-0 flex-col gap-2", !paged && "animate-fade-up", className)}
+      style={paged ? style : ({ "--delay": `${delay}ms`, ...style } as CSSProperties)}
+      {...props}
+    >
       {children}
     </ul>
   );
 }
 
-function TagPostRow({
-  order,
-  children,
-  className,
-  style,
-  ...props
-}: ComponentProps<"li"> & { order: number }) {
-  const { groups, paged } = useTagPosts();
-  const delay = MONTH_DATE_START + groups.length * MONTH_DATE_STEP + order * POST_ROW_STEP;
+function TagPostRow({ children, className, ...props }: ComponentProps<"li">) {
   return (
-    <li
-      data-sfx="hover"
-      className={cn("group relative min-w-0", !paged && "animate-fade-up", className)}
-      style={paged ? style : ({ "--delay": `${delay}ms`, ...style } as CSSProperties)}
-      {...props}
-    >
+    <li data-sfx="hover" className={cn("group relative min-w-0", className)} {...props}>
       {children}
       <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-4 bg-linear-to-l from-background to-transparent md:block" />
     </li>
@@ -216,9 +238,6 @@ function TagPostLink({ children, className, ...props }: ComponentProps<"a">) {
 
 function TagPosts() {
   const { tagName, groups, currentPage, totalPages } = useTagPosts();
-  const firstRows = groups.map((_, index) =>
-    groups.slice(0, index).reduce((count, group) => count + group.posts.length, 0),
-  );
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -227,19 +246,19 @@ function TagPosts() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col gap-4 md:pl-4">
-      <TagPostsTitle className="animate-fade-in animation-delay-2200">
+      <TagPostsTitle className="animate-fade-up animation-delay-2000 md:animation-delay-2400">
         {tagName}
         <TitleStop />
       </TagPostsTitle>
       <TagPostsList ref={listRef}>
         {groups.map(({ key, posts }, index) => (
-          <TagPostsMonth key={key}>
+          <TagPostsMonth key={`${currentPage}-${key}`} index={index}>
             <TagPostsMonthLabel>
               <TagPostsMonthMarker index={index} /> <TagPostsMonthDate date={key} index={index} />
             </TagPostsMonthLabel>
-            <TagPostsMonthPosts>
-              {posts.map((post, position) => (
-                <TagPostRow key={post.slug} order={(firstRows[index] ?? 0) + position}>
+            <TagPostsMonthPosts index={index}>
+              {posts.map((post) => (
+                <TagPostRow key={post.slug}>
                   <TagPostLink href={`/posts/${post.slug}`}>{post.title}</TagPostLink>
                 </TagPostRow>
               ))}
@@ -266,7 +285,7 @@ function PanelNav() {
     <div className="hidden items-center justify-end md:flex">
       <SectionNav
         path="/blog"
-        entrance="animate-fade-in"
+        entrance="animate-fade-up"
         delays={NAV_LINK_DELAYS}
         className="flex flex-col gap-1"
       />

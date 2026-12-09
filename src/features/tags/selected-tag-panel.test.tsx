@@ -49,21 +49,23 @@ describe("SelectedTagPanel", () => {
     expect(html).toContain("min-h-11 items-center text-sm");
   });
 
-  it("flickers the panel nav links in one after another", () => {
+  it("fades the panel nav links up one after another", () => {
     const html = render(null);
 
     for (const delay of [2000, 2050, 2100, 2150]) {
-      expect(html).toContain(`animate-fade-in animation-delay-${delay}`);
+      expect(html).toContain(`animate-fade-up animation-delay-${delay}`);
     }
   });
 
-  it("flickers the title in after the nav links", () => {
+  it("fades the title up after the nav links", () => {
     const html = render(null);
 
-    expect(html).toMatch(/<h1 class="[^"]*animate-fade-in animation-delay-2200"/);
+    expect(html).toMatch(
+      /<h1 class="[^"]*animate-fade-up animation-delay-2000 md:animation-delay-2400"/,
+    );
   });
 
-  it("flickers each month marker in and types its date, in order", () => {
+  it("fades each month marker up and types its date, in order", () => {
     const html = renderToStaticMarkup(
       <SelectedTagPanel
         selected={null}
@@ -76,18 +78,18 @@ describe("SelectedTagPanel", () => {
     );
 
     expect(html).toContain(
-      '<span class="animate-fade-in animation-delay-2050">::</span> <span class="animate-fade-up-0/1 animation-delay-3500 animation-stagger-0">2</span>',
+      '<span class="inline-block animate-fade-up animation-delay-2150 md:animation-delay-2550">::</span> <span class="animate-fade-up-0/1 animation-delay-3500 animation-stagger-0">2</span>',
     );
     expect(html).toContain(
       '<span class="animate-fade-up-0/1 animation-delay-3500 animation-stagger-180">1</span></span>',
     );
     expect(html).toContain(
-      '<span class="animate-fade-in animation-delay-2100">::</span> <span class="animate-fade-up-0/1 animation-delay-3710 animation-stagger-0">2</span>',
+      '<span class="inline-block animate-fade-up animation-delay-2200 md:animation-delay-2600">::</span> <span class="animate-fade-up-0/1 animation-delay-3710 animation-stagger-0">2</span>',
     );
     expect(html).not.toMatch(/<a class="[^"]*animate-fade-in[^"]*" href="\/posts\//);
   });
 
-  it("animates the post rows up, in order, once the dates are typed", () => {
+  it("fades each month's posts up together, in order, once the dates are typed", () => {
     const html = renderToStaticMarkup(
       <SelectedTagPanel
         selected={null}
@@ -100,19 +102,18 @@ describe("SelectedTagPanel", () => {
       />,
     );
 
-    expect(
-      html.match(/<li [^>]*class="[^"]*animate-fade-up[^"]*"[^>]*style="--delay:(\d+)ms"/g),
-    ).toHaveLength(3);
-    expect(html).toContain('style="--delay:3920ms"');
-    expect(html).toContain('style="--delay:3970ms"');
-    expect(html).toContain('style="--delay:4020ms"');
+    expect(html.match(/<ul class="[^"]*animate-fade-up" style="--delay:(\d+)ms"/g)).toEqual([
+      '<ul class="flex min-w-0 flex-col gap-2 animate-fade-up" style="--delay:3920ms"',
+      '<ul class="flex min-w-0 flex-col gap-2 animate-fade-up" style="--delay:3970ms"',
+    ]);
+    expect(html).not.toMatch(/<li [^>]*animate-fade-up/);
   });
 
-  it("fades the pagination up once the last row has landed", () => {
+  it("fades the pagination up once the last month has landed", () => {
     const html = render(null);
 
     expect(html).toMatch(
-      /<nav aria-label="Tag posts pages" class="[^"]*animate-fade-up" style="--delay:4310ms"/,
+      /<nav aria-label="Tag posts pages" class="[^"]*animate-fade-up" style="--delay:3860ms"/,
     );
   });
 

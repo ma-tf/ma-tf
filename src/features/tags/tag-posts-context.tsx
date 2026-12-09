@@ -16,6 +16,7 @@ type TagPostsValue = {
   currentPage: number;
   totalPages: number;
   paged: boolean;
+  turn: -1 | 1;
   goToPage: (page: number) => void;
 };
 
@@ -37,6 +38,7 @@ export function TagPostsProvider({
   const totalPages = Math.max(1, Math.ceil(posts.length / TAG_POSTS_PAGE_SIZE));
   const [page, setPage] = useState(0);
   const [paged, setPaged] = useState(false);
+  const [turn, setTurn] = useState<-1 | 1>(1);
 
   const currentPage = page;
   const value = useMemo<TagPostsValue>(() => {
@@ -45,6 +47,7 @@ export function TagPostsProvider({
       (currentPage + 1) * TAG_POSTS_PAGE_SIZE,
     );
     const goToPage = (next: number) => {
+      setTurn(next < currentPage ? -1 : 1);
       setPage(Math.min(Math.max(next, 0), totalPages - 1));
       setPaged(true);
     };
@@ -60,9 +63,10 @@ export function TagPostsProvider({
       currentPage,
       totalPages,
       paged,
+      turn,
       goToPage,
     };
-  }, [posts, currentPage, totalPages, paged, tagName]);
+  }, [posts, currentPage, totalPages, paged, turn, tagName]);
 
   return <TagPostsContext.Provider value={value}>{children}</TagPostsContext.Provider>;
 }

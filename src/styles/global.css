@@ -238,6 +238,22 @@ html[data-motion="skipped"] [data-fold="below"] {
   animation-delay: calc(var(--delay, 0s) + var(--entrance-stagger, 0s));
 }
 
+@keyframes paginate {
+  from {
+    opacity: 0;
+    translate: var(--paginate-from, 0) 0;
+  }
+}
+
+@utility animate-paginate {
+  animation: paginate 150ms var(--ease-out-expo) both;
+  animation-delay: var(--delay, 0s);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility mask-mirrored-fade-l {
   mask-image: linear-gradient(to right, black, transparent);
   -webkit-mask-image: linear-gradient(to right, black, transparent);
