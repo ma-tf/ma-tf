@@ -110,7 +110,7 @@ function BracketApertureFrame({
           animate={{ x: 0, y: 0 }}
           transition={GLIDE}
         >
-          <svg aria-hidden="true" className="absolute overflow-visible" width={0} height={0}>
+          <svg aria-hidden="true" className="absolute overflow-visible" width={1} height={1}>
             <m.path
               d={corner.d}
               fill="none"

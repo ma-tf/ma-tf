@@ -163,6 +163,17 @@ describe("BracketAperture", () => {
     expect(host.querySelector(`img[alt="${ALT}"]`)).not.toBeNull();
   });
 
+  it("gives every bracket a drawable svg, since browsers never paint a zero-size one", () => {
+    render();
+    load(3000, 2000);
+
+    for (const bracket of brackets()) {
+      const svg = bracket.ownerSVGElement;
+      expect(Number(svg?.getAttribute("width"))).toBeGreaterThan(0);
+      expect(Number(svg?.getAttribute("height"))).toBeGreaterThan(0);
+    }
+  });
+
   it("shows the whole photo with the brackets in place at once under reduced motion", () => {
     setReduced(true);
     render();
