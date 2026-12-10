@@ -451,6 +451,27 @@ describe("PhotographyGridIsland swipe", () => {
     expect(title()).toBe("Passage");
   });
 
+  it("steps on a short drag that hesitates and then flicks", async () => {
+    render();
+    await open("Fog");
+
+    await act(async () => {
+      pointer("pointerdown", stage(), { pointerId: 1, pointerType: "touch", clientX: 400 });
+      for (const clientX of [395, 390, 385, 380]) {
+        await vi.advanceTimersByTimeAsync(150);
+        pointer("pointermove", stage(), { pointerId: 1, pointerType: "touch", clientX });
+      }
+      for (const clientX of [372, 364, 356]) {
+        await vi.advanceTimersByTimeAsync(20);
+        pointer("pointermove", stage(), { pointerId: 1, pointerType: "touch", clientX });
+      }
+      pointer("pointerup", stage(), { pointerId: 1, pointerType: "touch", clientX: 356 });
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    expect(title()).toBe("Passage");
+  });
+
   it("does not step on a two-finger gesture", async () => {
     render();
     await open("Fog");
@@ -470,6 +491,43 @@ describe("PhotographyGridIsland swipe", () => {
     });
 
     expect(title()).toBe("Fog");
+  });
+
+  it("does not step on a swipe while a second finger rests on the header", async () => {
+    render();
+    await open("Fog");
+
+    await act(async () => {
+      pointer("pointerdown", stage(), { pointerId: 1, pointerType: "touch", clientX: 400 });
+      pointer("pointerdown", header(), { pointerId: 2, pointerType: "touch", isPrimary: false });
+      await vi.advanceTimersByTimeAsync(100);
+      pointer("pointerup", stage(), { pointerId: 1, pointerType: "touch", clientX: 300 });
+      pointer("pointerup", header(), { pointerId: 2, pointerType: "touch" });
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    expect(title()).toBe("Fog");
+  });
+
+  it("leaves a swipe to the browser once the visitor has pinch-zoomed", async () => {
+    const viewport = Object.assign(new EventTarget(), { scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    render();
+    await open("Fog");
+
+    act(() => {
+      viewport.scale = 2;
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await swipe({ dx: -80 });
+    expect(title()).toBe("Fog");
+
+    act(() => {
+      viewport.scale = 1;
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await swipe({ dx: -80 });
+    expect(title()).toBe("Passage");
   });
 
   it("steps on a pen swipe but not on a mouse drag", async () => {
@@ -498,33 +556,18 @@ describe("PhotographyGridIsland swipe", () => {
     render();
     await open("Fog");
 
-    await swipe({ dx: -80, target: dialog().querySelector("[data-slot=dialog-title]") ?? stage() });
+    await swipe({ dx: -80, target: header() });
     await swipe({ dx: -80, target: button("Next photograph"), click: false });
 
     expect(title()).toBe("Fog");
   });
 
-  it("swaps the photograph instantly on a swipe under reduced motion", async () => {
-    preferReducedMotion();
-    render();
-    await open("Fog");
-    show(3000, 2000);
-
-    await swipe({ dx: -80 });
-    show(2000, 3000);
-
-    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
-      "https://cdn.example/Passage.webp",
-    ]);
-  });
-
-  it("swipes in silence, announces each step and focuses the last-shown thumbnail on close", async () => {
+  it("announces each swipe step and focuses the last-shown thumbnail on close", async () => {
     render();
     await open("Fog");
 
     await swipe({ dx: -80 });
     await swipe({ dx: -80 });
-    expect(playSfx).toHaveBeenCalledOnce();
     const region = dialog().querySelector("[aria-live=polite]");
     expect(region?.textContent).toContain("Stairwell");
     expect(region?.textContent).toContain("5 / 5");
@@ -547,12 +590,11 @@ describe("PhotographyGridIsland swipe", () => {
   });
 });
 
-type Finger = {
+type Gesture = {
   dx: number;
   dy?: number;
   duration?: number;
   pointerType?: string;
-  pointerId?: number;
   target?: Element;
   click?: boolean;
 };
@@ -566,10 +608,10 @@ async function swipe({
   dy = 0,
   duration = 120,
   pointerType = "touch",
-  pointerId = 1,
   target = stage(),
   click = true,
-}: Finger) {
+}: Gesture) {
+  const pointerId = 1;
   const start = { clientX: 400, clientY: 300 };
   await act(async () => {
     pointer("pointerdown", target, { pointerId, pointerType, ...start });
@@ -584,9 +626,15 @@ async function swipe({
     }
     const end = { clientX: start.clientX + dx, clientY: start.clientY + dy };
     pointer("pointerup", target, { pointerId, pointerType, ...end });
-    if (click) target.dispatchEvent(new MouseEvent("click", { bubbles: true, ...end }));
+    if (click) target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, ...end }));
     await vi.advanceTimersByTimeAsync(500);
   });
+}
+
+function header() {
+  const element = dialog().querySelector("[data-slot=dialog-title]");
+  if (!element) throw new Error("no title");
+  return element;
 }
 
 function stage() {
@@ -723,13 +771,16 @@ describe("PhotographyGridIsland step crossfade", () => {
       expect(bracket.style.opacity).toBe("1");
   });
 
-  it("crossfades a step to the next photograph within 150ms", async () => {
+  it.each([
+    ["key", () => press("ArrowRight")],
+    ["swipe", () => swipe({ dx: -80 })],
+  ])("crossfades a %s step to the next photograph within 150ms, in silence", async (_, step) => {
     render();
     await open("Fog");
     show(3000, 2000);
     await untilWhole(1500);
 
-    await press("ArrowRight");
+    await step();
     show(2000, 3000);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(50);
@@ -747,39 +798,19 @@ describe("PhotographyGridIsland step crossfade", () => {
       "https://cdn.example/Passage.webp",
     ]);
     expect(photographs()[0]?.style.opacity).toBe("1");
+    expect(playSfx).toHaveBeenCalledOnce();
   });
 
-  it("crossfades a swipe step like any other step", async () => {
-    render();
-    await open("Fog");
-    show(3000, 2000);
-    await untilWhole(1500);
-
-    await swipe({ dx: -80 });
-    show(2000, 3000);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(50);
-    });
-    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
-      "https://cdn.example/Passage.webp",
-      "https://cdn.example/Fog.webp",
-    ]);
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(110);
-    });
-    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
-      "https://cdn.example/Passage.webp",
-    ]);
-  });
-
-  it("swaps the photograph instantly on a step under reduced motion", async () => {
+  it.each([
+    ["key", () => press("ArrowRight")],
+    ["swipe", () => swipe({ dx: -80 })],
+  ])("swaps the photograph instantly on a %s step under reduced motion", async (_, step) => {
     preferReducedMotion();
     render();
     await open("Fog");
     show(3000, 2000);
 
-    await press("ArrowRight");
+    await step();
     show(2000, 3000);
 
     expect(photographs().map((image) => image.getAttribute("src"))).toEqual([

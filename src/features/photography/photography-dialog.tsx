@@ -50,9 +50,8 @@ export function PhotographyDialog({
         data-slot="dialog-content"
         finalFocus={finalFocus}
         className="dark fixed inset-0 z-50 flex flex-col text-sm text-foreground outline-none data-closed:animate-out data-closed:animation-duration-100 data-closed:fade-out-0"
-        onPointerDown={swipe.forget}
+        {...swipe.content}
         onClick={(event) => {
-          if (swipe.consumeDrag()) return;
           if ((event.target as Element).closest("[data-slot=dialog-header], button")) return;
           onClose();
         }}
@@ -89,7 +88,7 @@ export function PhotographyDialog({
         </div>
         <div
           data-photography-stage=""
-          className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom"
+          className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom data-zoomed:touch-auto"
           {...swipe.stage}
         >
           <BracketAperture key={openCount} src={src} alt={title} active={open} />
