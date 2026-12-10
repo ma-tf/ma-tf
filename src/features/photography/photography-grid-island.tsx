@@ -106,7 +106,7 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
                         triggers.current[index] = element;
                       }}
                       onClick={() => setPosition(index)}
-                      render={<button className="relative size-full" />}
+                      render={<button data-sfx="press" className="relative size-full" />}
                     >
                       <Thumbnail photograph={photograph} />
                     </DialogTrigger>

@@ -79,7 +79,7 @@ function HomeSectionTitle({
     <span
       className="group/title pointer-events-auto relative flex items-center focus-within:z-10 hover:z-10"
       data-title
-      data-sfx="hover focus leave"
+      data-sfx="hover focus leave press"
       data-sfx-enter="up"
       data-sfx-leave="down"
       data-sfx-max={500}

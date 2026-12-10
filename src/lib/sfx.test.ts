@@ -147,10 +147,15 @@ beforeEach(() => {
               "https://cdn.m4t.tf/misc/menu3up.ogg": 2,
               "https://cdn.m4t.tf/misc/menu3down.ogg": 3,
               "https://cdn.m4t.tf/misc/hover.ogg": 4,
+              "https://cdn.m4t.tf/misc/pill.ogg": 9,
               "https://cdn.m4t.tf/misc/strange-bells.ogg": 5,
               "https://cdn.m4t.tf/misc/fade-up.ogg": 6,
               "https://cdn.m4t.tf/misc/resolve.ogg": 7,
               "https://cdn.m4t.tf/misc/typewrite.ogg": 8,
+              "https://cdn.m4t.tf/misc/click1.ogg": 11,
+              "https://cdn.m4t.tf/misc/click2.ogg": 12,
+              "https://cdn.m4t.tf/misc/click3.ogg": 13,
+              "https://cdn.m4t.tf/misc/click4.ogg": 14,
             }[url] ?? 1,
           ),
         ),
@@ -236,7 +241,8 @@ describe("playSfx", () => {
     await setup("");
 
     expect(sampleRates.toSorted((a, b) => a - b)).toEqual([
-      16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 24_000, 24_000, 48_000,
+      16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000,
+      24_000, 24_000, 48_000,
     ]);
   });
 
@@ -791,6 +797,30 @@ describe("startSfx focus and click", () => {
 
     expect(starts).toHaveBeenCalledTimes(1);
   });
+
+  it("plays one of the four clicks at random on a click inside a press host", async () => {
+    const { find } = await setup('<a data-sfx="hover press"><span id="inside">a</span></a>');
+    const random = vi.spyOn(Math, "random");
+
+    random.mockReturnValue(0);
+    find("inside").click();
+    wait();
+    random.mockReturnValue(0.99);
+    find("inside").click();
+
+    expect(played).toEqual([11, 14]);
+    random.mockRestore();
+  });
+
+  it("cuts a click still sounding when the next click starts", async () => {
+    const { find } = await setup('<a data-sfx="press"><span id="inside">a</span></a>');
+
+    find("inside").click();
+    wait();
+    find("inside").click();
+
+    expect(stops).toHaveBeenCalledTimes(1);
+  });
 });
 
 function out(target: HTMLElement, to: Element | null = null, pointerType = "mouse") {
@@ -872,6 +902,14 @@ describe("startSfx hover sound", () => {
     find("host").click();
 
     expect(played).toEqual([4, 1]);
+  });
+
+  it("plays the pill sound on entering a pill host", async () => {
+    const { find } = await setup('<a id="host" data-sfx="hover" data-sfx-enter="pill"></a>');
+
+    over(find("host"));
+
+    expect(played).toEqual([9]);
   });
 });
 

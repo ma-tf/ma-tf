@@ -1,24 +1,30 @@
 import { CDN_BASE } from "@lib/cdn";
 
-type SfxToken = "hover" | "focus" | "click" | "leave";
+type SfxToken = "hover" | "focus" | "click" | "press" | "leave";
 export type SfxName =
   | "default"
   | "up"
   | "down"
   | "hover"
+  | "pill"
   | "flight"
   | "fadeUp"
   | "resolve"
   | "typewriter"
   | "previewOpen"
   | "previewClose"
-  | "flicker";
+  | "flicker"
+  | "click1"
+  | "click2"
+  | "click3"
+  | "click4";
 
 const SOUND_URLS: Record<SfxName, string> = {
   default: `${CDN_BASE}/misc/menu2.ogg`,
   up: `${CDN_BASE}/misc/menu3up.ogg`,
   down: `${CDN_BASE}/misc/menu3down.ogg`,
   hover: `${CDN_BASE}/misc/hover.ogg`,
+  pill: `${CDN_BASE}/misc/pill.ogg`,
   flight: `${CDN_BASE}/misc/strange-bells.ogg`,
   fadeUp: `${CDN_BASE}/misc/fade-up.ogg`,
   resolve: `${CDN_BASE}/misc/resolve.ogg`,
@@ -26,7 +32,13 @@ const SOUND_URLS: Record<SfxName, string> = {
   previewOpen: `${CDN_BASE}/misc/placeholder-preview-open.ogg`,
   previewClose: `${CDN_BASE}/misc/placeholder-preview-close.ogg`,
   flicker: `${CDN_BASE}/misc/flicker-computachat-fade.ogg`,
+  click1: `${CDN_BASE}/misc/click1.ogg`,
+  click2: `${CDN_BASE}/misc/click2.ogg`,
+  click3: `${CDN_BASE}/misc/click3.ogg`,
+  click4: `${CDN_BASE}/misc/click4.ogg`,
 };
+
+const PRESSES: readonly SfxName[] = ["click1", "click2", "click3", "click4"];
 
 const MIN_INTERVAL_MS = 80;
 const SAMPLE_RATE = 16_000;
@@ -49,7 +61,7 @@ const LOOP_END_S: Partial<Record<SfxName, number>> = {
 const DETUNE_CENTS = 200;
 const REVERB_URL = `${CDN_BASE}/misc/plate-reverb.ogg`;
 const REVERB_WET = 0.4;
-const REVERBED = new Set<SfxName>(["flight"]);
+const REVERBED = new Set<SfxName>(["flight", "click1", "click2", "click3", "click4"]);
 const DETUNED = new Set<SfxName>(["fadeUp", "resolve", "typewriter", "flicker"]);
 
 let context: AudioContext | null = null;
@@ -63,7 +75,7 @@ let reverbBytes: Promise<ArrayBuffer | null> | null = null;
 let pendingReverb: Promise<ArrayBuffer | null> | null = null;
 let reverb: AudioNode | null = null;
 
-type Voice = { source: AudioBufferSourceNode; gain: GainNode; loop: boolean };
+type Voice = { source: AudioBufferSourceNode; gain: GainNode; loop: boolean; name: SfxName };
 
 const voices: Voice[] = [];
 const loops = new Set<() => void>();
@@ -158,7 +170,12 @@ function startVoice(
   source.connect(gain);
   gain.connect(audio.destination);
   if (reverb && REVERBED.has(name)) gain.connect(reverb);
-  const voice = { source, gain, loop: loopEnd !== undefined };
+  const press = PRESSES.includes(name);
+  for (const earlier of voices.filter((playing) => press && PRESSES.includes(playing.name))) {
+    voices.splice(voices.indexOf(earlier), 1);
+    fadeOut(earlier, audio);
+  }
+  const voice = { source, gain, loop: loopEnd !== undefined, name };
   voices.push(voice);
   source.onended = () => {
     const index = voices.indexOf(voice);
@@ -330,9 +347,11 @@ function enteredHost(event: PointerEvent | FocusEvent, token: SfxToken): Element
   return host;
 }
 
+const HOST_SOUNDS: ReadonlySet<string> = new Set<SfxName>(["up", "down", "hover", "pill"]);
+
 function soundOf(host: Element, direction: "enter" | "leave"): SfxName {
   const name = host.getAttribute(`data-sfx-${direction}`);
-  return name === "up" || name === "down" || name === "hover" ? name : "default";
+  return name !== null && HOST_SOUNDS.has(name) ? (name as SfxName) : "default";
 }
 
 function leftHost(event: PointerEvent | FocusEvent): Element | null {
@@ -405,7 +424,9 @@ function onFocusOut(event: Event) {
 }
 
 function onClick(event: Event) {
-  if (sfxHost(event.target, "click")) playSfx();
+  if (sfxHost(event.target, "press")) {
+    playSfx(PRESSES[Math.floor(Math.random() * PRESSES.length)] ?? "click1");
+  } else if (sfxHost(event.target, "click")) playSfx();
 }
 
 export function startSfx(root: Document | HTMLElement = document) {

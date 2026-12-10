@@ -91,6 +91,19 @@ follows the fade-up's rules, detune included. It is the first 0.4s of
 `Computachat 2.wav` with a 0.1s fade-out, mono, 24 kHz, `-q:a 2` (~6 KB): 4% of
 its energy sits above 8 kHz.
 
+## Press sound
+
+A click in a `data-sfx~="press"` host plays a random `misc/click1`–`4.ogg`
+through the plate reverb. A new click fades out the one still sounding, so
+clicks never stack; the reverb tail rings on.
+
+## Pill sound
+
+Every pill plays `misc/pill.ogg` on hover through `data-sfx="hover"` and
+`data-sfx-enter="pill"`: the shared `Pill` link, and the CV skill, topic and
+grade badges and the `/projects` topics. It is the sound-effect encode kept
+stereo, so `-b:a 32k`, as 16 kbps fails for two channels; 0.16s, about 4.5 KB.
+
 ## Placeholders
 
 `misc/placeholder-preview-*.ogg` are deliberately harsh synth stand-ins for

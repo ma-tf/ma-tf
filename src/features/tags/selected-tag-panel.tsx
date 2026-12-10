@@ -199,7 +199,12 @@ function TagPostsMonthPosts({
 
 function TagPostRow({ children, className, ...props }: ComponentProps<"li">) {
   return (
-    <li data-sfx="hover" className={cn("group relative min-w-0", className)} {...props}>
+    <li
+      data-sfx="hover"
+      data-sfx-enter="hover"
+      className={cn("group relative min-w-0", className)}
+      {...props}
+    >
       {children}
       <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-4 bg-linear-to-l from-background to-transparent md:block" />
     </li>
@@ -209,6 +214,7 @@ function TagPostRow({ children, className, ...props }: ComponentProps<"li">) {
 function TagPostLink({ children, className, ...props }: ComponentProps<"a">) {
   return (
     <a
+      data-sfx="press"
       className={cn(
         "flex min-h-11 items-center text-sm font-semibold md:block md:min-h-0 md:truncate md:text-xs",
         className,

@@ -229,7 +229,12 @@ export function Header({ currentPath, pages, email, github, linkedin }: HeaderPr
         <HeaderBar className={cn(chromeLeft, !showCv && chromeLeftCv)}>
           <HeaderGroup>
             <HeaderControl>
-              <HeaderChip href="/" aria-label="m4t.tf home" data-sfx="hover" data-sfx-enter="hover">
+              <HeaderChip
+                href="/"
+                aria-label="m4t.tf home"
+                data-sfx="hover press"
+                data-sfx-enter="hover"
+              >
                 <img
                   src="/favicon.png"
                   alt=""
@@ -245,7 +250,7 @@ export function Header({ currentPath, pages, email, github, linkedin }: HeaderPr
                   href="/cv"
                   aria-label="CV"
                   title="CV"
-                  data-sfx="hover focus"
+                  data-sfx="hover focus press"
                   data-sfx-enter="hover"
                 >
                   <ReadCvLogoIcon
@@ -263,7 +268,7 @@ export function Header({ currentPath, pages, email, github, linkedin }: HeaderPr
                 aria-label="GitHub"
                 title="GitHub"
                 rel="noreferrer"
-                data-sfx="hover focus"
+                data-sfx="hover focus press"
                 data-sfx-enter="hover"
               >
                 <GithubLogoIcon
