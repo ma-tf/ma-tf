@@ -1,43 +1,22 @@
 ---
 import { getCollection } from "astro:content";
-import PhotographyColumn from "@features/photography/photography-column.astro";
+import type { Photograph } from "@features/photography/photograph";
+import { PhotographyGridIsland } from "@features/photography/photography-grid-island";
 import { CDN_BASE } from "@lib/cdn";
 
-const photography = await getCollection("photography");
-
-const processed = photography.map((photography) => {
-	const base = encodeURI(`${CDN_BASE}/${photography.data.image}`);
+const photographs: Photograph[] = (await getCollection("photography")).map(({ body, data }) => {
+	const base = encodeURI(`${CDN_BASE}/${data.image}`);
 
 	return {
-		photography,
-		photo: {
-			src: `${base}.webp`,
-			thumbSrc: `${base}_thumb.webp`,
-			alt: photography.body || "Photography",
-			camera: photography.data.camera,
-			film: photography.data.film,
-		},
+		title: body?.trim() || "Photography",
+		camera: data.camera,
+		film: data.film,
+		src: `${base}.webp`,
+		thumbSrc: `${base}_thumb.webp`,
+		column: data.column,
+		order: data.order,
 	};
 });
-
-const sortByOrder = (
-	a: (typeof processed)[number],
-	b: (typeof processed)[number],
-) => a.photography.data.order - b.photography.data.order;
-
-const first = processed
-	.filter((p) => p.photography.data.column === 1)
-	.sort(sortByOrder);
-const middle = processed
-	.filter((p) => p.photography.data.column === 2)
-	.sort(sortByOrder);
-const last = processed
-	.filter((p) => p.photography.data.column === 3)
-	.sort(sortByOrder);
 ---
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-	<PhotographyColumn items={first} orientation="square" />
-	<PhotographyColumn items={middle} orientation="portrait" />
-	<PhotographyColumn items={last} orientation="square" />
-</div>
+<PhotographyGridIsland photographs={photographs} client:load />
