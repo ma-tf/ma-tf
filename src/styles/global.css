@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./brand.css";
+@import "./ring-cursor.css";
 @custom-variant dark (&:is(.dark *));
 @custom-variant alien {
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {

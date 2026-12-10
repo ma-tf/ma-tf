@@ -1,0 +1,134 @@
+@media (pointer: fine) {
+  :root[data-cursor="ring"],
+  :root[data-cursor="ring"] * {
+    cursor: none !important;
+  }
+}
+
+[data-ring-cursor] {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+:root[data-cursor="ring"] [data-ring-cursor] {
+  view-transition-name: ring-cursor;
+}
+
+[data-ring-cursor][data-visible] {
+  opacity: 1;
+}
+
+::view-transition-group(ring-cursor) {
+  z-index: 3;
+}
+
+::view-transition-group(ring-cursor),
+::view-transition-old(ring-cursor),
+::view-transition-new(ring-cursor) {
+  animation: none;
+}
+
+::view-transition-old(ring-cursor) {
+  opacity: 0;
+}
+
+[data-ring-cursor-ring],
+[data-ring-cursor-dot] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  will-change: transform;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2)) drop-shadow(0 2px 6px rgb(0 0 0 / 0.25));
+}
+
+.dark :is([data-ring-cursor-ring], [data-ring-cursor-dot]) {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)) drop-shadow(0 2px 6px rgb(0 0 0 / 0.5));
+}
+
+[data-ring-cursor-dot] {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  transition: opacity 150ms;
+}
+
+[data-ring-cursor][data-state="text"] [data-ring-cursor-dot] {
+  opacity: 0;
+}
+
+[data-ring-cursor-ring] {
+  border: 1.5px solid var(--foreground);
+  border-radius: 9999px;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+
+[data-ring-cursor-ring]::before {
+  --ring-cursor-dot: linear-gradient(var(--foreground), var(--foreground));
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 20px;
+  translate: -50% -50%;
+  background-image:
+    var(--ring-cursor-dot), var(--ring-cursor-dot), var(--ring-cursor-dot), var(--ring-cursor-dot),
+    var(--ring-cursor-dot), var(--ring-cursor-dot);
+  background-position:
+    left 1px top,
+    right 1px top,
+    left 1px bottom,
+    right 1px bottom,
+    center top 3px,
+    center bottom 3px;
+  background-size: 2px 2px;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+[data-ring-cursor][data-state="default"] [data-ring-cursor-ring] {
+  border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+[data-ring-cursor][data-state="pointer"] [data-ring-cursor-ring] {
+  background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+[data-ring-cursor][data-state="text"] [data-ring-cursor-ring] {
+  border-color: transparent;
+  border-radius: 0;
+}
+
+[data-ring-cursor][data-state="text"] [data-ring-cursor-ring]::before {
+  opacity: 1;
+}
+
+[data-ring-cursor][data-state="disabled"] [data-ring-cursor-ring] {
+  border-color: var(--muted-foreground);
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--muted-foreground) calc(50% - 1px),
+    var(--muted-foreground) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ring-cursor],
+  [data-ring-cursor-ring],
+  [data-ring-cursor-ring]::before,
+  [data-ring-cursor-dot] {
+    transition: none;
+  }
+}

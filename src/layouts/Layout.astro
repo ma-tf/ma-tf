@@ -2,6 +2,7 @@
 import Footer from "@components/Footer.astro";
 import Header from "@components/Header.astro";
 import PageScrollbar from "@components/PageScrollbar.astro";
+import RingCursor from "@components/RingCursor.astro";
 import { getCollection } from "astro:content";
 import { ClientRouter } from "astro:transitions";
 import { CDN_BASE } from "@lib/cdn";
@@ -200,6 +201,7 @@ const pageDescription =
 			<SphereBackdrop />
 		</div>
 		<PageScrollbar />
+		<RingCursor />
 		{showHeader && <Header currentPath={pathname} />}
 		<main class="flex flex-1 flex-col pr-(--page-scrollbar-gutter)">
 			<slot />
