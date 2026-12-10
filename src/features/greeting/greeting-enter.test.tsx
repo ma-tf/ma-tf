@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { GreetingEnter } from "@features/greeting/greeting-enter";
-import { MUSIC_START_EVENT } from "@lib/client/music";
+import { onMusicStart } from "@lib/client/music";
 import { navigate } from "astro:transitions/client";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -83,19 +83,25 @@ describe("GreetingEnter", () => {
   });
 
   it("starts the music inside the Enter click", () => {
-    const started = vi.fn((event: Event) => event.preventDefault());
-    window.addEventListener(MUSIC_START_EVENT, started);
-    click();
-    window.removeEventListener(MUSIC_START_EVENT, started);
+    const started = vi.fn();
+    const stop = onMusicStart(started);
+    try {
+      click();
+    } finally {
+      stop();
+    }
 
     expect(started).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the music to the new tab on a modified click", () => {
-    const started = vi.fn((event: Event) => event.preventDefault());
-    window.addEventListener(MUSIC_START_EVENT, started);
-    click({ metaKey: true });
-    window.removeEventListener(MUSIC_START_EVENT, started);
+    const started = vi.fn();
+    const stop = onMusicStart(started);
+    try {
+      click({ metaKey: true });
+    } finally {
+      stop();
+    }
 
     expect(started).not.toHaveBeenCalled();
   });

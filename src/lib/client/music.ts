@@ -1,16 +1,32 @@
 const SAMPLE_RATE = 48_000;
-
-export const MUSIC_PAUSED_KEY = "audio-paused";
-export const MUSIC_START_EVENT = "music:start";
+const PAUSED_KEY = "audio-paused";
+const START_EVENT = "music:start";
 
 let primed: AudioContext | null = null;
 
-export function readMusicPaused(): boolean {
+export function readMusicSetting(key: string): string | null {
   try {
-    return window.localStorage.getItem(MUSIC_PAUSED_KEY) === "true";
+    return window.localStorage.getItem(key);
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function writeMusicSetting(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    return;
+  }
+}
+
+export function readMusicPaused(): boolean {
+  return readMusicSetting(PAUSED_KEY) === "true";
+}
+
+export function writeMusicPaused(paused: boolean): void {
+  writeMusicSetting(PAUSED_KEY, paused ? "true" : null);
 }
 
 function createMusicContext(): AudioContext | null {
@@ -26,16 +42,35 @@ function createMusicContext(): AudioContext | null {
   }
 }
 
+function releasePrimed(): void {
+  window.removeEventListener("pagehide", releasePrimed);
+  const context = primed;
+  primed = null;
+  void context?.close().catch(() => {});
+}
+
 export function takeMusicContext(): AudioContext | null {
   const context = primed;
   primed = null;
+  window.removeEventListener("pagehide", releasePrimed);
   return context ?? createMusicContext();
+}
+
+export function onMusicStart(handler: () => void): () => void {
+  const claim = (event: Event) => {
+    event.preventDefault();
+    handler();
+  };
+  window.addEventListener(START_EVENT, claim);
+  return () => window.removeEventListener(START_EVENT, claim);
 }
 
 export function startMusic(): void {
   if (readMusicPaused()) return;
-  const handled = !window.dispatchEvent(new Event(MUSIC_START_EVENT, { cancelable: true }));
-  if (handled || primed) return;
+  const claimed = !window.dispatchEvent(new Event(START_EVENT, { cancelable: true }));
+  if (claimed || primed) return;
   primed = createMusicContext();
-  void primed?.resume().catch(() => {});
+  if (!primed) return;
+  window.addEventListener("pagehide", releasePrimed);
+  void primed.resume().catch(() => {});
 }

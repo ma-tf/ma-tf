@@ -2,10 +2,12 @@ import type { CSSProperties } from "react";
 
 import { CDN_BASE } from "@lib/cdn";
 import {
-  MUSIC_PAUSED_KEY,
-  MUSIC_START_EVENT,
+  onMusicStart,
   readMusicPaused,
+  readMusicSetting,
   takeMusicContext,
+  writeMusicPaused,
+  writeMusicSetting,
 } from "@lib/client/music";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
@@ -24,34 +26,13 @@ const DEFAULT_VOLUME = 0.3;
 const VOLUME_KEY = "audio-volume";
 const VOLUME_HIDDEN_KEY = "audio-volume-hidden";
 
-function readStored(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStored(key: string, value: string | null): void {
-  try {
-    if (value === null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-function writePaused(paused: boolean): void {
-  writeStored(MUSIC_PAUSED_KEY, paused ? "true" : null);
-}
-
 function useVolumeHidden() {
   const [hidden, setHidden] = useState(false);
 
-  useEffect(() => setHidden(readStored(VOLUME_HIDDEN_KEY) === "true"), []);
+  useEffect(() => setHidden(readMusicSetting(VOLUME_HIDDEN_KEY) === "true"), []);
 
   const toggleHidden = () => {
-    writeStored(VOLUME_HIDDEN_KEY, hidden ? null : "true");
+    writeMusicSetting(VOLUME_HIDDEN_KEY, hidden ? null : "true");
     setHidden(!hidden);
   };
 
@@ -235,11 +216,11 @@ function useLoopingAudio() {
 
   const setVolume = useCallback((next: number) => {
     setVolumeState(next);
-    writeStored(VOLUME_KEY, String(next));
+    writeMusicSetting(VOLUME_KEY, String(next));
   }, []);
 
   useEffect(() => {
-    const raw = readStored(VOLUME_KEY);
+    const raw = readMusicSetting(VOLUME_KEY);
     const parsed = Number(raw);
     const stored =
       raw !== null && Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : null;
@@ -257,19 +238,14 @@ function useLoopingAudio() {
       void play().catch(() => {});
     };
 
-    const begin = (event: Event) => {
-      event.preventDefault();
-      void play().catch(() => {});
-    };
-
     if (!readMusicPaused()) void play().catch(() => {});
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
-    window.addEventListener(MUSIC_START_EVENT, begin);
+    const stopListening = onMusicStart(() => void play().catch(() => {}));
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
-      window.removeEventListener(MUSIC_START_EVENT, begin);
+      stopListening();
       const loop = loopRef.current;
       loopRef.current = null;
       if (!loop) return;
@@ -297,13 +273,13 @@ function useLoopingAudio() {
   const toggle = useCallback(() => {
     const loop = loopRef.current;
     if (loop?.wanted && loop.source && loop.context.state === "running") {
-      writePaused(true);
+      writeMusicPaused(true);
       pause();
       return;
     }
-    writePaused(false);
+    writeMusicPaused(false);
     void play().catch(() => {
-      writePaused(true);
+      writeMusicPaused(true);
       const current = loopRef.current;
       if (current) current.wanted = false;
       sync();

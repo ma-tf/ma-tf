@@ -51,10 +51,10 @@ describe("formatMarkdownResponse", () => {
 describe("htmlToMarkdown", () => {
   it("leaves drawn SVG text out of the Markdown", async () => {
     const markdown = await htmlToMarkdown(
-      '<body><button aria-label="Play music"><svg><text>PLAY</text></svg><svg><text>PLAY</text></svg></button><p>Prose</p></body>',
+      '<body><button aria-label="Open"><svg><text>STAMP</text></svg><svg><text>STAMP</text></svg></button><p>Prose</p></body>',
     );
 
-    expect(markdown).not.toContain("PLAY");
+    expect(markdown).not.toContain("STAMP");
     expect(markdown).toContain("Prose");
   });
 

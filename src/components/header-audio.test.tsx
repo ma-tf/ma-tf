@@ -230,6 +230,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root?.unmount());
   root = null;
+  window.dispatchEvent(new Event("pagehide"));
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -322,7 +323,7 @@ describe("Header audio", () => {
     await mount();
     await wait(900);
 
-    expect(host.querySelectorAll("button")).toHaveLength(2);
+    expect(host.querySelector("[data-play-tab]")).toBeNull();
     expect(host.textContent).not.toContain("PLAY");
   });
 
@@ -350,6 +351,13 @@ describe("Header audio", () => {
     expect(contexts).toHaveLength(1);
     expect(context().sources[0]?.started).toBe(1);
     expect(transport().getAttribute("aria-label")).toBe("Pause music");
+  });
+
+  it("closes a primed context that no header adopted when the page is hidden", () => {
+    startMusic();
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(context().closed).toBe(true);
   });
 
   it("leaves the music off when startMusic runs while audio-paused is set", async () => {
