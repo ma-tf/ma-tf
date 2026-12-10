@@ -19,6 +19,7 @@ _Avoid_: frame reveal, lightbox animation, zoom-in
 
 **Step**:
 To move the photography dialog to the previous or next photograph without
-closing it. Photographs run column by column, as the grid reads on mobile, and
-wrap at either end.
+closing it, by arrow key, button or a horizontal swipe on touch or pen.
+Photographs run column by column, as the grid reads on mobile, and wrap at
+either end.
 _Avoid_: navigate, paginate, slide, carousel
