@@ -25,6 +25,7 @@ const BRACKET_DURATION = 0.576;
 const BRACKET_FADE = 0.1;
 const APERTURE_DURATION = 0.672;
 const STEP_CROSSFADE = { duration: 0.15 };
+const GLIDE = { duration: 0.15, ease: SETTLE_EASE };
 const SLIT = "inset(49.5% 50% 49.5% 50%)";
 const OPEN = { clipPath: [SLIT, "inset(49.5% 0% 49.5% 0%)", "inset(0% 0% 0% 0%)"] };
 const INSTANT = { duration: 0 };
@@ -54,47 +55,71 @@ function Placed({ rect, className, ...props }: ComponentProps<"div"> & { rect: R
   );
 }
 
+const CORNERS = [
+  { d: `M0 ${ARM} V0 H${ARM}`, x: -1, y: -1 },
+  { d: `M${-ARM} 0 H0 V${ARM}`, x: 1, y: -1 },
+  { d: `M0 ${-ARM} V0 H${-ARM}`, x: 1, y: 1 },
+  { d: `M${ARM} 0 H0 V${-ARM}`, x: -1, y: 1 },
+];
+
 function BracketApertureFrame({
-  width,
-  height,
-  reduced,
+  rect,
+  from,
+  still,
 }: {
-  width: number;
-  height: number;
-  reduced: boolean;
+  rect: Rect;
+  from: Rect | null;
+  still: boolean;
 }) {
-  const arms = [
-    { d: `M0 ${ARM} V0 H${ARM}`, x: -1, y: -1 },
-    { d: `M${width - ARM} 0 H${width} V${ARM}`, x: 1, y: -1 },
-    { d: `M${width} ${height - ARM} V${height} H${width - ARM}`, x: 1, y: 1 },
-    { d: `M${ARM} ${height} H0 V${height - ARM}`, x: -1, y: 1 },
-  ];
   const slide = { duration: BRACKET_DURATION, ease: SETTLE_EASE };
+  const offset = from && {
+    left: from.left - rect.left,
+    top: from.top - rect.top,
+    right: rect.left + rect.width - from.left - from.width,
+    bottom: rect.top + rect.height - from.top - from.height,
+  };
   return (
-    <svg
-      aria-hidden="true"
-      className="absolute inset-0 size-full overflow-visible"
-      viewBox={`0 0 ${width} ${height}`}
+    <Placed
+      rect={rect}
+      data-bracket-aperture-frame=""
+      data-parallax={FRAME_DEPTH}
+      className="pointer-events-none text-ember-400"
     >
-      {arms.map((arm) => (
-        <m.path
-          key={`${arm.x}${arm.y}`}
-          d={arm.d}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          initial={
-            reduced
-              ? { x: 0, y: 0, opacity: 1 }
-              : { x: arm.x * TRAVEL, y: arm.y * TRAVEL, opacity: 0 }
-          }
-          animate={{ x: 0, y: 0, opacity: 1 }}
-          transition={
-            reduced ? INSTANT : { x: slide, y: slide, opacity: { duration: BRACKET_FADE } }
-          }
-        />
-      ))}
-    </svg>
+      <m.div
+        key={from ? "glide" : "rest"}
+        className="absolute"
+        initial={offset ?? false}
+        animate={{ left: 0, top: 0, right: 0, bottom: 0 }}
+        transition={GLIDE}
+      >
+        <svg aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
+          {CORNERS.map((corner) => (
+            <svg
+              key={`${corner.x}${corner.y}`}
+              x={corner.x > 0 ? "100%" : 0}
+              y={corner.y > 0 ? "100%" : 0}
+              overflow="visible"
+            >
+              <m.path
+                d={corner.d}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                initial={
+                  still
+                    ? { x: 0, y: 0, opacity: 1 }
+                    : { x: corner.x * TRAVEL, y: corner.y * TRAVEL, opacity: 0 }
+                }
+                animate={{ x: 0, y: 0, opacity: 1 }}
+                transition={
+                  still ? INSTANT : { x: slide, y: slide, opacity: { duration: BRACKET_FADE } }
+                }
+              />
+            </svg>
+          ))}
+        </svg>
+      </m.div>
+    </Placed>
   );
 }
 
@@ -129,33 +154,39 @@ export function BracketAperture({
   const [stage, setStage] = useState<Size | null>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [leaving, setLeaving] = useState<Measured | null>(null);
-  const [current, setCurrent] = useState(src);
+  const [renderedSrc, setRenderedSrc] = useState(src);
   const [failed, setFailed] = useState(false);
   const [opened, setOpened] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
 
-  if (current !== src) {
-    setCurrent(src);
+  if (renderedSrc !== src) {
+    setRenderedSrc(src);
     setFailed(false);
-    if (measured?.src === current && !failed) {
-      setLeaving(measured);
-      setOpened(true);
-    }
+    setOpened(true);
+    setLeaving(measured?.src === renderedSrc && !failed ? measured : null);
   }
 
-  const natural = measured?.src === src ? measured.size : null;
-  const image = stage && natural ? fitBracketAperture(stage, natural) : null;
-  const outgoing = stage && leaving && !failed ? fitBracketAperture(stage, leaving.size) : null;
-  const placed = image ?? outgoing;
-  const phase = bracketAperturePhase({ failed, fitted: image !== null, opened, reduced });
-  const frame = placed && !failed ? bracketApertureFrame(placed) : null;
-  const whole = phase === "whole";
+  const incomingFit =
+    stage && measured?.src === src ? fitBracketAperture(stage, measured.size) : null;
+  const leavingFit = stage && leaving ? fitBracketAperture(stage, leaving.size) : null;
+  const imageRect = incomingFit ?? leavingFit;
+  const phase = bracketAperturePhase({ failed, fitted: imageRect !== null, opened, reduced });
+  const frameRect = imageRect && !failed ? bracketApertureFrame(imageRect) : null;
+  const isWhole = phase === "whole";
 
-  const onLoad = (event: SyntheticEvent<HTMLImageElement>) =>
-    setMeasured({
-      src,
-      size: { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight },
-    });
+  if (leaving && incomingFit && reduced) setLeaving(null);
+
+  const imageEvents = {
+    onLoad: (event: SyntheticEvent<HTMLImageElement>) =>
+      setMeasured({
+        src,
+        size: {
+          width: event.currentTarget.naturalWidth,
+          height: event.currentTarget.naturalHeight,
+        },
+      }),
+    onError: () => setFailed(true),
+  };
 
   useEffect(() => {
     if (!root) return;
@@ -168,47 +199,43 @@ export function BracketAperture({
   }, [root]);
 
   useEffect(() => {
-    if (!root || !whole || !active) return;
+    if (!root || !isWhole || !active) return;
     return startPointerParallax(root);
-  }, [root, whole, active]);
+  }, [root, isWhole, active]);
 
   return (
     <LazyMotion features={domAnimation} strict>
       <div ref={setRoot} data-bracket-aperture="" data-phase={phase} className="absolute inset-0">
         <BracketApertureStatus phase={phase} alt={alt} />
-        {frame && (
-          <Placed
-            rect={frame}
-            data-bracket-aperture-frame=""
-            data-parallax={FRAME_DEPTH}
-            className="pointer-events-none text-ember-400"
-          >
-            <BracketApertureFrame width={frame.width} height={frame.height} reduced={reduced} />
-          </Placed>
+        {frameRect && (
+          <BracketApertureFrame
+            rect={frameRect}
+            from={incomingFit && leavingFit && !reduced ? bracketApertureFrame(leavingFit) : null}
+            still={reduced || isWhole}
+          />
         )}
         {!failed && (
           <Placed
-            rect={placed}
+            rect={imageRect}
             data-bracket-aperture-image=""
             data-parallax={IMAGE_DEPTH}
             onClick={(event) => event.stopPropagation()}
           >
-            {whole ? (
+            {isWhole ? (
               <m.img
                 key={src}
                 src={src}
-                alt={image ? alt : ""}
-                aria-hidden={image ? undefined : true}
+                alt={incomingFit ? alt : ""}
+                aria-hidden={incomingFit ? undefined : true}
                 className="absolute inset-0 size-full object-cover"
                 {...(reduced
-                  ? { style: { opacity: image ? 1 : 0 } }
+                  ? { style: { opacity: incomingFit ? 1 : 0 } }
                   : {
                       initial: leaving ? { opacity: 0 } : false,
-                      animate: { opacity: image ? 1 : 0 },
+                      animate: { opacity: incomingFit ? 1 : 0 },
                       transition: STEP_CROSSFADE,
                     })}
-                onLoad={onLoad}
-                onError={() => setFailed(true)}
+                {...imageEvents}
               />
             ) : (
               <m.img
@@ -217,19 +244,18 @@ export function BracketAperture({
                 aria-hidden="true"
                 className="absolute inset-0 size-full object-cover"
                 initial={{ clipPath: SLIT }}
-                {...(image && { animate: OPEN })}
+                {...(incomingFit && { animate: OPEN })}
                 transition={{ duration: APERTURE_DURATION, times: [0, 0.4, 1], ease: WIPE_EASE }}
-                onLoad={onLoad}
-                onError={() => setFailed(true)}
                 onAnimationComplete={() => setOpened(true)}
+                {...imageEvents}
               />
             )}
-            {leaving && outgoing && placed && !(image && reduced) && (
+            {leaving && leavingFit && imageRect && (
               <Placed
                 rect={{
-                  ...outgoing,
-                  left: outgoing.left - placed.left,
-                  top: outgoing.top - placed.top,
+                  ...leavingFit,
+                  left: leavingFit.left - imageRect.left,
+                  top: leavingFit.top - imageRect.top,
                 }}
                 data-bracket-aperture-leaving=""
                 aria-hidden="true"
@@ -240,7 +266,7 @@ export function BracketAperture({
                   alt=""
                   className="size-full object-cover"
                   initial={false}
-                  animate={{ opacity: image ? 0 : 1 }}
+                  animate={{ opacity: incomingFit ? 0 : 1 }}
                   transition={STEP_CROSSFADE}
                   onAnimationComplete={(definition: { opacity?: number }) => {
                     if (definition.opacity === 0) setLeaving(null);

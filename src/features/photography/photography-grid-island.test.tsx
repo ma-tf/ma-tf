@@ -54,14 +54,24 @@ class FakeResizeObserver {
   }
 }
 
-function preferReducedMotion() {
+let reducedMotionChanged = new Set<() => void>();
+
+function preferReducedMotion(reduced = true) {
   window.matchMedia = (query: string) =>
     ({
-      matches: query.includes("reduce"),
+      matches: reduced && query.includes("reduce"),
       media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
+      addEventListener: (_type: string, listener: () => void) => reducedMotionChanged.add(listener),
+      removeEventListener: (_type: string, listener: () => void) =>
+        reducedMotionChanged.delete(listener),
     }) as unknown as MediaQueryList;
+}
+
+function changeReducedMotion(reduced: boolean) {
+  preferReducedMotion(reduced);
+  act(() => {
+    for (const listener of reducedMotionChanged) listener();
+  });
 }
 
 let host: HTMLDivElement;
@@ -71,6 +81,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   observed = [];
+  reducedMotionChanged = new Set();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   host = document.createElement("div");
   document.body.append(host);
@@ -567,7 +578,114 @@ describe("PhotographyGridIsland step crossfade", () => {
     ]);
     expect(photographs()[0]?.style.opacity).not.toMatch(/^0/);
   });
+
+  it("lets go of the previous photograph once a reduced-motion step has swapped it", async () => {
+    preferReducedMotion();
+    render();
+    await open("Fog");
+    show(3000, 2000);
+
+    await press("ArrowRight");
+    show(2000, 3000);
+    changeReducedMotion(false);
+
+    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
+      "https://cdn.example/Passage.webp",
+    ]);
+  });
+
+  it("does not play the aperture on a step taken before the first photograph has loaded", async () => {
+    render();
+    await open("Fog");
+
+    await press("ArrowRight");
+    show(2000, 3000);
+
+    expect(phase()).toBe("whole");
+    for (const bracket of dialog().querySelectorAll<SVGPathElement>(
+      "[data-bracket-aperture-frame] path",
+    ))
+      expect(bracket.style.opacity).toBe("1");
+  });
+
+  it("does not play the aperture on a step away from a photograph that failed to load", async () => {
+    render();
+    await open("Fog");
+    fail();
+
+    await press("ArrowRight");
+    show(2000, 3000);
+
+    expect(phase()).toBe("whole");
+  });
+
+  it("never holds a photograph from before a failed one on the next step", async () => {
+    render();
+    await open("Fog");
+    show(3000, 2000);
+    await untilWhole(1500);
+
+    await press("ArrowRight");
+    fail();
+    await press("ArrowRight");
+
+    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
+      "https://cdn.example/Stairwell.webp",
+    ]);
+  });
+
+  it("glides the brackets to the next photograph's fit alongside the crossfade", async () => {
+    render();
+    await open("Fog");
+    show(3000, 2000);
+    await untilWhole(1500);
+    expect(frameWidth()).toBe(926);
+
+    await press("ArrowRight");
+    show(2000, 3000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(frameWidth()).toBeGreaterThan(423);
+    expect(frameWidth()).toBeLessThan(926);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(110);
+    });
+    expect(frameWidth()).toBe(423);
+  });
+
+  it("moves the brackets to the next photograph's fit at once under reduced motion", async () => {
+    preferReducedMotion();
+    render();
+    await open("Fog");
+    show(3000, 2000);
+
+    await press("ArrowRight");
+    show(2000, 3000);
+
+    expect(frameWidth()).toBe(423);
+  });
 });
+
+function fail() {
+  const image = dialog().querySelector<HTMLImageElement>("[data-bracket-aperture-image] img");
+  if (!image) throw new Error("no photograph");
+  act(() => {
+    image.dispatchEvent(new Event("error"));
+  });
+}
+
+function frameWidth() {
+  const frame = dialog().querySelector<HTMLElement>("[data-bracket-aperture-frame]");
+  const brackets = frame?.firstElementChild as HTMLElement | null | undefined;
+  const inset = (side: "left" | "right") => Number.parseFloat(brackets?.style[side] || "0");
+  return (
+    Number.parseFloat(frame?.style.getPropertyValue("--width") ?? "") -
+    inset("left") -
+    inset("right")
+  );
+}
 
 function photographs() {
   return Array.from(dialog().querySelectorAll<HTMLImageElement>("[data-bracket-aperture] img"));
