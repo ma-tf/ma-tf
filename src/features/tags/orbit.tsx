@@ -118,7 +118,7 @@ export function Orbit<T>({
 
   const render = (rotation: number) => {
     const front = frontItemIndex(rotation, step, items.length);
-    if (frontRef.current !== null && front !== frontRef.current) playSfx();
+    if (frontRef.current !== null && front !== frontRef.current) playSfx("pill");
     frontRef.current = front;
     stageRef.current?.style.setProperty("--rotation", `${rotation}rad`);
     setRotation(rotation);

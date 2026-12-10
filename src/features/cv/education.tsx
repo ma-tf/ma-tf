@@ -79,6 +79,8 @@ export function EducationPeriod({
 export function EducationGrade({ children, className, ...props }: ComponentProps<"div">) {
   return (
     <div
+      data-sfx="hover"
+      data-sfx-enter="pill"
       className={cn(
         "inline-flex cursor-default items-center border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none",
         className,

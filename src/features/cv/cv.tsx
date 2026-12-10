@@ -90,6 +90,8 @@ export function CurriculumVitaeStrength({ children, className, ...props }: Compo
 export function CurriculumVitaeSkill({ children, className, ...props }: ComponentProps<"li">) {
   return (
     <li
+      data-sfx="hover"
+      data-sfx-enter="pill"
       className={cn(
         "cursor-default border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,background-color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:bg-muted hover:text-foreground motion-reduce:hover:translate-none",
         className,

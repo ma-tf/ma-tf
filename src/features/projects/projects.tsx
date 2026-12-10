@@ -162,6 +162,8 @@ export function ProjectRowTitle({
     >
       <Link
         href={href}
+        data-sfx="hover"
+        data-sfx-enter="hover"
         className="inline-flex items-center gap-1 font-bold text-foreground hover:text-page-accent dark:text-foreground dark:hover:text-page-accent"
       >
         {children}
@@ -216,7 +218,11 @@ export function ProjectRowTopic({
       style={{ "--entrance-stagger": projectStagger(index), ...style } as CSSProperties}
       {...props}
     >
-      <span className="inline-flex cursor-default items-center border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none">
+      <span
+        data-sfx="hover"
+        data-sfx-enter="pill"
+        className="inline-flex cursor-default items-center border border-border px-1.5 py-0.5 text-2xs tracking-wider text-muted-foreground uppercase transition-[color,border-color,transform,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground hover:text-foreground motion-reduce:hover:translate-none"
+      >
         <span
           className="animate-fade-up group-has-[.typewriter-active]/project:animation-delay-0! group-has-[.typewriter-active:not([data-typewriter-done])]/project:animate-none group-has-[.typewriter-active:not([data-typewriter-done])]/project:opacity-0"
           style={
