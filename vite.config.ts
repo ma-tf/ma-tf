@@ -2,9 +2,10 @@ import { globSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vite-plus";
 
-const testExclude = [...configDefaults.exclude, ".scratch/**"];
+const testExclude = [...configDefaults.exclude, ".scratch/**", ".claude/**"];
 const domTests = globSync("**/*.test.{ts,tsx,mts}", {
-  exclude: (path) => path === "node_modules" || path === ".scratch" || path === "dist",
+  exclude: (path) =>
+    path === "node_modules" || path === ".scratch" || path === ".claude" || path === "dist",
 }).filter((file) => readFileSync(file, "utf8").includes("@vitest-environment happy-dom"));
 
 export default defineConfig({
