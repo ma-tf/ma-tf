@@ -45,8 +45,10 @@ reads as a flash rather than an aperture.
 
 ### Negative
 
-- A visitor clicking through several photographs waits about 700ms each time;
-  closing mid-reveal is always available and returns focus at once.
+- A visitor opening several photographs from the grid waits about 700ms each
+  time; closing mid-reveal is always available and returns focus at once. A
+  step inside the dialog skips the reveal and crossfades within the 150ms
+  budget instead ([motion](../motion.md)).
 - Retuning the reveal past 700ms needs this ADR revised, not just the constant.
 
 ## Applied To
@@ -54,3 +56,4 @@ reads as a flash rather than an aperture.
 - `src/features/photography/bracket-aperture.tsx`
 - `src/features/photography/bracket-aperture-layout.ts`
 - `src/features/photography/photography-dialog.tsx`
+- `src/features/photography/photography-grid-island.tsx`

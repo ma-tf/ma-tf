@@ -35,10 +35,11 @@ and its scope are in [ADR 019](adr/019-replay-motion-control.md).
 - The bracket aperture, the photography dialog's reveal, is an interaction too:
   only reduced motion stops it
   ([ADR 035](adr/035-bracket-aperture-exempt-from-the-timing-budget.md)).
-  It plays once per opening. A step keeps the brackets in place, holds the
-  last photograph until the next has loaded and been fitted, then crossfades
-  the two over 150ms within the budget; the brackets snap to the new fit.
-  Reduced motion swaps the photograph instantly.
+  It plays only when the dialog opens, never on a step. A step holds the last
+  photograph until the next has loaded and been fitted, then crossfades the two
+  over 150ms within the budget while the brackets glide to the new fit over the
+  same 150ms. Reduced motion swaps the photograph and moves the brackets
+  instantly.
 - `animate-rock-roll` is the error-page ball; its length matches `rock.ogg`.
 - `title-fit` is a fixed display size for the vertical page titles, so
   collapsing mobile browser chrome cannot resize them mid-scroll.
