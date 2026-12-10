@@ -6,7 +6,9 @@ import {
   forgetVisit,
   markGreeted,
   markMotionSkipped,
+  markRingCursor,
   recordVisit,
+  RING_CURSOR,
   VISIT_SCRIPT,
   visitPath,
 } from "@lib/root-state";
@@ -22,6 +24,7 @@ beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.motion;
   delete document.documentElement.dataset.greeting;
+  delete document.documentElement.dataset.cursor;
   Object.defineProperty(navigator, "webdriver", { value: false, configurable: true });
 });
 
@@ -100,6 +103,28 @@ describe("carryRootState", () => {
     const again = nextDocument();
     carryRootState(again, new URL("https://m4t.tf/cv"));
     expect(again.documentElement.dataset.motion).toBe("revisit");
+  });
+});
+
+describe("the ring cursor", () => {
+  it("marks the page while the ring is drawn and unmarks it after", () => {
+    markRingCursor(true);
+    expect(document.documentElement.dataset.cursor).toBe(RING_CURSOR);
+    markRingCursor(false);
+    expect(document.documentElement.dataset.cursor).toBeUndefined();
+  });
+
+  it("carries the mark onto the incoming document only while the ring is drawn", () => {
+    markRingCursor(true);
+    const drawn = nextDocument();
+    carryRootState(drawn, new URL("https://m4t.tf/"));
+    expect(drawn.documentElement.dataset.cursor).toBe(RING_CURSOR);
+
+    markRingCursor(false);
+    const native = nextDocument();
+    native.documentElement.dataset.cursor = RING_CURSOR;
+    carryRootState(native, new URL("https://m4t.tf/"));
+    expect(native.documentElement.dataset.cursor).toBeUndefined();
   });
 });
 

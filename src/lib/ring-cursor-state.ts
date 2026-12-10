@@ -1,6 +1,6 @@
 export type RingCursorState = "default" | "pointer" | "text" | "disabled";
 
-export type Point = { x: number; y: number };
+type Point = { x: number; y: number };
 
 const NON_TEXT_INPUTS = [
   "button",
@@ -50,7 +50,7 @@ const POINTER_SELECTOR = [
 
 const PROSE_OPT_OUT_SELECTOR = ".cursor-default";
 
-const SELECTABLE = new Set(["text", "all", "contain"]);
+const SELECTABLE_USER_SELECT_VALUES = new Set(["text", "all", "contain"]);
 
 export function ringCursorStateAt(
   target: Element | null,
@@ -69,7 +69,7 @@ export function isSelectable(element: Element): boolean {
     const style = getComputedStyle(current);
     const values = [style.userSelect, style.webkitUserSelect];
     if (values.includes("none")) return false;
-    if (values.some((value) => SELECTABLE.has(value))) return true;
+    if (values.some((value) => SELECTABLE_USER_SELECT_VALUES.has(value))) return true;
   }
   return true;
 }

@@ -1,3 +1,7 @@
+:root {
+  --ring-cursor-layer: 2147483647;
+}
+
 @media (pointer: fine) {
   :root[data-cursor="ring"],
   :root[data-cursor="ring"] * {
@@ -8,7 +12,7 @@
 [data-ring-cursor] {
   position: fixed;
   inset: 0;
-  z-index: 2147483647;
+  z-index: var(--ring-cursor-layer);
   pointer-events: none;
   opacity: 0;
   transition: opacity 120ms;
@@ -59,10 +63,6 @@
   transition: opacity 150ms;
 }
 
-[data-ring-cursor][data-state="text"] [data-ring-cursor-dot] {
-  opacity: 0;
-}
-
 [data-ring-cursor-ring] {
   border: 1.5px solid var(--foreground);
   border-radius: 9999px;
@@ -104,13 +104,19 @@
   background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
-[data-ring-cursor][data-state="text"] [data-ring-cursor-ring] {
-  border-color: transparent;
-  border-radius: 0;
-}
+[data-ring-cursor][data-state="text"] {
+  & [data-ring-cursor-dot] {
+    opacity: 0;
+  }
 
-[data-ring-cursor][data-state="text"] [data-ring-cursor-ring]::before {
-  opacity: 1;
+  & [data-ring-cursor-ring] {
+    border-color: transparent;
+    border-radius: 0;
+  }
+
+  & [data-ring-cursor-ring]::before {
+    opacity: 1;
+  }
 }
 
 [data-ring-cursor][data-state="disabled"] [data-ring-cursor-ring] {

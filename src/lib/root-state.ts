@@ -7,6 +7,8 @@ const REVISIT = "revisit";
 const GREETED_KEY = "greeted";
 const GREETED_PATH = "/";
 
+export const RING_CURSOR = "ring";
+
 export const VISIT_SCRIPT = `(() => {
   const key = ${JSON.stringify(VISITED_KEY)};
   const path = location.pathname.replace(${String(TRAILING_SLASHES)}, "") || "/";
@@ -91,6 +93,8 @@ export function forgetGreeting(): void {
 
 export function carryRootState(next: Document, to: URL): void {
   const root = next.documentElement;
+  if (document.documentElement.dataset.cursor === RING_CURSOR) root.dataset.cursor = RING_CURSOR;
+  else delete root.dataset.cursor;
   let dark = true;
   try {
     dark = localStorage.getItem(THEME_KEY) !== "light";
@@ -107,6 +111,11 @@ export function carryRootState(next: Document, to: URL): void {
   } catch {
     return;
   }
+}
+
+export function markRingCursor(drawn: boolean): void {
+  if (drawn) document.documentElement.dataset.cursor = RING_CURSOR;
+  else delete document.documentElement.dataset.cursor;
 }
 
 export function markMotionSkipped(root: Document): void {
