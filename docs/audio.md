@@ -87,13 +87,13 @@ retries it. The music carries across client-router navigations because the
 header island is persisted
 ([ADR 027](adr/027-client-router-keeps-the-music-playing.md)).
 
-### Play tab
+### Enter starts the music
 
-The play tab slides out from under the header audio plate when playback is
-refused. It waits 800ms so it never shows when autoplay succeeds. Clicking it
-calls `play()` directly, since the unlock listener skips targets inside
-`[data-header-audio]`. It has no dismiss control: any gesture on the page
-starts the music and retracts it.
+The greeting's Enter calls `startMusic()` (`src/lib/client/music.ts`) inside
+its click, so the music starts within that user activation. A mounted header
+answers the `music:start` event and plays at once; on `/greeting`, where there
+is no header, the call primes a resumed `AudioContext` that the header adopts
+when it mounts after the navigation. Both respect `audio-paused`.
 
 ## Flicker sound
 

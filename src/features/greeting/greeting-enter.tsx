@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 
 import { NavButton } from "@components/nav-button";
+import { startMusic } from "@lib/client/music";
 import { prefersReducedMotion } from "@lib/client/reduced-motion";
 import { markGreeted } from "@lib/root-state";
 import { navigate } from "astro:transitions/client";
@@ -32,6 +33,7 @@ export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
     ].some(Boolean);
     markGreeted();
     if (!overlay && modified) return;
+    startMusic();
     const root = overlay ? event.currentTarget.closest("[data-greeting-overlay]") : null;
     const page = prefersReducedMotion()
       ? null

@@ -1,7 +1,12 @@
 import type { CSSProperties } from "react";
 
-import { PlayTab } from "@components/play-tab";
 import { CDN_BASE } from "@lib/cdn";
+import {
+  MUSIC_PAUSED_KEY,
+  MUSIC_START_EVENT,
+  readMusicPaused,
+  takeMusicContext,
+} from "@lib/client/music";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,13 +16,11 @@ const ONE_SHOT_SRCS = [`${CDN_BASE}/music/bg3.ogg`, `${CDN_BASE}/music/bg4.ogg`]
 const ONE_SHOT_INTERVAL_S = 15;
 const SCHEDULE_AHEAD_S = 1;
 const SCHEDULER_TICK_MS = 250;
-const SAMPLE_RATE = 48_000;
 const FADE_SAMPLES = 48;
 const RAMP_S = 0.01;
 const SUSPEND_DELAY_MS = 20;
 const VOLUME_TIME_CONSTANT_S = 0.015;
 const DEFAULT_VOLUME = 0.3;
-const PAUSED_KEY = "audio-paused";
 const VOLUME_KEY = "audio-volume";
 const VOLUME_HIDDEN_KEY = "audio-volume-hidden";
 
@@ -38,12 +41,8 @@ function writeStored(key: string, value: string | null): void {
   }
 }
 
-function readPaused(): boolean {
-  return readStored(PAUSED_KEY) === "true";
-}
-
 function writePaused(paused: boolean): void {
-  writeStored(PAUSED_KEY, paused ? "true" : null);
+  writeStored(MUSIC_PAUSED_KEY, paused ? "true" : null);
 }
 
 function useVolumeHidden() {
@@ -151,7 +150,6 @@ function useLoopingAudio() {
   const loopRef = useRef<Loop | null>(null);
   const volumeRef = useRef(DEFAULT_VOLUME);
   const [playing, setPlaying] = useState(false);
-  const [refused, setRefused] = useState(false);
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
 
   const sync = useCallback(() => {
@@ -159,23 +157,11 @@ function useLoopingAudio() {
     setPlaying(
       loop !== null && loop.wanted && loop.source !== null && loop.context.state === "running",
     );
-    setRefused(loop !== null && loop.wanted && loop.context.state !== "running");
   }, []);
 
   const ensureLoop = useCallback((): Loop | null => {
     if (loopRef.current) return loopRef.current;
-    let context: AudioContext | null = null;
-    if (typeof window.AudioContext === "function") {
-      try {
-        context = new window.AudioContext({ sampleRate: SAMPLE_RATE });
-      } catch {
-        try {
-          context = new window.AudioContext();
-        } catch {
-          context = null;
-        }
-      }
-    }
+    const context = takeMusicContext();
     if (!context) return null;
     const gain = context.createGain();
     gain.gain.value = 0;
@@ -263,7 +249,7 @@ function useLoopingAudio() {
     }
 
     const unlock = (event: Event) => {
-      if (readPaused()) return;
+      if (readMusicPaused()) return;
       const loop = loopRef.current;
       if (loop?.wanted && loop.source && loop.context.state === "running") return;
       const target = event.target;
@@ -271,12 +257,19 @@ function useLoopingAudio() {
       void play().catch(() => {});
     };
 
-    if (!readPaused()) void play().catch(() => {});
+    const begin = (event: Event) => {
+      event.preventDefault();
+      void play().catch(() => {});
+    };
+
+    if (!readMusicPaused()) void play().catch(() => {});
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
+    window.addEventListener(MUSIC_START_EVENT, begin);
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
+      window.removeEventListener(MUSIC_START_EVENT, begin);
       const loop = loopRef.current;
       loopRef.current = null;
       if (!loop) return;
@@ -317,11 +310,7 @@ function useLoopingAudio() {
     });
   }, [pause, play, sync]);
 
-  const start = useCallback(() => {
-    void play().catch(() => {});
-  }, [play]);
-
-  return { playing, refused, volume, toggle, start, setVolume };
+  return { playing, volume, toggle, setVolume };
 }
 
 function VolumeSlider({
@@ -409,7 +398,7 @@ function VolumeSlider({
 }
 
 export function HeaderAudio() {
-  const { playing, refused, volume, toggle, start, setVolume } = useLoopingAudio();
+  const { playing, volume, toggle, setVolume } = useLoopingAudio();
   const { hidden, toggleHidden } = useVolumeHidden();
 
   return (
@@ -446,7 +435,6 @@ export function HeaderAudio() {
           <CaretLeftIcon size={10} weight="bold" aria-hidden="true" />
         )}
       </button>
-      <PlayTab refused={refused} onPlay={start} />
     </div>
   );
 }
