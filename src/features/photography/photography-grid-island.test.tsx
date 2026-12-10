@@ -124,13 +124,12 @@ describe("PhotographyGridIsland", () => {
     expect(dialog().querySelector("[data-bracket-aperture]")).not.toBeNull();
   });
 
-  it("plays the open sound on opening and the close sound on closing", async () => {
+  it("opens and closes in silence", async () => {
     render();
     await open("Fog");
-    expect(playSfx).toHaveBeenCalledOnce();
-
     await close();
-    expect(playSfx).toHaveBeenCalledTimes(2);
+
+    expect(playSfx).not.toHaveBeenCalled();
   });
 
   it("holds the page's pointer parallax while open and releases it on close", async () => {
@@ -311,16 +310,14 @@ describe("PhotographyGridIsland", () => {
     expect(fittedWidth()).toBeLessThan(landscape);
   });
 
-  it("steps in silence, keeping the open and close sounds", async () => {
+  it("steps in silence", async () => {
     render();
     await open("Fog");
 
     await press("ArrowRight");
     await clickButton("Previous photograph");
-    expect(playSfx).toHaveBeenCalledOnce();
 
-    await close();
-    expect(playSfx).toHaveBeenCalledTimes(2);
+    expect(playSfx).not.toHaveBeenCalled();
   });
 
   it("holds the page's parallax across steps and leaves the URL alone", async () => {
@@ -868,7 +865,7 @@ describe("PhotographyGridIsland step crossfade", () => {
       "https://cdn.example/Passage.webp",
     ]);
     expect(photographs()[0]?.style.opacity).toBe("1");
-    expect(playSfx).toHaveBeenCalledOnce();
+    expect(playSfx).not.toHaveBeenCalled();
   });
 
   it.each([

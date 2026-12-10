@@ -56,6 +56,7 @@ function PostRssLink() {
       aria-label="RSS feed"
       title="RSS feed"
       data-sfx="hover focus"
+      data-sfx-enter="hover"
       onMouseEnter={() => icon.current?.play()}
       onMouseLeave={() => icon.current?.stop()}
       onFocus={() => icon.current?.play()}

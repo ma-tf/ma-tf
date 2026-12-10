@@ -13,7 +13,6 @@ import {
 import { Toaster, toast } from "@components/ui/toast";
 import { useSfxOnChange } from "@hooks/use-sfx-on-change";
 import { COMMAND_MENU_OPEN_EVENT } from "@lib/command-menu";
-import { playSfx } from "@lib/sfx";
 import {
   EnvelopeSimpleIcon,
   FilePdfIcon,
@@ -41,7 +40,6 @@ type CommandMenuTriggerProps = {
 
 function showToast(options: Parameters<typeof toast.add>[0]) {
   toast.add(options);
-  playSfx();
 }
 
 function CommandMenuTrigger({ onOpen }: CommandMenuTriggerProps) {

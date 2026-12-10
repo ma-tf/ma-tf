@@ -34,6 +34,7 @@ function Composer({ onSubmit }: { onSubmit: (question: string) => void }) {
         aria-label="Ask"
         disabled={!draft.trim()}
         data-sfx={draft.trim() ? "hover" : undefined}
+        data-sfx-enter="hover"
         onMouseEnter={() => {
           if (draft.trim()) arrow.current?.play();
         }}

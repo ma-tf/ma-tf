@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
+
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 import { Button } from "@components/ui/button";
-import { playSfx } from "@lib/sfx";
 import {
   CheckCircleIcon,
   InfoIcon,
@@ -10,7 +11,6 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { cn } from "cn";
-import { useEffect, useRef, type ReactNode } from "react";
 
 const toast = ToastPrimitive.createToastManager();
 
@@ -120,7 +120,6 @@ function ToastClose({
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      data-sfx="click"
       aria-label="Close toast"
       render={render}
       className={cn(
@@ -196,21 +195,8 @@ function ToastIcon({ type }: { type: string | undefined }) {
 }
 
 function ToastItem({ toast: toastItem }: { toast: ToastPrimitive.Root.Props["toast"] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const ending = toastItem.transitionStatus === "ending";
-
-  useEffect(() => {
-    if (ending && ref.current?.dataset.swipeDirection) playSfx();
-  }, [ending]);
-
   return (
-    <Toast
-      ref={ref}
-      toast={toastItem}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") playSfx();
-      }}
-    >
+    <Toast toast={toastItem}>
       <ToastContent>
         <ToastIcon type={toastItem.type} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -231,10 +217,8 @@ function ToastList() {
 }
 
 function ToastStack() {
-  const { toasts } = ToastPrimitive.useToastManager();
-
   return (
-    <ToastViewport data-sfx={toasts.length > 1 ? "hover focus" : undefined}>
+    <ToastViewport>
       <ToastList />
     </ToastViewport>
   );

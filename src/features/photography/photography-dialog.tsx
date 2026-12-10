@@ -11,7 +11,6 @@ import {
 } from "@components/ui/dialog";
 import { BracketAperture } from "@features/photography/bracket-aperture";
 import { useSwipeStep } from "@features/photography/use-swipe-step";
-import { useSfxOnChange } from "@hooks/use-sfx-on-change";
 import { holdPointerParallax } from "@lib/parallax";
 import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
@@ -35,7 +34,6 @@ export function PhotographyDialog({
   finalFocus: DialogPrimitive.Popup.Props["finalFocus"];
   onClose: () => void;
 }) {
-  useSfxOnChange(open);
   const swipe = useSwipeStep(onStep);
 
   useEffect(() => {
