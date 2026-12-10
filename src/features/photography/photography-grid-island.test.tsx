@@ -345,6 +345,46 @@ describe("PhotographyGridIsland", () => {
     expect(vi.mocked(startPointerParallax).mock.lastCall?.[0]).toBe(aperture);
   });
 
+  it("preloads nothing full-size until a photograph is opened", () => {
+    render();
+
+    expect(preloaded()).toEqual([]);
+  });
+
+  it("preloads the full-size photographs either side of the one opened", async () => {
+    render();
+    await open("Fog");
+
+    expect(preloaded()).toEqual([
+      "https://cdn.example/Passage.webp",
+      "https://cdn.example/Underground_1.webp",
+    ]);
+  });
+
+  it("moves the preloaded neighbours with each step, across the wrap", async () => {
+    render();
+    await open("Passage");
+
+    await press("ArrowRight");
+    expect(preloaded()).toEqual([
+      "https://cdn.example/Passage.webp",
+      "https://cdn.example/Station.webp",
+    ]);
+
+    await press("ArrowRight");
+    expect(preloaded()).toEqual([
+      "https://cdn.example/Stairwell.webp",
+      "https://cdn.example/Underground_1.webp",
+    ]);
+  });
+
+  it("preloads the one other photograph once when there are only two", async () => {
+    render([photograph("Fog", 1, 1), photograph("Station", 1, 2)]);
+    await open("Fog");
+
+    expect(preloaded()).toEqual(["https://cdn.example/Station.webp"]);
+  });
+
   it("returns focus on close to the thumbnail of the photograph shown last, in view", async () => {
     const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});
     render();
@@ -546,4 +586,10 @@ async function untilWhole(limit: number) {
     elapsed += 10;
   }
   return elapsed;
+}
+
+function preloaded() {
+  return Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel=preload][as=image]"))
+    .map((link) => link.getAttribute("href"))
+    .toSorted((left, right) => (left ?? "").localeCompare(right ?? ""));
 }

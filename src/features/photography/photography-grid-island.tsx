@@ -57,6 +57,12 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
   const [position, setPosition] = useState(0);
   const triggers = useRef<(HTMLButtonElement | null)[]>([]);
   const shown = ordered[position];
+  const neighbours = new Set(
+    [-1, 1].flatMap((delta) => {
+      const photograph = ordered[(position + delta + ordered.length) % ordered.length];
+      return photograph && photograph !== shown ? [photograph.src] : [];
+    }),
+  );
 
   return (
     <Dialog
@@ -107,6 +113,7 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
           </div>
         ))}
       </div>
+      {open && [...neighbours].map((src) => <link key={src} rel="preload" as="image" href={src} />)}
       {shown && (
         <PhotographyDialog
           photograph={shown}
