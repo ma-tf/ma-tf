@@ -44,25 +44,16 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
   const gesture = useRef<Gesture | null>(null);
   const dragged = useRef(false);
 
-  const end = (event: PointerEvent, cancelled: boolean) => {
+  const release = (event: PointerEvent) => {
     const current = gesture.current;
-    if (!current?.pointers.delete(event.pointerId)) return;
+    if (!current?.pointers.delete(event.pointerId)) return null;
     const { disqualified } = current;
     current.disqualified = true;
     if (current.pointers.size === 0) gesture.current = null;
-    if (cancelled) return;
     const dx = event.clientX - current.x;
     const dy = event.clientY - current.y;
-    const distance = Math.abs(dx);
     if (Math.hypot(dx, dy) > TAP_SLOP) dragged.current = true;
-    if (disqualified || distance <= Math.abs(dy)) return;
-    const since = event.timeStamp - FLICK_WINDOW;
-    const from = current.samples.find(({ time }) => time >= since) ?? current.samples.at(-1);
-    const speed = from
-      ? Math.abs(event.clientX - from.x) / Math.max(event.timeStamp - from.time, 1)
-      : 0;
-    const flicked = distance >= FLICK_DISTANCE && speed >= FLICK_VELOCITY;
-    if (distance >= SWIPE_DISTANCE || flicked) onStep(dx < 0 ? 1 : -1);
+    return { ...current, disqualified, dx, dy };
   };
 
   return {
@@ -92,8 +83,19 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
         if (event.isPrimary && current?.pointers.has(event.pointerId))
           current.samples.push(sample(event));
       },
-      onPointerUp: (event: PointerEvent) => end(event, false),
-      onPointerCancel: (event: PointerEvent) => end(event, true),
+      onPointerUp: (event: PointerEvent) => {
+        const released = release(event);
+        if (!released) return;
+        const { dx, dy } = released;
+        const distance = Math.abs(dx);
+        if (released.disqualified || distance <= Math.abs(dy)) return;
+        const since = event.timeStamp - FLICK_WINDOW;
+        const from = released.samples.find(({ time }) => time >= since) ?? sample(event);
+        const speed = Math.abs(event.clientX - from.x) / Math.max(event.timeStamp - from.time, 1);
+        const flicked = distance >= FLICK_DISTANCE && speed >= FLICK_VELOCITY;
+        if (distance >= SWIPE_DISTANCE || flicked) onStep(dx < 0 ? 1 : -1);
+      },
+      onPointerCancel: release,
       onClickCapture: (event: MouseEvent) => {
         const suppressed = dragged.current;
         dragged.current = false;
