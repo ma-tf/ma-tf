@@ -9,6 +9,7 @@ import {
   writeMusicPaused,
   writeMusicSetting,
 } from "@lib/client/music";
+import { isGreeting } from "@lib/root-state";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -230,7 +231,7 @@ function useLoopingAudio() {
     }
 
     const unlock = (event: Event) => {
-      if (readMusicPaused()) return;
+      if (readMusicPaused() || isGreeting()) return;
       const loop = loopRef.current;
       if (loop?.wanted && loop.source && loop.context.state === "running") return;
       const target = event.target;
@@ -238,7 +239,7 @@ function useLoopingAudio() {
       void play().catch(() => {});
     };
 
-    if (!readMusicPaused()) void play().catch(() => {});
+    if (!readMusicPaused() && !isGreeting()) void play().catch(() => {});
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
     const stopListening = onMusicStart(() => void play().catch(() => {}));

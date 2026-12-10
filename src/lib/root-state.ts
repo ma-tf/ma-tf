@@ -69,6 +69,10 @@ export function forgetAllVisits(): void {
   writeVisited([]);
 }
 
+export function isGreeting(): boolean {
+  return "greeting" in document.documentElement.dataset;
+}
+
 export function markGreeted(): void {
   try {
     localStorage.setItem(GREETED_KEY, "1");

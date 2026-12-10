@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import { NavButton } from "@components/nav-button";
 import { startMusic } from "@lib/client/music";
 import { prefersReducedMotion } from "@lib/client/reduced-motion";
-import { markGreeted } from "@lib/root-state";
+import { isGreeting, markGreeted } from "@lib/root-state";
 import { navigate } from "astro:transitions/client";
 import { useEffect } from "react";
 
@@ -17,7 +17,7 @@ function shelter(overlay: Element | null, inert: boolean) {
 
 export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
   useEffect(() => {
-    if (!overlay || !("greeting" in document.documentElement.dataset)) return;
+    if (!overlay || !isGreeting()) return;
     const root = document.querySelector("[data-greeting-overlay]");
     shelter(root, true);
     return () => shelter(root, false);

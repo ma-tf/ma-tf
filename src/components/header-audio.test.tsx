@@ -231,6 +231,7 @@ afterEach(async () => {
   await act(async () => root?.unmount());
   root = null;
   window.dispatchEvent(new Event("pagehide"));
+  delete document.documentElement.dataset.greeting;
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -337,6 +338,21 @@ describe("Header audio", () => {
     expect(context().state).toBe("running");
     await flush();
     expect(contexts).toHaveLength(1);
+    expect(transport().getAttribute("aria-label")).toBe("Pause music");
+  });
+
+  it("waits for Enter while the greeting is showing", async () => {
+    document.documentElement.dataset.greeting = "";
+    await mount();
+    await act(async () => {
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    await flush();
+    expect(transport().getAttribute("aria-label")).toBe("Play music");
+
+    act(() => startMusic());
+    await flush();
+    expect(context().state).toBe("running");
     expect(transport().getAttribute("aria-label")).toBe("Pause music");
   });
 

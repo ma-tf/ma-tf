@@ -89,11 +89,11 @@ header island is persisted
 
 ### Enter starts the music
 
-The greeting's Enter calls `startMusic()` (`src/lib/client/music.ts`) inside
-its click, so the music starts within that user activation. A mounted header
-answers the `music:start` event and plays at once; on `/greeting`, where there
-is no header, the call primes a resumed `AudioContext` that the header adopts
-when it mounts after the navigation. Both respect `audio-paused`.
+The greeting is the only place without music. While it shows, the header skips
+autoplay and the any-gesture start. Enter calls `startMusic()`
+(`src/lib/client/music.ts`) inside its click: a mounted header plays at once;
+on `/greeting` it primes a resumed `AudioContext` the header adopts after the
+navigation. Both respect `audio-paused`.
 
 ## Flicker sound
 
