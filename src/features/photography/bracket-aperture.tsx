@@ -65,11 +65,11 @@ const CORNERS = [
 function BracketApertureFrame({
   rect,
   from,
-  still,
+  inPlace,
 }: {
   rect: Rect;
   from: Rect | null;
-  still: boolean;
+  inPlace: boolean;
 }) {
   const slide = { duration: BRACKET_DURATION, ease: SETTLE_EASE };
   const offset = from && {
@@ -106,13 +106,13 @@ function BracketApertureFrame({
                 stroke="currentColor"
                 strokeWidth={2}
                 initial={
-                  still
+                  inPlace
                     ? { x: 0, y: 0, opacity: 1 }
                     : { x: corner.x * TRAVEL, y: corner.y * TRAVEL, opacity: 0 }
                 }
                 animate={{ x: 0, y: 0, opacity: 1 }}
                 transition={
-                  still ? INSTANT : { x: slide, y: slide, opacity: { duration: BRACKET_FADE } }
+                  inPlace ? INSTANT : { x: slide, y: slide, opacity: { duration: BRACKET_FADE } }
                 }
               />
             </svg>
@@ -166,9 +166,10 @@ export function BracketAperture({
     setLeaving(measured?.src === renderedSrc && !failed ? measured : null);
   }
 
-  const incomingFit =
-    stage && measured?.src === src ? fitBracketAperture(stage, measured.size) : null;
-  const leavingFit = stage && leaving ? fitBracketAperture(stage, leaving.size) : null;
+  const fit = (photograph: Measured | null | undefined) =>
+    stage && photograph ? fitBracketAperture(stage, photograph.size) : null;
+  const incomingFit = fit(measured?.src === src ? measured : null);
+  const leavingFit = fit(leaving);
   const imageRect = incomingFit ?? leavingFit;
   const phase = bracketAperturePhase({ failed, fitted: imageRect !== null, opened, reduced });
   const frameRect = imageRect && !failed ? bracketApertureFrame(imageRect) : null;
@@ -176,7 +177,9 @@ export function BracketAperture({
 
   if (leaving && incomingFit && reduced) setLeaving(null);
 
-  const imageEvents = {
+  const imageProps = {
+    src,
+    className: "absolute inset-0 size-full object-cover",
     onLoad: (event: SyntheticEvent<HTMLImageElement>) =>
       setMeasured({
         src,
@@ -211,7 +214,7 @@ export function BracketAperture({
           <BracketApertureFrame
             rect={frameRect}
             from={incomingFit && leavingFit && !reduced ? bracketApertureFrame(leavingFit) : null}
-            still={reduced || isWhole}
+            inPlace={reduced || isWhole}
           />
         )}
         {!failed && (
@@ -224,10 +227,9 @@ export function BracketAperture({
             {isWhole ? (
               <m.img
                 key={src}
-                src={src}
+                {...imageProps}
                 alt={incomingFit ? alt : ""}
                 aria-hidden={incomingFit ? undefined : true}
-                className="absolute inset-0 size-full object-cover"
                 {...(reduced
                   ? { style: { opacity: incomingFit ? 1 : 0 } }
                   : {
@@ -235,19 +237,16 @@ export function BracketAperture({
                       animate: { opacity: incomingFit ? 1 : 0 },
                       transition: STEP_CROSSFADE,
                     })}
-                {...imageEvents}
               />
             ) : (
               <m.img
-                src={src}
+                {...imageProps}
                 alt=""
                 aria-hidden="true"
-                className="absolute inset-0 size-full object-cover"
                 initial={{ clipPath: SLIT }}
                 {...(incomingFit && { animate: OPEN })}
                 transition={{ duration: APERTURE_DURATION, times: [0, 0.4, 1], ease: WIPE_EASE }}
                 onAnimationComplete={() => setOpened(true)}
-                {...imageEvents}
               />
             )}
             {leaving && leavingFit && imageRect && (

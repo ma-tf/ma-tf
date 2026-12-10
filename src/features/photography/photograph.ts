@@ -11,3 +11,9 @@ export type Photograph = {
 export function orderPhotographs(photographs: readonly Photograph[]): Photograph[] {
   return photographs.toSorted((a, b) => a.column - b.column || a.order - b.order);
 }
+
+export type StepDelta = -1 | 1;
+
+export function stepPosition(position: number, delta: StepDelta, count: number): number {
+  return (position + delta + count) % count;
+}

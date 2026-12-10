@@ -1,17 +1,25 @@
 import { Dialog, DialogTrigger } from "@components/ui/dialog";
 import { Skeleton } from "@components/ui/skeleton";
-import { orderPhotographs, type Photograph } from "@features/photography/photograph";
+import {
+  orderPhotographs,
+  type Photograph,
+  stepPosition,
+  type StepDelta,
+} from "@features/photography/photograph";
 import { PhotographyDialog } from "@features/photography/photography-dialog";
 import { cn } from "cn";
 import { useMemo, useRef, useState } from "react";
 
-type Orientation = "portrait" | "square";
+const SQUARE = { rows: "md:row-span-2", aspect: "aspect-square" };
+const PORTRAIT = { rows: "md:row-span-3", aspect: "aspect-auto" };
 
-const COLUMNS: { column: number; orientation: Orientation }[] = [
-  { column: 1, orientation: "square" },
-  { column: 2, orientation: "portrait" },
-  { column: 3, orientation: "square" },
+const COLUMNS = [
+  { column: 1, orientation: SQUARE },
+  { column: 2, orientation: PORTRAIT },
+  { column: 3, orientation: SQUARE },
 ];
+
+const STEP_DELTAS: StepDelta[] = [-1, 1];
 
 const STAGGERS = [
   "md:animation-stagger-0",
@@ -53,13 +61,13 @@ function Thumbnail({ photograph: { thumbSrc, title } }: { photograph: Photograph
 export function PhotographyGridIsland({ photographs }: { photographs: readonly Photograph[] }) {
   const ordered = useMemo(() => orderPhotographs(photographs), [photographs]);
   const [open, setOpen] = useState(false);
-  const [opening, setOpening] = useState(0);
+  const [openCount, setOpenCount] = useState(0);
   const [position, setPosition] = useState(0);
   const triggers = useRef<(HTMLButtonElement | null)[]>([]);
   const shown = ordered[position];
   const neighbours = new Set(
-    [-1, 1].flatMap((delta) => {
-      const photograph = ordered[(position + delta + ordered.length) % ordered.length];
+    STEP_DELTAS.flatMap((delta) => {
+      const photograph = ordered[stepPosition(position, delta, ordered.length)];
       return photograph && photograph !== shown ? [photograph.src] : [];
     }),
   );
@@ -68,7 +76,7 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (nextOpen) setOpening((count) => count + 1);
+        if (nextOpen) setOpenCount((count) => count + 1);
         setOpen(nextOpen);
       }}
       onOpenChangeComplete={(nextOpen) => {
@@ -86,18 +94,13 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
                   key={photograph.src}
                   data-fold=""
                   className={cn(
-                    orientation === "portrait" ? "md:row-span-3" : "md:row-span-2",
+                    orientation.rows,
                     "grid animate-fade-in animation-delay-1500 md:animation-delay-900",
                     MOBILE_STAGGERS[Math.min(row, MOBILE_STAGGERS.length - 1)],
                     STAGGERS[Math.min(row * 4 + column - 1, STAGGERS.length - 1)],
                   )}
                 >
-                  <div
-                    className={cn(
-                      "grid overflow-clip",
-                      orientation === "portrait" ? "aspect-auto" : "aspect-square",
-                    )}
-                  >
+                  <div className={cn("grid overflow-clip", orientation.aspect)}>
                     <DialogTrigger
                       ref={(element) => {
                         triggers.current[index] = element;
@@ -117,13 +120,10 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
       {shown && (
         <PhotographyDialog
           photograph={shown}
-          position={position}
-          count={ordered.length}
-          onStep={(delta) =>
-            setPosition((current) => (current + delta + ordered.length) % ordered.length)
-          }
+          place={{ position, count: ordered.length }}
+          onStep={(delta) => setPosition((current) => stepPosition(current, delta, ordered.length))}
           open={open}
-          opening={opening}
+          openCount={openCount}
           finalFocus={() => triggers.current[position] ?? true}
           onClose={() => setOpen(false)}
         />

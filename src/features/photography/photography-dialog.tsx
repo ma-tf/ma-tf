@@ -1,4 +1,4 @@
-import type { Photograph } from "@features/photography/photograph";
+import type { Photograph, StepDelta } from "@features/photography/photograph";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@components/ui/button";
@@ -15,24 +15,22 @@ import { holdPointerParallax } from "@lib/parallax";
 import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
 
-const STEP_KEYS: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 };
+const STEP_KEYS: Partial<Record<string, StepDelta>> = { ArrowLeft: -1, ArrowRight: 1 };
 
 export function PhotographyDialog({
   photograph: { title, camera, film, src },
-  position,
-  count,
+  place: { position, count },
   onStep,
   open,
-  opening,
+  openCount,
   finalFocus,
   onClose,
 }: {
   photograph: Photograph;
-  position: number;
-  count: number;
-  onStep: (delta: number) => void;
+  place: { position: number; count: number };
+  onStep: (delta: StepDelta) => void;
   open: boolean;
-  opening: number;
+  openCount: number;
   finalFocus: DialogPrimitive.Popup.Props["finalFocus"];
   onClose: () => void;
 }) {
@@ -86,7 +84,7 @@ export function PhotographyDialog({
           />
         </div>
         <div data-photography-stage="" className="relative min-h-0 flex-1">
-          <BracketAperture key={opening} src={src} alt={title} active={open} />
+          <BracketAperture key={openCount} src={src} alt={title} active={open} />
           <div className="absolute top-1/2 left-2 flex -translate-y-1/2 md:left-6">
             <Button variant="ghost" size="icon" onClick={() => onStep(-1)}>
               <CaretLeftIcon />
