@@ -5,8 +5,9 @@ The control's states and scope are in
 obvious:
 
 - `data-motion` gates only entrances and reveals. The parallax drivers, page
-  transitions, animated icons, the fragment loop, the cut-line drift and shadcn's
-  `shimmer` are not gated by it; each relies on its own reduced-motion handling.
+  transitions, animated icons, the fragment loop, the cut-line drift, the
+  [ring cursor](cursor.md) and shadcn's `shimmer` are not gated by it; each
+  relies on its own reduced-motion handling.
 - `revisit` finishes entrances at once rather than removing them, so
   [the fold](motion-reveal.md#the-fold) still converts what is below.
 - A [sphere flight](motion-transitions.md#entrances) holds a first visit's

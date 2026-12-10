@@ -36,6 +36,13 @@ To reuse the rail on an inner scroller (as the vignettes description does), the
 scroller takes `page-scrollbar-scroller` and a shared ancestor takes
 `page-scrollbar-scope`.
 
+### Ring cursor
+
+On fine pointers the [ring cursor](cursor.md) replaces the system cursor and
+reads its state from the markup: give a clickable element that is not a link,
+button or interactive role `cursor-pointer`, and opt decorative text out with
+`cursor-default`.
+
 ## Sections
 
 A new section joins the sections in the page inventory

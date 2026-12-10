@@ -58,3 +58,4 @@ and its scope are in [ADR 019](adr/019-replay-motion-control.md).
 - [Reduced motion and the motion control](motion-control.md).
 - [Animated icons](motion-icons.md) — registry divergences.
 - [Reveal and the fold](motion-reveal.md) — including the projects entrance.
+- [Ring cursor](cursor.md) — states, gates, spring.
