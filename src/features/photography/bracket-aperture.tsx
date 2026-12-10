@@ -198,56 +198,71 @@ function useStepHold(src: string) {
   };
 }
 
-function BracketAperturePhotograph({
-  src,
+type PhotographProps = {
+  src: string;
+  onLoad: (event: SyntheticEvent<HTMLImageElement>) => void;
+  onError: () => void;
+};
+
+function BracketApertureReveal({
+  shown,
+  onOpened,
+  ...props
+}: PhotographProps & { shown: boolean; onOpened: () => void }) {
+  return (
+    <m.img
+      {...props}
+      className="absolute inset-0 size-full object-cover"
+      alt=""
+      aria-hidden="true"
+      initial={{ clipPath: SLIT }}
+      {...(shown && { animate: OPEN })}
+      transition={{ duration: APERTURE_DURATION, times: [0, 0.4, 1], ease: WIPE_EASE }}
+      onAnimationComplete={onOpened}
+    />
+  );
+}
+
+function BracketApertureWhole({
   alt,
-  whole,
   shown,
   held,
   reduced,
-  onLoad,
-  onError,
+  ...props
+}: PhotographProps & { alt: string; shown: boolean; held: boolean; reduced: boolean }) {
+  const opacity = shown ? 1 : 0;
+  const fade = reduced
+    ? { style: { opacity } }
+    : { initial: held ? { opacity: 0 } : false, animate: { opacity }, transition: STEP_CROSSFADE };
+  return (
+    <m.img
+      key={props.src}
+      {...props}
+      className="absolute inset-0 size-full object-cover"
+      alt={shown ? alt : ""}
+      aria-hidden={shown ? undefined : true}
+      {...fade}
+    />
+  );
+}
+
+function BracketAperturePhotograph({
+  whole,
+  alt,
+  held,
+  reduced,
   onOpened,
-}: {
-  src: string;
-  alt: string;
+  ...props
+}: PhotographProps & {
   whole: boolean;
+  alt: string;
   shown: boolean;
   held: boolean;
   reduced: boolean;
-  onLoad: (event: SyntheticEvent<HTMLImageElement>) => void;
-  onError: () => void;
   onOpened: () => void;
 }) {
-  const imageProps = { src, className: "absolute inset-0 size-full object-cover", onLoad, onError };
-  if (!whole) {
-    return (
-      <m.img
-        {...imageProps}
-        alt=""
-        aria-hidden="true"
-        initial={{ clipPath: SLIT }}
-        {...(shown && { animate: OPEN })}
-        transition={{ duration: APERTURE_DURATION, times: [0, 0.4, 1], ease: WIPE_EASE }}
-        onAnimationComplete={onOpened}
-      />
-    );
-  }
-  return (
-    <m.img
-      key={src}
-      {...imageProps}
-      alt={shown ? alt : ""}
-      aria-hidden={shown ? undefined : true}
-      {...(reduced
-        ? { style: { opacity: shown ? 1 : 0 } }
-        : {
-            initial: held ? { opacity: 0 } : false,
-            animate: { opacity: shown ? 1 : 0 },
-            transition: STEP_CROSSFADE,
-          })}
-    />
-  );
+  if (whole) return <BracketApertureWhole {...props} alt={alt} held={held} reduced={reduced} />;
+  return <BracketApertureReveal {...props} onOpened={onOpened} />;
 }
 
 function BracketApertureLeaving({
