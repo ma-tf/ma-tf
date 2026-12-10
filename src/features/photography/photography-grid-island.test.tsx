@@ -674,12 +674,16 @@ function fail() {
 
 function frameWidth() {
   const frame = dialog().querySelector<HTMLElement>("[data-bracket-aperture-frame]");
-  const brackets = frame?.firstElementChild as HTMLElement | null | undefined;
-  const inset = (side: "left" | "right") => Number.parseFloat(brackets?.style[side] || "0");
+  const shift = (corner: string) => {
+    const bracket = frame?.querySelector<HTMLElement>(`[data-bracket-aperture-corner="${corner}"]`);
+    if (!bracket) throw new Error(`no ${corner} bracket`);
+    const translate = /translateX\((-?[\d.]+)px\)/.exec(bracket.style.transform);
+    return Number.parseFloat(translate?.[1] ?? "0");
+  };
   return (
-    Number.parseFloat(frame?.style.getPropertyValue("--width") ?? "") -
-    inset("left") -
-    inset("right")
+    Number.parseFloat(frame?.style.getPropertyValue("--width") ?? "") +
+    shift("top-right") -
+    shift("top-left")
   );
 }
 

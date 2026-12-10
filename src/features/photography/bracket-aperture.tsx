@@ -56,11 +56,26 @@ function Placed({ rect, className, ...props }: ComponentProps<"div"> & { rect: R
 }
 
 const CORNERS = [
-  { d: `M0 ${ARM} V0 H${ARM}`, x: -1, y: -1 },
-  { d: `M${-ARM} 0 H0 V${ARM}`, x: 1, y: -1 },
-  { d: `M0 ${-ARM} V0 H${-ARM}`, x: 1, y: 1 },
-  { d: `M${ARM} 0 H0 V${-ARM}`, x: -1, y: 1 },
+  { name: "top-left", d: `M0 ${ARM} V0 H${ARM}`, x: -1, y: -1, className: "top-0 left-0" },
+  { name: "top-right", d: `M${-ARM} 0 H0 V${ARM}`, x: 1, y: -1, className: "top-0 left-full" },
+  {
+    name: "bottom-right",
+    d: `M0 ${-ARM} V0 H${-ARM}`,
+    x: 1,
+    y: 1,
+    className: "top-full left-full",
+  },
+  { name: "bottom-left", d: `M${ARM} 0 H0 V${-ARM}`, x: -1, y: 1, className: "top-full left-0" },
 ];
+
+function edgeShifts(rect: Rect, from: Rect) {
+  return {
+    left: from.left - rect.left,
+    top: from.top - rect.top,
+    right: from.left + from.width - rect.left - rect.width,
+    bottom: from.top + from.height - rect.top - rect.height,
+  };
+}
 
 function BracketApertureFrame({
   rect,
@@ -72,12 +87,7 @@ function BracketApertureFrame({
   inPlace: boolean;
 }) {
   const slide = { duration: BRACKET_DURATION, ease: SETTLE_EASE };
-  const offset = from && {
-    left: from.left - rect.left,
-    top: from.top - rect.top,
-    right: rect.left + rect.width - from.left - from.width,
-    bottom: rect.top + rect.height - from.top - from.height,
-  };
+  const shifts = from && edgeShifts(rect, from);
   return (
     <Placed
       rect={rect}
@@ -85,40 +95,41 @@ function BracketApertureFrame({
       data-parallax={FRAME_DEPTH}
       className="pointer-events-none text-ember-400"
     >
-      <m.div
-        key={from ? "glide" : "rest"}
-        className="absolute"
-        initial={offset ?? false}
-        animate={{ left: 0, top: 0, right: 0, bottom: 0 }}
-        transition={GLIDE}
-      >
-        <svg aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
-          {CORNERS.map((corner) => (
-            <svg
-              key={`${corner.x}${corner.y}`}
-              x={corner.x > 0 ? "100%" : 0}
-              y={corner.y > 0 ? "100%" : 0}
-              overflow="visible"
-            >
-              <m.path
-                d={corner.d}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                initial={
-                  inPlace
-                    ? { x: 0, y: 0, opacity: 1 }
-                    : { x: corner.x * TRAVEL, y: corner.y * TRAVEL, opacity: 0 }
+      {CORNERS.map((corner) => (
+        <m.div
+          key={`${corner.name}-${from ? "glide" : "rest"}`}
+          data-bracket-aperture-corner={corner.name}
+          className={cn("absolute size-0", corner.className)}
+          initial={
+            shifts
+              ? {
+                  x: corner.x > 0 ? shifts.right : shifts.left,
+                  y: corner.y > 0 ? shifts.bottom : shifts.top,
                 }
-                animate={{ x: 0, y: 0, opacity: 1 }}
-                transition={
-                  inPlace ? INSTANT : { x: slide, y: slide, opacity: { duration: BRACKET_FADE } }
-                }
-              />
-            </svg>
-          ))}
-        </svg>
-      </m.div>
+              : false
+          }
+          animate={{ x: 0, y: 0 }}
+          transition={GLIDE}
+        >
+          <svg aria-hidden="true" className="absolute overflow-visible" width={0} height={0}>
+            <m.path
+              d={corner.d}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              initial={
+                inPlace
+                  ? { x: 0, y: 0, opacity: 1 }
+                  : { x: corner.x * TRAVEL, y: corner.y * TRAVEL, opacity: 0 }
+              }
+              animate={{ x: 0, y: 0, opacity: 1 }}
+              transition={
+                inPlace ? INSTANT : { x: slide, y: slide, opacity: { duration: BRACKET_FADE } }
+              }
+            />
+          </svg>
+        </m.div>
+      ))}
     </Placed>
   );
 }
