@@ -592,10 +592,28 @@ describe("PhotographyGridIsland swipe", () => {
     expect(title()).toBe("Passage");
 
     await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
       activate("Next photograph");
       await vi.advanceTimersByTimeAsync(100);
     });
     expect(title()).toBe("Stairwell");
+  });
+
+  it("stays open when a swipe's click lags behind the lift", async () => {
+    render();
+    await open("Fog");
+
+    await act(async () => {
+      touch("pointerdown", stage(), 400);
+      await vi.advanceTimersByTimeAsync(200);
+      touch("pointermove", stage(), 380);
+      touch("pointerup", stage(), 380);
+      await vi.advanceTimersByTimeAsync(50);
+      stage().dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
   });
 
   it("does not take a cancelled touch for a drag", async () => {

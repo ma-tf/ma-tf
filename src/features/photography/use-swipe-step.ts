@@ -8,6 +8,9 @@ const FLICK_DISTANCE = 20;
 const FLICK_VELOCITY_PX_PER_MS = 0.3;
 const FLICK_WINDOW_MS = 100;
 const TAP_SLOP = 15;
+const DRAG_CLICK_WINDOW_MS = 500;
+
+const TAPPED = { time: Number.NEGATIVE_INFINITY, dragged: false };
 
 type Sample = { x: number; time: number };
 
@@ -42,7 +45,7 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
   const zoomed = useZoomed();
   const stage = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
-  const dragged = useRef(false);
+  const lift = useRef(TAPPED);
 
   const liftPointer = (event: PointerEvent) => {
     const current = gesture.current;
@@ -85,10 +88,7 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
         if (!released) return;
         const dx = event.clientX - released.x;
         const dy = event.clientY - released.y;
-        dragged.current = Math.hypot(dx, dy) > TAP_SLOP;
-        setTimeout(() => {
-          dragged.current = false;
-        });
+        lift.current = { time: event.timeStamp, dragged: Math.hypot(dx, dy) > TAP_SLOP };
         const distance = Math.abs(dx);
         if (released.disqualified || distance <= Math.abs(dy)) return;
         const since = event.timeStamp - FLICK_WINDOW_MS;
@@ -100,9 +100,10 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
       },
       onPointerCancel: liftPointer,
       onClickCapture: (event: MouseEvent) => {
-        const suppressed = dragged.current;
-        dragged.current = false;
-        if (suppressed && event.detail > 0) event.stopPropagation();
+        const { time, dragged } = lift.current;
+        lift.current = TAPPED;
+        const recent = event.timeStamp - time < DRAG_CLICK_WINDOW_MS;
+        if (dragged && recent && event.detail > 0) event.stopPropagation();
       },
     },
     stage: { ref: stage, "data-zoomed": zoomed ? "" : undefined },
