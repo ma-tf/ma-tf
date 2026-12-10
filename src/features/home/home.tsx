@@ -10,6 +10,7 @@ import { HomeWires } from "@features/home/home-wires";
 import { CDN_BASE } from "@lib/cdn";
 import { GLYPH_CLASS } from "@lib/glyph-resolve";
 import { HOME_TITLE_GLYPH_OFFSETS, HOME_TITLE_START_MS, HOME_TITLE_STEP_MS } from "@lib/home-load";
+import { ownerName } from "@lib/owner";
 import { sections, type PerSection } from "@lib/page-inventory";
 import { stagger } from "@lib/stagger";
 import { cn } from "cn";
@@ -157,7 +158,7 @@ function HomeSectionGlyphs({ offset, title }: { offset: number; title: string })
 }
 
 function HomeTitle() {
-  return <h1 className="sr-only">Matt Fehrenbach</h1>;
+  return <h1 className="sr-only">{ownerName}</h1>;
 }
 
 export function HomePage() {

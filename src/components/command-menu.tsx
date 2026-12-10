@@ -13,6 +13,7 @@ import {
 import { Toaster, toast } from "@components/ui/toast";
 import { useSfxOnChange } from "@hooks/use-sfx-on-change";
 import { COMMAND_MENU_OPEN_EVENT } from "@lib/command-menu";
+import { ownerName } from "@lib/owner";
 import {
   EnvelopeSimpleIcon,
   FilePdfIcon,
@@ -134,7 +135,7 @@ export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps
 
     const link = document.createElement("a");
     link.href = "/cv.pdf";
-    link.download = "Matt-Fehrenbach-CV.pdf";
+    link.download = `${ownerName.replaceAll(" ", "-")}-CV.pdf`;
     document.body.append(link);
     link.click();
     link.remove();

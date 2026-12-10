@@ -1,5 +1,5 @@
-import profile from "@content/profile.json";
 import { askEnabled } from "@lib/feature-flags";
+import { profile } from "@lib/profile";
 
 export const siteUrl = "https://m4t.tf";
 

@@ -23,6 +23,8 @@ for (const [name, value] of Object.entries(renderOnlyAskKeys)) {
   process.env[name] ??= value;
 }
 
+process.env.PUBLIC_PRIVACY_MODE = "false";
+
 async function readStoredHash(path: string): Promise<string | undefined> {
   try {
     const stored = JSON.parse(await readFile(path, "utf8")) as { sourceHash?: unknown };

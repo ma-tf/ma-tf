@@ -8,7 +8,7 @@ export async function GET(context: APIContext) {
   const posts = await getRawPosts();
   const site = context.site!;
   return rss({
-    title: "Matt Fehrenbach | Blog",
+    title: `${siteIdentity.name} | Blog`,
     description: `Blog posts by ${siteIdentity.name}`,
     site,
     items: posts.map((post) => ({

@@ -133,7 +133,7 @@ const generated = vi.hoisted(() => {
   };
 });
 
-vi.mock("@lib/feature-flags", () => ({ askEnabled: false }));
+vi.mock("@lib/feature-flags", () => ({ askEnabled: false, privacyMode: false }));
 vi.mock("@features/ask/ask", () => ({ ask: vi.fn() }));
 vi.mock("@features/mcp/resources.generated.json", () => ({ default: generated }));
 

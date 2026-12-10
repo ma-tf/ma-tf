@@ -1,6 +1,7 @@
-import profile from "@content/profile.json";
 import { siteUrl } from "@features/discovery/catalog";
+import { withOwnerName } from "@lib/owner";
 import { pageOf } from "@lib/page-inventory";
+import { profile } from "@lib/profile";
 
 export const siteIdentity = {
   name: profile.name,
@@ -23,24 +24,19 @@ export const service = {
 } as const;
 
 const pageDescriptions: Record<string, string> = {
-  "/": "The personal site of Matt Fehrenbach, a full-stack developer, collecting his software projects, writing, photography, graphics, and music.",
-  "/about":
-    "About Matt Fehrenbach, a full-stack developer, and the work and interests collected on this site.",
+  "/": `The personal site of ${profile.name}, a full-stack developer, collecting his software projects, writing, photography, graphics, and music.`,
+  "/about": `About ${profile.name}, a full-stack developer, and the work and interests collected on this site.`,
   "/blog": "Writing about web development, creative coding, and things learned along the way.",
-  "/contact":
-    "How to contact Matt Fehrenbach about his work, projects, or professional experience.",
-  "/cv":
-    "The curriculum vitae of Matt Fehrenbach: professional experience, technical strengths, projects, and education.",
+  "/contact": `How to contact ${profile.name} about his work, projects, or professional experience.`,
+  "/cv": `The curriculum vitae of ${profile.name}: professional experience, technical strengths, projects, and education.`,
   "/developers":
     "The machine-readable interface of m4t.tf: its discovery resources, API behaviour, errors, and versioning for developers and agents.",
-  "/graphics": "Graphic design and visual work by Matt Fehrenbach.",
-  "/music":
-    "Music by Matt Fehrenbach, including DJ recordings and released tracks, with notes on how they were made.",
-  "/photography":
-    "Photography by Matt Fehrenbach of quiet, overlooked places, shot on film and digital cameras.",
+  "/graphics": `Graphic design and visual work by ${profile.name}.`,
+  "/music": `Music by ${profile.name}, including DJ recordings and released tracks, with notes on how they were made.`,
+  "/photography": `Photography by ${profile.name} of quiet, overlooked places, shot on film and digital cameras.`,
   "/privacy":
     "How m4t.tf handles privacy: no first-party analytics or tracking, and the third-party services embedded in some pages.",
-  "/vignettes": "Short films and video vignettes by Matt Fehrenbach.",
+  "/vignettes": `Short films and video vignettes by ${profile.name}.`,
 };
 
 export function pageNameFor(pathname: string): string | undefined {
@@ -116,7 +112,7 @@ export function siteJsonLd(
                 name: faq.question,
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: faq.text,
+                  text: withOwnerName(faq.text),
                 },
               })),
             },

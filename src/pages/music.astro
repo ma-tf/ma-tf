@@ -14,6 +14,7 @@ import {
 	MusicWalkman,
 } from "@features/music/music";
 import { CDN_BASE } from "@lib/cdn";
+import { ownerName } from "@lib/owner";
 
 const asagayaImg = `${CDN_BASE}/music/asagaya%20poster_thumb.webp`;
 ---
@@ -85,7 +86,7 @@ const asagayaImg = `${CDN_BASE}/music/asagaya%20poster_thumb.webp`;
 							<BandcampEmbed
 								client:load
 								albumId="3783468820"
-								title="Elevated Spirit by Matt Fehrenbach"
+								title={`Elevated Spirit by ${ownerName}`}
 							/>
 						</div>
 						<MusicDescription className="animate-fade-up animation-delay-750">

@@ -1,9 +1,10 @@
 import type { AskPageJudgment, PublishedPage } from "@features/ask/published-page";
 
 import { answerAsk } from "@features/ask/answer";
-import corpus from "@features/ask/published-pages.generated.json";
+import generatedCorpus from "@features/ask/published-pages.generated.json";
 import { judgeAskPages } from "@features/ask/typesafe-ai";
 import { siteUrl } from "@features/discovery/catalog";
+import { withOwnerNameIn } from "@lib/owner";
 import { enrich } from "@lib/server/wide-event";
 
 export type AskAnswer = { sources: PublishedPage[]; summary?: string };
@@ -14,6 +15,8 @@ export type AskStep = { results: AskResult[] } | { error: "NO_RESULTS" };
 
 const relevanceFloor = 0.85;
 const answerabilityFloor = 0.85;
+
+const corpus = withOwnerNameIn(generatedCorpus);
 
 const sourceBlacklist = [`${siteUrl}/`];
 

@@ -1,4 +1,3 @@
-import profile from "@content/profile.json";
 import {
   isSectionGuide,
   mcpPath,
@@ -8,6 +7,7 @@ import {
 } from "@features/discovery/catalog";
 import { staticPages } from "@features/discovery/page-entries";
 import { askEnabled } from "@lib/feature-flags";
+import { profile } from "@lib/profile";
 import { askRateLimit } from "@lib/server/rate-limits";
 
 type ArchivePost = {

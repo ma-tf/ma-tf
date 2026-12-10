@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { POST } from "@/src/pages/mcp";
 
 const handleMcp = vi.hoisted(() => vi.fn(async () => new Response(null, { status: 200 })));
-const flags = vi.hoisted(() => ({ askEnabled: true }));
+const flags = vi.hoisted(() => ({ askEnabled: true, privacyMode: false }));
 
 vi.mock("@lib/feature-flags", () => flags);
 vi.mock("@features/mcp/handle-mcp", () => ({ handleMcp }));

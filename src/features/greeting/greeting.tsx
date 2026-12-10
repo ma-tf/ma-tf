@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { homeFragmentCopy } from "@features/home/home-fragments";
 import { CDN_BASE } from "@lib/cdn";
+import { ownerName } from "@lib/owner";
 import { ArrowElbowRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -203,7 +204,7 @@ export function GreetingContent({
         {children}
       </div>
       <p className="mt-29 text-2xs font-bold tracking-wider text-muted-foreground/50 uppercase">
-        Copyright © 2026 Matt Fehrenbach
+        Copyright © 2026 {ownerName}
       </p>
     </section>
   );

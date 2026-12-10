@@ -2,6 +2,7 @@ import type { ResourceArtefact } from "@features/ask/corpus/types";
 import type { McpResource } from "@features/mcp/catalogue";
 
 import generated from "@features/mcp/resources.generated.json";
+import { withOwnerNameIn } from "@lib/owner";
 
 type McpResourceText = {
   uri: string;
@@ -9,7 +10,7 @@ type McpResourceText = {
   text: string;
 };
 
-const catalogue = generated as ResourceArtefact;
+const catalogue = withOwnerNameIn(generated as ResourceArtefact);
 
 export function listResources(): McpResource[] {
   return catalogue.resources.map((resource) => ({

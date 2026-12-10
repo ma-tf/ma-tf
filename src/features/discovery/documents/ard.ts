@@ -1,6 +1,6 @@
-import profile from "@content/profile.json";
 import { resources, siteUrl } from "@features/discovery/catalog";
 import { askEnabled } from "@lib/feature-flags";
+import { profile } from "@lib/profile";
 
 const mcpServerEntry = {
   identifier: "urn:air:m4t.tf:server:mcp",
@@ -12,7 +12,7 @@ const mcpServerEntry = {
   capabilities: ["ask"],
   representativeQueries: [
     "What has Matt written about <topic>?",
-    "Who is Matt Fehrenbach?",
+    `Who is ${profile.name}?`,
     "What has Matt worked on?",
   ],
 };

@@ -1,4 +1,4 @@
-import profile from "@content/profile.json";
+import { ownerName } from "@lib/owner";
 
 type SectionWash = "emerald" | "plum" | "ember" | "blue" | "cyan" | "taupe";
 
@@ -81,7 +81,7 @@ export const sitePages: readonly SitePage[] = [
   {
     path: "/",
     label: "Home",
-    description: `overview of ${profile.name} and the site`,
+    description: `overview of ${ownerName} and the site`,
     discoverable: true,
     kind: "homepage",
   },

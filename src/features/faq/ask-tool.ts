@@ -1,7 +1,7 @@
 import { askSite, type AskAnswer } from "@features/faq/ask-site";
+import { ownerName } from "@lib/owner";
 
-const DESCRIPTION =
-  "Answer a question from the content published on m4t.tf and return the answer with its source pages. Use for questions about Matt Fehrenbach's work, writing, background, projects, or anything else m4t.tf publishes.";
+const DESCRIPTION = `Answer a question from the content published on m4t.tf and return the answer with its source pages. Use for questions about ${ownerName}'s work, writing, background, projects, or anything else m4t.tf publishes.`;
 
 const INPUT_SCHEMA: Record<string, unknown> = {
   type: "object",
