@@ -447,3 +447,103 @@ function dialog() {
   if (!element) throw new Error("no dialog");
   return element;
 }
+
+describe("PhotographyGridIsland step crossfade", () => {
+  const elementAnimate = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+
+  beforeEach(() => {
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
+
+  afterEach(() => {
+    if (elementAnimate) Object.defineProperty(Element.prototype, "animate", elementAnimate);
+  });
+
+  it("plays the bracket aperture on opening", async () => {
+    render();
+    await open("Fog");
+    show(3000, 2000);
+
+    expect(phase()).toBe("revealing");
+    expect(await untilWhole(1500)).toBeGreaterThan(500);
+  });
+
+  it("keeps the brackets in place on a step instead of replaying the aperture", async () => {
+    render();
+    await open("Fog");
+    show(3000, 2000);
+    await untilWhole(1500);
+    const frame = dialog().querySelector("[data-bracket-aperture-frame]");
+
+    await press("ArrowRight");
+    expect(phase()).toBe("whole");
+    show(2000, 3000);
+
+    expect(phase()).toBe("whole");
+    expect(dialog().querySelector("[data-bracket-aperture-frame]")).toBe(frame);
+    for (const bracket of dialog().querySelectorAll<SVGPathElement>(
+      "[data-bracket-aperture-frame] path",
+    ))
+      expect(bracket.style.opacity).toBe("1");
+  });
+
+  it("crossfades a step to the next photograph within 150ms", async () => {
+    render();
+    await open("Fog");
+    show(3000, 2000);
+    await untilWhole(1500);
+
+    await press("ArrowRight");
+    show(2000, 3000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    const [incoming, outgoing] = photographs();
+    expect(incoming?.getAttribute("src")).toBe("https://cdn.example/Passage.webp");
+    expect(outgoing?.getAttribute("src")).toBe("https://cdn.example/Fog.webp");
+    expect(Number(incoming?.style.opacity)).toBeLessThan(1);
+    expect(Number(outgoing?.style.opacity)).toBeGreaterThan(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(110);
+    });
+    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
+      "https://cdn.example/Passage.webp",
+    ]);
+    expect(photographs()[0]?.style.opacity).toBe("1");
+  });
+
+  it("swaps the photograph instantly on a step under reduced motion", async () => {
+    preferReducedMotion();
+    render();
+    await open("Fog");
+    show(3000, 2000);
+
+    await press("ArrowRight");
+    show(2000, 3000);
+
+    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
+      "https://cdn.example/Passage.webp",
+    ]);
+    expect(photographs()[0]?.style.opacity).not.toMatch(/^0/);
+  });
+});
+
+function photographs() {
+  return Array.from(dialog().querySelectorAll<HTMLImageElement>("[data-bracket-aperture] img"));
+}
+
+function phase() {
+  return dialog().querySelector("[data-bracket-aperture]")?.getAttribute("data-phase");
+}
+
+async function untilWhole(limit: number) {
+  let elapsed = 0;
+  while (phase() !== "whole" && elapsed < limit) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    elapsed += 10;
+  }
+  return elapsed;
+}

@@ -86,7 +86,7 @@ export function PhotographyDialog({
           />
         </div>
         <div data-photography-stage="" className="relative min-h-0 flex-1">
-          <BracketAperture key={`${opening}:${src}`} src={src} alt={title} active={open} />
+          <BracketAperture key={opening} src={src} alt={title} active={open} />
           <div className="absolute top-1/2 left-2 flex -translate-y-1/2 md:left-6">
             <Button variant="ghost" size="icon" onClick={() => onStep(-1)}>
               <CaretLeftIcon />

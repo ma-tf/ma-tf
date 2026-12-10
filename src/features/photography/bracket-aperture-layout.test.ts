@@ -100,4 +100,8 @@ describe("bracketAperturePhase", () => {
   it("shows a fitted photo whole at once under reduced motion", () => {
     expect(bracketAperturePhase({ ...settled, reduced: true })).toBe("whole");
   });
+
+  it("stays whole once open while a stepped-to photo loads", () => {
+    expect(bracketAperturePhase({ ...settled, fitted: false, opened: true })).toBe("whole");
+  });
 });

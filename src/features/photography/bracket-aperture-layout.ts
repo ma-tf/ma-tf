@@ -44,6 +44,7 @@ export function bracketAperturePhase({
   reduced: boolean;
 }): BracketAperturePhase {
   if (failed) return "failed";
+  if (opened) return "whole";
   if (!fitted) return "loading";
-  return opened || reduced ? "whole" : "revealing";
+  return reduced ? "whole" : "revealing";
 }

@@ -1,4 +1,4 @@
-import type { ComponentProps, CSSProperties } from "react";
+import type { ComponentProps, CSSProperties, SyntheticEvent } from "react";
 
 import {
   bracketApertureFrame,
@@ -15,6 +15,7 @@ import { domAnimation, LazyMotion, m } from "motion/react";
 import { useEffect, useState } from "react";
 
 type Ease = [number, number, number, number];
+type Measured = { src: string; size: Size };
 
 const SETTLE_EASE: Ease = [0.19, 1, 0.22, 1];
 const WIPE_EASE: Ease = [0.45, 0, 0.2, 1];
@@ -23,6 +24,7 @@ const TRAVEL = 36;
 const BRACKET_DURATION = 0.576;
 const BRACKET_FADE = 0.1;
 const APERTURE_DURATION = 0.672;
+const STEP_CROSSFADE = { duration: 0.15 };
 const SLIT = "inset(49.5% 50% 49.5% 50%)";
 const OPEN = { clipPath: [SLIT, "inset(49.5% 0% 49.5% 0%)", "inset(0% 0% 0% 0%)"] };
 const INSTANT = { duration: 0 };
@@ -125,15 +127,35 @@ export function BracketAperture({
 }) {
   const reduced = useReducedMotion();
   const [stage, setStage] = useState<Size | null>(null);
-  const [natural, setNatural] = useState<Size | null>(null);
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const [leaving, setLeaving] = useState<Measured | null>(null);
+  const [current, setCurrent] = useState(src);
   const [failed, setFailed] = useState(false);
   const [opened, setOpened] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
 
+  if (current !== src) {
+    setCurrent(src);
+    setFailed(false);
+    if (measured?.src === current && !failed) {
+      setLeaving(measured);
+      setOpened(true);
+    }
+  }
+
+  const natural = measured?.src === src ? measured.size : null;
   const image = stage && natural ? fitBracketAperture(stage, natural) : null;
+  const outgoing = stage && leaving && !failed ? fitBracketAperture(stage, leaving.size) : null;
+  const placed = image ?? outgoing;
   const phase = bracketAperturePhase({ failed, fitted: image !== null, opened, reduced });
-  const frame = image && !failed ? bracketApertureFrame(image) : null;
+  const frame = placed && !failed ? bracketApertureFrame(placed) : null;
   const whole = phase === "whole";
+
+  const onLoad = (event: SyntheticEvent<HTMLImageElement>) =>
+    setMeasured({
+      src,
+      size: { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight },
+    });
 
   useEffect(() => {
     if (!root) return;
@@ -166,13 +188,28 @@ export function BracketAperture({
         )}
         {!failed && (
           <Placed
-            rect={image}
+            rect={placed}
             data-bracket-aperture-image=""
             data-parallax={IMAGE_DEPTH}
             onClick={(event) => event.stopPropagation()}
           >
             {whole ? (
-              <img src={src} alt={alt} className="size-full object-cover" />
+              <m.img
+                key={src}
+                src={src}
+                alt={image ? alt : ""}
+                aria-hidden={image ? undefined : true}
+                className="absolute inset-0 size-full object-cover"
+                {...(reduced
+                  ? { style: { opacity: image ? 1 : 0 } }
+                  : {
+                      initial: leaving ? { opacity: 0 } : false,
+                      animate: { opacity: image ? 1 : 0 },
+                      transition: STEP_CROSSFADE,
+                    })}
+                onLoad={onLoad}
+                onError={() => setFailed(true)}
+              />
             ) : (
               <m.img
                 src={src}
@@ -182,15 +219,34 @@ export function BracketAperture({
                 initial={{ clipPath: SLIT }}
                 {...(image && { animate: OPEN })}
                 transition={{ duration: APERTURE_DURATION, times: [0, 0.4, 1], ease: WIPE_EASE }}
-                onLoad={(event) =>
-                  setNatural({
-                    width: event.currentTarget.naturalWidth,
-                    height: event.currentTarget.naturalHeight,
-                  })
-                }
+                onLoad={onLoad}
                 onError={() => setFailed(true)}
                 onAnimationComplete={() => setOpened(true)}
               />
+            )}
+            {leaving && outgoing && placed && !(image && reduced) && (
+              <Placed
+                rect={{
+                  ...outgoing,
+                  left: outgoing.left - placed.left,
+                  top: outgoing.top - placed.top,
+                }}
+                data-bracket-aperture-leaving=""
+                aria-hidden="true"
+              >
+                <m.img
+                  key={leaving.src}
+                  src={leaving.src}
+                  alt=""
+                  className="size-full object-cover"
+                  initial={false}
+                  animate={{ opacity: image ? 0 : 1 }}
+                  transition={STEP_CROSSFADE}
+                  onAnimationComplete={(definition: { opacity?: number }) => {
+                    if (definition.opacity === 0) setLeaving(null);
+                  }}
+                />
+              </Placed>
             )}
           </Placed>
         )}
