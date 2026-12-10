@@ -32,6 +32,17 @@ any other command, `doppler run -- <command>`.
 Flags live in Doppler, not `.env`. `.env` stays gitignored so a stray one
 cannot be committed.
 
+## Flags
+
+`src/lib/feature-flags.ts` reads each flag; a flag is on only when it is `true`.
+
+- `PUBLIC_ASK_ENABLED` serves `/ask`, `/mcp` and their discovery entries.
+- `PUBLIC_PRIVACY_MODE` shows the owner's `shortName` from
+  `src/content/profile.json` wherever the full `name` would appear. Code reads
+  the name from `src/lib/owner.ts`, never from the profile directly. The Ask
+  corpus and MCP catalogue are always generated with the full name, and
+  `withOwnerNameIn` shortens them when served. The CV PDF follows the flag.
+
 ## CI
 
 `DOPPLER_TOKEN` is a read-only service token. The repository-level token reads
