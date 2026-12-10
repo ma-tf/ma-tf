@@ -63,3 +63,17 @@ optional background.
 - Delegate work to subagents, preferring background subagents, to protect the
   main context window. The main session focuses on direction, review and
   decisions.
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default roles, as `Status:` lines. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `docs/GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.

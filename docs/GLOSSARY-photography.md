@@ -16,3 +16,9 @@ brackets slide in diagonally to frame it, and the photograph opens from a slit
 at its centre, first across, then up and down. Reduced motion shows it whole,
 already framed.
 _Avoid_: frame reveal, lightbox animation, zoom-in
+
+**Step**:
+To move the photography dialog to the previous or next photograph without
+closing it. Photographs run column by column, as the grid reads on mobile, and
+wrap at either end.
+_Avoid_: navigate, paginate, slide, carousel
