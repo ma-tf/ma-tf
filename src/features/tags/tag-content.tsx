@@ -16,6 +16,12 @@ export function TagContent({ tags, selected, postsByTag, allPosts }: TagContentP
   return (
     <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center border-x md:flex-row">
       <ParallaxBackgrounds />
+      <p
+        data-parallax={30}
+        className="pointer-events-none absolute top-165 left-4 hidden animate-fade-in font-mono text-2xs tracking-widest text-muted-foreground uppercase animation-delay-1400 md:block"
+      >
+        Use [mouse up] and [mouse down] to seek
+      </p>
       <div className="relative flex h-tag-orbit-screen shrink-0 flex-col pt-16 md:contents">
         <div className="relative aspect-video min-h-56 shrink-0 overflow-hidden md:contents">
           <TagOrbit tags={tags} selected={selected} />
