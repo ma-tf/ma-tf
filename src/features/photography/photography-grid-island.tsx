@@ -65,6 +65,9 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
         if (nextOpen) setOpening((count) => count + 1);
         setOpen(nextOpen);
       }}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) triggers.current[position]?.scrollIntoView({ block: "nearest" });
+      }}
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {COLUMNS.map(({ column, orientation }) => (
@@ -107,6 +110,11 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
       {shown && (
         <PhotographyDialog
           photograph={shown}
+          position={position}
+          count={ordered.length}
+          onStep={(delta) =>
+            setPosition((current) => (current + delta + ordered.length) % ordered.length)
+          }
           open={open}
           opening={opening}
           finalFocus={() => triggers.current[position] ?? true}

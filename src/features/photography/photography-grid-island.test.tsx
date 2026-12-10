@@ -2,7 +2,7 @@
 import type { Photograph } from "@features/photography/photograph";
 
 import { PhotographyGridIsland } from "@features/photography/photography-grid-island";
-import { holdPointerParallax } from "@lib/parallax";
+import { holdPointerParallax, startPointerParallax } from "@lib/parallax";
 import { playSfx } from "@lib/sfx";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -14,6 +14,7 @@ vi.mock("@lib/sfx", () => ({ playSfx: vi.fn() }));
 vi.mock("@lib/parallax", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/parallax")>()),
   holdPointerParallax: vi.fn(() => release),
+  startPointerParallax: vi.fn(() => () => {}),
 }));
 
 const PHOTOGRAPHS: Photograph[] = [
@@ -37,9 +38,30 @@ function photograph(title: string, column: number, order: number): Photograph {
   };
 }
 
+const matchMedia = window.matchMedia.bind(window);
+let observed: { target: Element; callback: ResizeObserverCallback }[];
+
 class FakeResizeObserver {
-  observe() {}
-  disconnect() {}
+  callback: ResizeObserverCallback;
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
+  observe(target: Element) {
+    observed.push({ target, callback: this.callback });
+  }
+  disconnect() {
+    observed = observed.filter(({ callback }) => callback !== this.callback);
+  }
+}
+
+function preferReducedMotion() {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }) as unknown as MediaQueryList;
 }
 
 let host: HTMLDivElement;
@@ -48,6 +70,7 @@ let root: Root;
 beforeEach(() => {
   vi.useFakeTimers();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  observed = [];
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   host = document.createElement("div");
   document.body.append(host);
@@ -59,6 +82,7 @@ afterEach(() => {
   host.remove();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  window.matchMedia = matchMedia;
 });
 
 function render(photographs = PHOTOGRAPHS) {
@@ -157,7 +181,242 @@ describe("PhotographyGridIsland", () => {
 
     expect(dialog().contains(document.activeElement)).toBe(true);
   });
+
+  it("steps to the next photograph with →, column by column", async () => {
+    render();
+    await open("Station");
+
+    await press("ArrowRight");
+
+    expect(title()).toBe("Underground 1");
+    expect(counter()).toBe("2 / 5");
+  });
+
+  it("steps back to the previous photograph with ←", async () => {
+    render();
+    await open("Fog");
+
+    await press("ArrowLeft");
+
+    expect(title()).toBe("Underground 1");
+    expect(counter()).toBe("2 / 5");
+  });
+
+  it("wraps past the last photograph to the first and back again", async () => {
+    render();
+    await open("Stairwell");
+    expect(counter()).toBe("5 / 5");
+
+    await press("ArrowRight");
+    expect(title()).toBe("Station");
+    expect(counter()).toBe("1 / 5");
+
+    await press("ArrowLeft");
+    expect(title()).toBe("Stairwell");
+    expect(counter()).toBe("5 / 5");
+  });
+
+  it("wraps without assuming how many photographs there are", async () => {
+    render(PHOTOGRAPHS.slice(0, 2));
+    await open("Underground 1");
+
+    await press("ArrowRight");
+    expect(title()).toBe("Stairwell");
+    expect(counter()).toBe("2 / 2");
+
+    await press("ArrowRight");
+    expect(title()).toBe("Underground 1");
+    expect(counter()).toBe("1 / 2");
+  });
+
+  it("steps on no other key", async () => {
+    render();
+    await open("Fog");
+
+    for (const key of ["ArrowUp", "ArrowDown", "Home", "End", "PageDown", " "]) await press(key);
+
+    expect(title()).toBe("Fog");
+    expect(counter()).toBe("3 / 5");
+  });
+
+  it("updates the camera line on each step", async () => {
+    render([
+      photograph("Station", 1, 1),
+      { ...photograph("Fog", 1, 2), camera: "Pentax 67", film: undefined },
+    ]);
+    await open("Station");
+
+    await press("ArrowRight");
+
+    expect(
+      dialog()
+        .querySelector("[data-slot=dialog-description]")
+        ?.textContent?.replaceAll(/\s+/g, " ")
+        .trim(),
+    ).toBe("Shot by the Pentax 67");
+  });
+
+  it("announces the title and counter politely on each step", async () => {
+    render();
+    await open("Fog");
+
+    await press("ArrowRight");
+
+    const region = dialog().querySelector("[aria-live=polite]");
+    expect(region?.textContent).toContain("Passage");
+    expect(region?.textContent).toContain("4 / 5");
+  });
+
+  it("steps with labelled previous and next buttons without closing", async () => {
+    render();
+    await open("Fog");
+
+    await clickButton("Next photograph");
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
+    expect(title()).toBe("Passage");
+
+    await clickButton("Previous photograph");
+    await clickButton("Previous photograph");
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
+    expect(title()).toBe("Underground 1");
+  });
+
+  it("puts the previous and next buttons in the tab order", async () => {
+    render();
+    await open("Fog");
+
+    for (const label of ["Previous photograph", "Next photograph"]) {
+      const control = button(label);
+      expect(control.tabIndex).toBe(0);
+      expect(control.disabled).toBe(false);
+    }
+  });
+
+  it("shows each photograph it steps to, with its alt text, fitted to its own shape", async () => {
+    preferReducedMotion();
+    render();
+    await open("Fog");
+    show(3000, 2000);
+    expect(photo()).toMatchObject({ src: "https://cdn.example/Fog.webp", alt: "Fog" });
+    const landscape = fittedWidth();
+
+    await press("ArrowRight");
+    show(2000, 3000);
+
+    expect(photo()).toMatchObject({ src: "https://cdn.example/Passage.webp", alt: "Passage" });
+    expect(fittedWidth()).toBeLessThan(landscape);
+  });
+
+  it("steps in silence, keeping the open and close sounds", async () => {
+    render();
+    await open("Fog");
+
+    await press("ArrowRight");
+    await clickButton("Previous photograph");
+    expect(playSfx).toHaveBeenCalledOnce();
+
+    await close();
+    expect(playSfx).toHaveBeenCalledTimes(2);
+  });
+
+  it("holds the page's parallax across steps and leaves the URL alone", async () => {
+    const url = location.href;
+    render();
+    await open("Fog");
+
+    await press("ArrowRight");
+    await clickButton("Next photograph");
+
+    expect(holdPointerParallax).toHaveBeenCalledOnce();
+    expect(release).not.toHaveBeenCalled();
+    expect(location.href).toBe(url);
+  });
+
+  it("drives the dialog's own pointer parallax on the photograph it steps to", async () => {
+    preferReducedMotion();
+    render();
+    await open("Fog");
+    show(3000, 2000);
+
+    await press("ArrowRight");
+    show(2000, 3000);
+
+    const aperture = dialog().querySelector("[data-bracket-aperture]");
+    expect(vi.mocked(startPointerParallax).mock.lastCall?.[0]).toBe(aperture);
+  });
+
+  it("returns focus on close to the thumbnail of the photograph shown last, in view", async () => {
+    const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});
+    render();
+    await open("Fog");
+
+    await press("ArrowRight");
+    await press("ArrowRight");
+    await close();
+
+    expect(document.activeElement).toBe(thumbnail("Stairwell"));
+    expect(scrolled.mock.contexts.at(-1)).toBe(thumbnail("Stairwell"));
+  });
 });
+
+function show(width: number, height: number) {
+  act(() => {
+    for (const { target, callback } of observed) {
+      callback(
+        [{ target, contentRect: { width: 1440, height: 700 } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
+    }
+  });
+  const image = dialog().querySelector<HTMLImageElement>("[data-bracket-aperture-image] img");
+  if (!image) throw new Error("no photograph");
+  Object.defineProperty(image, "naturalWidth", { value: width });
+  Object.defineProperty(image, "naturalHeight", { value: height });
+  act(() => {
+    image.dispatchEvent(new Event("load"));
+  });
+}
+
+function photo() {
+  const image = dialog().querySelector<HTMLImageElement>("[data-bracket-aperture-image] img");
+  if (!image) throw new Error("no photograph");
+  return { src: image.getAttribute("src"), alt: image.alt };
+}
+
+function fittedWidth() {
+  const placed = dialog().querySelector<HTMLElement>("[data-bracket-aperture-image]");
+  return Number.parseFloat(placed?.style.getPropertyValue("--width") ?? "");
+}
+
+function button(label: string) {
+  const control = Array.from(dialog().querySelectorAll("button")).find(
+    (candidate) => candidate.textContent === label || candidate.ariaLabel === label,
+  );
+  if (!control) throw new Error(`no button ${label}`);
+  return control;
+}
+
+async function clickButton(label: string) {
+  await act(async () => {
+    button(label).click();
+    await vi.advanceTimersByTimeAsync(100);
+  });
+}
+
+async function press(key: string) {
+  await act(async () => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    await vi.advanceTimersByTimeAsync(100);
+  });
+}
+
+function title() {
+  return dialog().querySelector("[data-slot=dialog-title]")?.textContent;
+}
+
+function counter() {
+  return dialog().querySelector("[data-photography-counter]")?.textContent;
+}
 
 async function close() {
   await act(async () => {

@@ -12,17 +12,25 @@ import {
 import { BracketAperture } from "@features/photography/bracket-aperture";
 import { useSfxOnChange } from "@hooks/use-sfx-on-change";
 import { holdPointerParallax } from "@lib/parallax";
-import { XIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
+
+const STEP_KEYS: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 };
 
 export function PhotographyDialog({
   photograph: { title, camera, film, src },
+  position,
+  count,
+  onStep,
   open,
   opening,
   finalFocus,
   onClose,
 }: {
   photograph: Photograph;
+  position: number;
+  count: number;
+  onStep: (delta: number) => void;
   open: boolean;
   opening: number;
   finalFocus: DialogPrimitive.Popup.Props["finalFocus"];
@@ -46,10 +54,21 @@ export function PhotographyDialog({
           if ((event.target as Element).closest("[data-slot=dialog-header], button")) return;
           onClose();
         }}
+        onKeyDown={(event) => {
+          const delta = STEP_KEYS[event.key];
+          if (!delta) return;
+          event.preventDefault();
+          onStep(delta);
+        }}
       >
         <div className="flex items-start justify-between gap-4 p-4 md:px-12 md:pt-6">
           <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
+            <div aria-live="polite" aria-atomic="true" className="flex items-baseline gap-3">
+              <DialogTitle>{title}</DialogTitle>
+              <p data-photography-counter="" className="text-muted-foreground tabular-nums">
+                {position + 1} / {count}
+              </p>
+            </div>
             <DialogDescription>
               Shot by the{" "}
               <span className="text-ember-600 dark:text-ember-400">
@@ -67,7 +86,19 @@ export function PhotographyDialog({
           />
         </div>
         <div data-photography-stage="" className="relative min-h-0 flex-1">
-          <BracketAperture key={opening} src={src} alt={title} active={open} />
+          <BracketAperture key={`${opening}:${src}`} src={src} alt={title} active={open} />
+          <div className="absolute top-1/2 left-2 flex -translate-y-1/2 md:left-6">
+            <Button variant="ghost" size="icon" onClick={() => onStep(-1)}>
+              <CaretLeftIcon />
+              <span className="sr-only">Previous photograph</span>
+            </Button>
+          </div>
+          <div className="absolute top-1/2 right-2 flex -translate-y-1/2 md:right-6">
+            <Button variant="ghost" size="icon" onClick={() => onStep(1)}>
+              <CaretRightIcon />
+              <span className="sr-only">Next photograph</span>
+            </Button>
+          </div>
         </div>
       </DialogPrimitive.Popup>
     </DialogPortal>
