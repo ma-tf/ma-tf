@@ -6,12 +6,15 @@ under the pointer; `src/lib/ring-cursor.ts` draws it.
 
 ## Gates
 
-- It starts only under `(pointer: fine)`. Touch and coarse pointers keep the
-  native cursor and get no ring or dot.
-- `cursor: none` keys off `data-cursor="ring"` on `<html>`, which the driver
-  writes once the ring is drawn, so without JavaScript the native cursor stays.
-  The client router replaces `<html>`'s attributes, so the driver writes it onto
-  the incoming document before each swap.
+- It draws only under `(pointer: fine)`, and follows the query: a hybrid
+  device that turns coarse gets the native cursor back and no ring or dot, and
+  one that turns fine gets the ring.
+- `cursor: none` keys off `data-cursor="ring"` on `<html>`, set only while the
+  ring is drawn, so without JavaScript the native cursor stays. The client
+  router replaces `<html>`'s attributes, so `src/lib/root-state.ts`, which owns
+  `<html>`'s attributes, carries it onto the incoming document before each swap.
+- A frame that throws tears the ring down and removes `data-cursor`, so a
+  failure leaves the native cursor rather than a frozen ring.
 - Reduced motion moves the ring at once and drops every fade. `data-motion`
   does not gate it: like the parallax drivers it is not an entrance.
 
@@ -19,7 +22,11 @@ under the pointer; `src/lib/ring-cursor.ts` draws it.
 
 Checked in order, from the element under the pointer, every frame, so a change
 under a still pointer (a scroll, a parallax shift, a control turning disabled)
-shows without a move:
+shows without a move. The prose hit test in step 4 is costlier, so it reruns
+only when the pointer moves, the element under it changes, anything scrolls, or
+every 12 frames. While a view transition is active the state holds, because the
+hit test lands on the transition overlay. The loop keeps running while the
+pointer rests: a still pointer must still see its element change.
 
 1. **disabled**: inside `:disabled`, `aria-disabled="true"`, `data-disabled` or
    `.cursor-not-allowed`.
@@ -44,4 +51,6 @@ longer show, but they steer the ring.
 - The dot tracks the pointer exactly; the ring springs after it
   (`stepSpring`) in position and size. Colours and the text cursor's six dots
   fade over 150ms, within [ADR 011](adr/011-motion-timing-budget.md).
-- It hides when the pointer leaves the window or the window blurs, and reappears snapped to the pointer on the next move.
+- It hides when the pointer leaves the window, enters an iframe (whose pointer
+  events the page never sees) or the window blurs, and reappears snapped to the
+  pointer on the next move in the page.
