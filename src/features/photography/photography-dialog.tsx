@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@components/ui/dialog";
 import { BracketAperture } from "@features/photography/bracket-aperture";
+import { useSwipeStep } from "@features/photography/use-swipe-step";
 import { useSfxOnChange } from "@hooks/use-sfx-on-change";
 import { holdPointerParallax } from "@lib/parallax";
 import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
@@ -35,6 +36,7 @@ export function PhotographyDialog({
   onClose: () => void;
 }) {
   useSfxOnChange(open);
+  const swipe = useSwipeStep(onStep);
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +50,9 @@ export function PhotographyDialog({
         data-slot="dialog-content"
         finalFocus={finalFocus}
         className="dark fixed inset-0 z-50 flex flex-col text-sm text-foreground outline-none data-closed:animate-out data-closed:animation-duration-100 data-closed:fade-out-0"
+        onPointerDown={swipe.forget}
         onClick={(event) => {
+          if (swipe.consumeDrag()) return;
           if ((event.target as Element).closest("[data-slot=dialog-header], button")) return;
           onClose();
         }}
@@ -83,7 +87,11 @@ export function PhotographyDialog({
             }
           />
         </div>
-        <div data-photography-stage="" className="relative min-h-0 flex-1">
+        <div
+          data-photography-stage=""
+          className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom"
+          {...swipe.stage}
+        >
           <BracketAperture key={openCount} src={src} alt={title} active={open} />
           <div className="absolute top-1/2 left-2 flex -translate-y-1/2 md:left-6">
             <Button variant="ghost" size="icon" onClick={() => onStep(-1)}>

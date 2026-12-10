@@ -17,6 +17,10 @@ The photo grid and the media dialog that opens a frame.
   so the gap stays 6–14px and is 10px with the pointer centred. The page's own
   `[data-parallax]` layers hold still while the dialog is open. Reduced motion
   and widths below 768px leave all of it still.
+- `swipe-step`: on touch and pen, a horizontal swipe on the stage steps (left
+  to next, right to previous) with the step crossfade; mouse drags, vertical
+  drags, two-finger gestures and swipes from a button do not. A tap on the
+  stage margin still closes; a swipe never does.
 - `outside-close`: clicking anywhere but the photo, the caption or a button
   closes it. The photo keeps its own clicks, so they never reach the dialog.
 
@@ -60,3 +64,9 @@ dialog count returns to zero after Escape with focus back on the trigger.
   is expected, not a failure.
 - Thumbnails are lazy CDN images that sit under a skeleton until `load`; the
   trigger exists before the image does.
+- `control-m4t` has no touch input. Drive swipes from a Playwright context with
+  `hasTouch` through CDP `Input.dispatchTouchEvent`; pass explicit `timestamp`s
+  for a flick, because CDP round trips stretch an unstamped 60ms gesture past
+  200ms. A two-finger gesture pinch-zooms the page, so run it last. The header
+  is only the top 50 to 85px at 390 wide; the astro dev toolbar sits near the
+  bottom edge in dev.
