@@ -5,7 +5,8 @@ import { PhotographyGridIsland } from "@features/photography/photography-grid-is
 import { holdPointerParallax, startPointerParallax } from "@lib/parallax";
 import { playSfx } from "@lib/sfx";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const release = vi.hoisted(() => vi.fn());
@@ -397,6 +398,31 @@ describe("PhotographyGridIsland", () => {
 
     expect(document.activeElement).toBe(thumbnail("Stairwell"));
     expect(scrolled.mock.contexts.at(-1)).toBe(thumbnail("Stairwell"));
+  });
+
+  it("hydrates over tiles the fold has already placed, keeping their place", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const server = document.createElement("div");
+    server.innerHTML = renderToString(<PhotographyGridIsland photographs={PHOTOGRAPHS} />);
+    const tiles = Array.from(server.querySelectorAll<HTMLElement>('[data-fold=""]'));
+    for (const [index, tile] of tiles.entries()) tile.dataset.fold = index < 2 ? "above" : "below";
+    document.body.append(server);
+
+    const hydrated = await act(async () =>
+      hydrateRoot(server, <PhotographyGridIsland photographs={PHOTOGRAPHS} />),
+    );
+
+    expect(tiles).toHaveLength(PHOTOGRAPHS.length);
+    expect(tiles.map((tile) => tile.dataset.fold)).toEqual([
+      "above",
+      "above",
+      "below",
+      "below",
+      "below",
+    ]);
+    expect(errors).not.toHaveBeenCalled();
+    act(() => hydrated.unmount());
+    server.remove();
   });
 });
 

@@ -93,6 +93,7 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
                 <div
                   key={photograph.src}
                   data-fold=""
+                  suppressHydrationWarning
                   className={cn(
                     orientation.rows,
                     "grid animate-fade-in animation-delay-1500 md:animation-delay-900",

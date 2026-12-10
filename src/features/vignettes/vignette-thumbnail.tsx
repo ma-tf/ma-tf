@@ -134,6 +134,7 @@ export function VignetteThumbnail() {
     <VignetteThumbnailButton
       href={`/vignettes/${vignette.slug}`}
       data-fold=""
+      suppressHydrationWarning
       className={VIGNETTE_DESKTOP_OFFSET_CLASSES[rowIndex]}
       style={{ "--entrance-stagger": vignetteThumbnailStagger(index) } as CSSProperties}
       aria-label={`Show vignette ${vignette.order}`}
