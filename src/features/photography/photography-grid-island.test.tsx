@@ -456,16 +456,16 @@ describe("PhotographyGridIsland swipe", () => {
     await open("Fog");
 
     await act(async () => {
-      pointer("pointerdown", stage(), { pointerId: 1, pointerType: "touch", clientX: 400 });
+      touch("pointerdown", stage(), 400);
       for (const clientX of [395, 390, 385, 380]) {
         await vi.advanceTimersByTimeAsync(150);
-        pointer("pointermove", stage(), { pointerId: 1, pointerType: "touch", clientX });
+        touch("pointermove", stage(), clientX);
       }
       for (const clientX of [372, 364, 356]) {
         await vi.advanceTimersByTimeAsync(20);
-        pointer("pointermove", stage(), { pointerId: 1, pointerType: "touch", clientX });
+        touch("pointermove", stage(), clientX);
       }
-      pointer("pointerup", stage(), { pointerId: 1, pointerType: "touch", clientX: 356 });
+      touch("pointerup", stage(), 356);
       await vi.advanceTimersByTimeAsync(100);
     });
 
@@ -477,16 +477,11 @@ describe("PhotographyGridIsland swipe", () => {
     await open("Fog");
 
     await act(async () => {
-      pointer("pointerdown", stage(), { pointerId: 1, pointerType: "touch", clientX: 400 });
-      pointer("pointerdown", stage(), {
-        pointerId: 2,
-        pointerType: "touch",
-        clientX: 500,
-        isPrimary: false,
-      });
+      touch("pointerdown", stage(), 400);
+      touch("pointerdown", stage(), 500, { pointerId: 2, isPrimary: false });
       await vi.advanceTimersByTimeAsync(100);
-      pointer("pointerup", stage(), { pointerId: 2, pointerType: "touch", clientX: 600 });
-      pointer("pointerup", stage(), { pointerId: 1, pointerType: "touch", clientX: 300 });
+      touch("pointerup", stage(), 600, { pointerId: 2 });
+      touch("pointerup", stage(), 300);
       await vi.advanceTimersByTimeAsync(100);
     });
 
@@ -498,11 +493,11 @@ describe("PhotographyGridIsland swipe", () => {
     await open("Fog");
 
     await act(async () => {
-      pointer("pointerdown", stage(), { pointerId: 1, pointerType: "touch", clientX: 400 });
-      pointer("pointerdown", header(), { pointerId: 2, pointerType: "touch", isPrimary: false });
+      touch("pointerdown", stage(), 400);
+      touch("pointerdown", titleElement(), 0, { pointerId: 2, isPrimary: false });
       await vi.advanceTimersByTimeAsync(100);
-      pointer("pointerup", stage(), { pointerId: 1, pointerType: "touch", clientX: 300 });
-      pointer("pointerup", header(), { pointerId: 2, pointerType: "touch" });
+      touch("pointerup", stage(), 300);
+      touch("pointerup", titleElement(), 0, { pointerId: 2 });
       await vi.advanceTimersByTimeAsync(100);
     });
 
@@ -556,7 +551,7 @@ describe("PhotographyGridIsland swipe", () => {
     render();
     await open("Fog");
 
-    await swipe({ dx: -80, target: header() });
+    await swipe({ dx: -80, target: titleElement() });
     await swipe({ dx: -80, target: button("Next photograph"), click: false });
 
     expect(title()).toBe("Fog");
@@ -581,16 +576,65 @@ describe("PhotographyGridIsland swipe", () => {
     await open("Fog");
 
     await act(async () => {
-      pointer("pointerdown", stage(), { pointerId: 7, pointerType: "touch", clientX: 400 });
+      touch("pointerdown", stage(), 400, { pointerId: 7 });
       await vi.advanceTimersByTimeAsync(100);
     });
     await swipe({ dx: -80 });
 
     expect(title()).toBe("Passage");
   });
+
+  it("steps on a later activation of a step button after a swipe that fired no click", async () => {
+    render();
+    await open("Fog");
+
+    await swipe({ dx: -80, click: false });
+    expect(title()).toBe("Passage");
+
+    await act(async () => {
+      activate("Next photograph");
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(title()).toBe("Stairwell");
+  });
+
+  it("does not take a cancelled touch for a drag", async () => {
+    render();
+    await open("Fog");
+
+    await act(async () => {
+      touch("pointerdown", stage(), 400);
+      touch("pointercancel", stage(), 0);
+      activate("Next photograph");
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    expect(title()).toBe("Passage");
+  });
+
+  it("does not step on a short drag one way flicked back the other", async () => {
+    render();
+    await open("Fog");
+
+    await act(async () => {
+      touch("pointerdown", stage(), 400);
+      for (const clientX of [370, 340]) {
+        await vi.advanceTimersByTimeAsync(300);
+        touch("pointermove", stage(), clientX);
+      }
+      for (const clientX of [352, 365]) {
+        await vi.advanceTimersByTimeAsync(20);
+        touch("pointermove", stage(), clientX);
+      }
+      touch("pointerup", stage(), 365);
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    expect(title()).toBe("Fog");
+  });
 });
 
-type Gesture = {
+type SwipeInit = {
   dx: number;
   dy?: number;
   duration?: number;
@@ -603,6 +647,10 @@ function pointer(type: string, target: Element, init: PointerEventInit) {
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, ...init }));
 }
 
+function touch(type: string, target: Element, clientX: number, init: PointerEventInit = {}) {
+  pointer(type, target, { pointerId: 1, pointerType: "touch", clientX, ...init });
+}
+
 async function swipe({
   dx,
   dy = 0,
@@ -610,7 +658,7 @@ async function swipe({
   pointerType = "touch",
   target = stage(),
   click = true,
-}: Gesture) {
+}: SwipeInit) {
   const pointerId = 1;
   const start = { clientX: 400, clientY: 300 };
   await act(async () => {
@@ -631,7 +679,7 @@ async function swipe({
   });
 }
 
-function header() {
+function titleElement() {
   const element = dialog().querySelector("[data-slot=dialog-title]");
   if (!element) throw new Error("no title");
   return element;
@@ -680,6 +728,10 @@ function button(label: string) {
   return control;
 }
 
+function activate(label: string) {
+  button(label).dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+}
+
 async function clickButton(label: string) {
   await act(async () => {
     button(label).click();
@@ -695,7 +747,7 @@ async function press(key: string) {
 }
 
 function title() {
-  return dialog().querySelector("[data-slot=dialog-title]")?.textContent;
+  return titleElement().textContent;
 }
 
 function counter() {
