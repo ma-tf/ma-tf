@@ -67,13 +67,6 @@ function preferReducedMotion(reduced = true) {
     }) as unknown as MediaQueryList;
 }
 
-function changeReducedMotion(reduced: boolean) {
-  preferReducedMotion(reduced);
-  act(() => {
-    for (const listener of reducedMotionChanged) listener();
-  });
-}
-
 let host: HTMLDivElement;
 let root: Root;
 
@@ -587,7 +580,10 @@ describe("PhotographyGridIsland step crossfade", () => {
 
     await press("ArrowRight");
     show(2000, 3000);
-    changeReducedMotion(false);
+    preferReducedMotion(false);
+    act(() => {
+      for (const listener of reducedMotionChanged) listener();
+    });
 
     expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
       "https://cdn.example/Passage.webp",
