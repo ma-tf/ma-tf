@@ -30,7 +30,6 @@ type ResolveOptions = {
 export type ResolveHandle = {
   finish: () => void;
   cancel: () => void;
-  finishWithin: (root: Node) => void;
 };
 
 export function randomGlyph(random: () => number = Math.random) {
@@ -150,39 +149,17 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
       silence();
       remaining.clear();
     },
-    finishWithin: (root: Node) => {
-      if (done) return;
-      for (const char of Array.from(remaining)) {
-        if (root.contains(char)) settle(char);
-      }
-    },
   };
 }
 
 export function startTitleResolve(): () => void {
-  return startScriptedEntrance((end) => {
+  return startScriptedEntrance(() => {
     const chars = Array.from(document.querySelectorAll<HTMLElement>(TITLE_GLYPH_SELECTOR)).sort(
       (a, b) => Number(a.dataset.glyphIndex) - Number(b.dataset.glyphIndex),
     );
     if (chars.every((char) => char.dataset.resolved !== undefined)) return undefined;
 
-    const listeners = new AbortController();
     let handle: ResolveHandle | undefined;
-
-    for (const title of Array.from(document.querySelectorAll<HTMLElement>(TITLE_SELECTOR))) {
-      const finishTitle = () => {
-        if (handle) {
-          handle.finishWithin(title);
-          return;
-        }
-        settleGlyphs(title);
-        if (chars.some((char) => char.dataset.resolved === undefined)) return;
-        listeners.abort();
-        end();
-      };
-      title.addEventListener("pointerenter", finishTitle, { signal: listeners.signal });
-      title.addEventListener("focusin", finishTitle, { signal: listeners.signal });
-    }
 
     return {
       play: () =>
@@ -190,21 +167,14 @@ export function startTitleResolve(): () => void {
           handle = resolveGlyphs(chars, {
             startDelay: HOME_RESOLVE_START_MS,
             sound: true,
-            onFinish: () => {
-              listeners.abort();
-              resolved();
-            },
+            onFinish: resolved,
           });
         }),
       finish: () => {
-        listeners.abort();
         if (handle) handle.finish();
         else for (const char of chars) char.dataset.resolved = "";
       },
-      cancel: () => {
-        listeners.abort();
-        handle?.cancel();
-      },
+      cancel: () => handle?.cancel(),
     };
   });
 }

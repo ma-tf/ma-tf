@@ -204,7 +204,7 @@ describe("startTitleResolve", () => {
     stopWatching();
   });
 
-  it("resolves a hovered or focused title's letters at once", async () => {
+  it("plays the whole sweep through a hovered or focused title", async () => {
     mockReduced();
     const chars = renderTitles();
     startTitleResolve();
@@ -212,49 +212,14 @@ describe("startTitleResolve", () => {
 
     vi.advanceTimersByTime(HOME_RESOLVE_START_MS + HOME_RESOLVE_MS);
     projects?.dispatchEvent(new Event("pointerenter"));
-    expect(resolved(chars)).toEqual([chars[0], ...chars.slice(4)]);
-
     blog?.dispatchEvent(new Event("focusin"));
+    expect(resolved(chars)).toEqual([chars[0]]);
+    expect(scriptedEntranceRunning()).toBe(true);
+
+    vi.advanceTimersByTime((chars.length - 1) * HOME_RESOLVE_STEP_MS);
     expect(resolved(chars)).toEqual(chars);
     await Promise.resolve();
     expect(scriptedEntranceRunning()).toBe(false);
-  });
-
-  it("keeps each letter's place in the sweep when a title is hovered during the flight", async () => {
-    mockReduced();
-    const chars = renderTitles();
-    document.documentElement.dataset.flight = "left";
-    startTitleResolve();
-    const [blog] = Array.from(document.querySelectorAll<HTMLElement>("[data-title]"));
-
-    blog?.dispatchEvent(new Event("pointerenter"));
-    expect(resolved(chars)).toEqual(chars.slice(0, 4));
-    delete document.documentElement.dataset.flight;
-    await vi.advanceTimersByTimeAsync(HOME_RESOLVE_START_MS + 4 * HOME_RESOLVE_STEP_MS);
-    await vi.advanceTimersByTimeAsync(HOME_RESOLVE_MS - 1);
-    expect(resolved(chars)).toEqual(chars.slice(0, 4));
-    await vi.advanceTimersByTimeAsync(1);
-    expect(resolved(chars)).toEqual(chars.slice(0, 5));
-    delete document.documentElement.dataset.flight;
-  });
-
-  it("ends at once when every title is hovered before the flight lands", () => {
-    mockReduced();
-    const chars = renderTitles();
-    document.documentElement.dataset.flight = "left";
-    const seen: boolean[] = [];
-    const stopWatching = watchScriptedEntrances((started) => seen.push(started));
-    startTitleResolve();
-
-    for (const title of Array.from(document.querySelectorAll<HTMLElement>("[data-title]"))) {
-      title.dispatchEvent(new Event("pointerenter"));
-    }
-
-    expect(resolved(chars)).toEqual(chars);
-    expect(scriptedEntranceRunning()).toBe(false);
-    expect(seen).toEqual([true, false]);
-    stopWatching();
-    delete document.documentElement.dataset.flight;
   });
 
   it("finishes the sweep when the motion control skips", () => {
@@ -388,18 +353,15 @@ describe("resolve sound", () => {
     expect(sfx.state.holds).toBe(2);
   });
 
-  it("keeps the title loop through a hovered title until the sweep ends", () => {
+  it("keeps the title loop until the sweep ends", () => {
     mockReduced();
     const chars = renderTitles();
     startTitleResolve();
-    const [, projects] = Array.from(document.querySelectorAll<HTMLElement>("[data-title]"));
 
     vi.advanceTimersByTime(HOME_RESOLVE_START_MS);
     expect(sfx.state.held).toBe(1);
-    projects?.dispatchEvent(new Event("pointerenter"));
-    expect(sfx.state.held).toBe(1);
 
-    vi.advanceTimersByTime(HOME_RESOLVE_MS + 3 * HOME_RESOLVE_STEP_MS);
+    vi.advanceTimersByTime(HOME_RESOLVE_MS + (chars.length - 1) * HOME_RESOLVE_STEP_MS);
     expect(resolved(chars)).toEqual(chars);
     expect(sfx.state.held).toBe(0);
   });

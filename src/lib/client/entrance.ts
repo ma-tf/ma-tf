@@ -11,6 +11,7 @@ export const ENTRANCE_KEYFRAMES: ReadonlySet<string> = new Set([
 
 export const TYPEWRITER_SELECTOR = "[data-typewriter]";
 const HOLD_ATTRIBUTES = ["data-flight", "data-greeting"];
+const GREETING_PATH = "/greeting";
 const UNKNOWN_REMAINING_MS = 5000;
 // An animation's `finished` can fail to settle.
 const FALLBACK_MARGIN_MS = 1000;
@@ -297,7 +298,9 @@ export function startEntrancePhase(
         forgetAllVisits();
         forgetGreeting();
       } else forgetVisit(view.location.pathname);
-      const { href } = view.location;
+      // The greeting overlay would paint over a flight to the homepage, so a full reset
+      // starts again from the greeting page instead.
+      const href = everyPage ? GREETING_PATH : view.location.href;
       void import("astro:transitions/client").then(({ navigate }) =>
         navigate(href, { history: "replace" }),
       );

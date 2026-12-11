@@ -568,7 +568,7 @@ describe("startEntrancePhase", () => {
     expect(seen).toEqual(["running", "finished"]);
   });
 
-  it("replays this page, or every page and the greeting, by forgetting visits", async () => {
+  it("replays this page, or every page from the greeting page, by forgetting visits", async () => {
     sessionStorage.setItem("visited-pages", JSON.stringify([location.pathname, "/elsewhere"]));
     entrance();
     const { control } = phases();
@@ -581,8 +581,10 @@ describe("startEntrancePhase", () => {
     expect(JSON.parse(sessionStorage.getItem("visited-pages") ?? "")).toEqual([]);
     expect(localStorage.getItem("greeted")).toBeNull();
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
-    expect(navigate).toHaveBeenCalledTimes(2);
-    expect(navigate).toHaveBeenCalledWith(location.href, { history: "replace" });
+    expect(vi.mocked(navigate).mock.calls).toEqual([
+      [location.href, { history: "replace" }],
+      ["/greeting", { history: "replace" }],
+    ]);
   });
 
   it("reports nothing once stopped", async () => {
