@@ -121,6 +121,32 @@ export function setSfxMuted(muted: boolean): void {
   clips.clear();
 }
 
+async function addReverb(
+  audio: AudioContext,
+  name: ReverbName,
+  bytes: Promise<ArrayBuffer | null>,
+): Promise<void> {
+  try {
+    const data = await bytes;
+    if (!data) return;
+    const convolver = audio.createConvolver();
+    convolver.buffer = await audio.decodeAudioData(data);
+    const wet = audio.createGain();
+    wet.gain.value = REVERB_WET;
+    convolver.connect(wet);
+    wet.connect(audio.destination);
+    reverbs.set(name, convolver);
+  } catch {
+    return;
+  }
+}
+
+function addPendingReverbs(audio: AudioContext) {
+  const pending = pendingReverbs;
+  pendingReverbs = null;
+  for (const [name, bytes] of pending ?? []) void addReverb(audio, name, bytes);
+}
+
 function wakeContext(): AudioContext | null {
   if (typeof globalThis.AudioContext !== "function") return null;
   // Hence a direct landing on `/` has a silent title sweep unless the visitor acts first.
@@ -129,24 +155,7 @@ function wakeContext(): AudioContext | null {
 
   try {
     context ??= new AudioContext();
-    const audio = context;
-    const pending = pendingReverbs;
-    pendingReverbs = null;
-    for (const [name, bytes] of pending ?? []) {
-      void bytes
-        .then((data) => (data ? audio.decodeAudioData(data) : null))
-        .then((buffer) => {
-          if (!buffer) return;
-          const convolver = audio.createConvolver();
-          convolver.buffer = buffer;
-          const wet = audio.createGain();
-          wet.gain.value = REVERB_WET;
-          convolver.connect(wet);
-          wet.connect(audio.destination);
-          reverbs.set(name, convolver);
-        })
-        .catch(() => {});
-    }
+    addPendingReverbs(context);
     if (context.state !== "running") void context.resume().catch(() => {});
     return context;
   } catch {
