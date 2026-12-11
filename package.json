@@ -22,7 +22,7 @@
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
     "@base-ui/react": "^1.9.0",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@mux/mux-player-react": "^3.14.1",
     "@mux/mux-video": "^0.31.6",
     "@netlify/blobs": "^11.1.12",
@@ -62,11 +62,11 @@
     "@types/node": "^26.6.11",
     "@types/turndown": "^5.0.6",
     "astro": "^7.4.14",
-    "fallow": "^3.54.0",
+    "fallow": "^3.55.0",
     "happy-dom": "^21.0.4",
     "is-agentic": "^1.0.1",
     "mdast-util-to-string": "^4.0.0",
-    "netlify": "^27.23.1",
+    "netlify": "^27.25.0",
     "playwright": "^1.65.2",
     "react-doctor": "^0.9.23",
     "reading-time": "^1.5.0",
@@ -78,7 +78,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.27.0",
+      "version": "12.28.0",
       "onFail": "download"
     }
   }
