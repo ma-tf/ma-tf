@@ -41,8 +41,7 @@ In-site navigations that would have reloaded the page, such as the motion
 control's reset, the command palette and the tag orbit, go through the router
 instead, so they no longer stop the music.
 
-Navigations keep the browser's root crossfade, shortened within
-the [motion timing budget](../motion.md). No `transition:animate` is set on
+Navigations keep the browser's root crossfade, shortened. No `transition:animate` is set on
 `<html>`: it would rename the root snapshot and apply to the theme sweep
 ([flight](../motion-flight.md)) too, so each is
 scoped to its own transition and neither inherits the other's animation.

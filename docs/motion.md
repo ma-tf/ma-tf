@@ -3,30 +3,23 @@
 What `data-motion` gates, and what it does not, is in
 [motion control](motion-control.md).
 
-## Timing budget
+## Durations
 
-Time-based transitions and entrances run for at most 150ms, and staggers step
-50ms, so unrelated interactions share one beat. Library defaults, such as
-tw-animate's 200ms accordion, are left as shipped. Tuned off-beat staggers stay
-as tuned: the glyph resolve steps 20ms, because 50ms makes a fragment's sweep
-outlast its hold. Write an even stagger with
-`src/lib/stagger.ts`; one with an `md:` variant stays a class table.
+The animation skills set durations. These are tuned on purpose; keep them
+unless the reason no longer holds:
 
-Exempt:
+- The glyph resolve steps 20ms: a longer step makes a fragment's sweep outlast
+  its hold.
+- Icon choreography runs up to about a second: the motion is the affordance,
+  and a search glass that sweeps in 150ms reads as a glitch.
+- `animate-rock-roll` is timed from the length of `rock.ogg`; change both
+  together.
+- The sphere flight runs 900 to 2800ms by route: shorter reads as a jump cut.
+- The bracket aperture finishes within 700ms of the photograph loading, held
+  by a component test: compressed, the slit reads as a flash.
 
-- Scroll-driven animations: progress follows scroll, not time.
-- `animate-reveal-<ms>`: the call site declares its duration.
-- Continuous decorative loops: icon crossfade, spin, caret blink, the fragment
-  crossfade, the cut-line drift and the still-life drip.
-- Icon choreography, up to about a second: the motion is the affordance, and a
-  search glass that sweeps in 150ms reads as a glitch.
-- `animate-rock-roll`, timed from the length of `rock.ogg`.
-- The sphere flight, 900 to 2800ms by route: at 150ms it reads as a jump cut.
-- The bracket aperture, at most 700ms from the photograph loading, held by a
-  component test: compressed, the slit reads as a flash. It plays only on a
-  deliberate open, so it is the visitor's own request; the dialog's fade and
-  exit stay at 100ms. Retuning it past 700ms changes this rule, not just the
-  constant.
+Write an even stagger with `src/lib/stagger.ts`; one with an `md:` variant
+stays a class table.
 
 ## Traps
 

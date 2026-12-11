@@ -151,7 +151,7 @@ describe("BracketAperture", () => {
     expect(host.querySelector(`img[alt="${ALT}"]`)).toBeNull();
   });
 
-  it("shows the whole photo with its alt within the 700ms the motion timing budget allows", async () => {
+  it("shows the whole photo with its alt within 700ms", async () => {
     render();
     load(3000, 2000);
 

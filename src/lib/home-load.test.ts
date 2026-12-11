@@ -40,7 +40,7 @@ describe("home load", () => {
     expect(HOME_FRAGMENT_START_MS).toBe(4120);
   });
 
-  it("keeps the resolve inside the motion timing budget", () => {
+  it("keeps each letter's resolve within 150ms on a 20ms step", () => {
     expect(HOME_RESOLVE_MS).toBeLessThanOrEqual(150);
     expect(HOME_RESOLVE_STEP_MS).toBe(20);
     expect(resolveSpan(0)).toBe(0);
