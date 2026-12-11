@@ -135,6 +135,7 @@ export function startTypewriter(): () => void {
       target.dataset.typewriterDone = "";
     };
 
+    // Measured only once the fonts load, since they change where a row falls.
     const measured = fontsReady().then(() => {
       if (done) return;
       settleFold();

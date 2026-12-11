@@ -27,6 +27,7 @@ const SOUND_URLS: Record<SfxName, string> = {
   pill: `${CDN_BASE}/misc/pill.ogg`,
   flight: `${CDN_BASE}/misc/strange-bells.ogg`,
   fadeUp: `${CDN_BASE}/misc/fade-up.ogg`,
+  // Crossed on purpose: resolve.ogg is encoded from typewrite.wav, typewrite.ogg from resolve.wav.
   resolve: `${CDN_BASE}/misc/resolve.ogg`,
   typewriter: `${CDN_BASE}/misc/typewrite.ogg`,
   previewOpen: `${CDN_BASE}/misc/placeholder-preview-open.ogg`,
@@ -46,14 +47,19 @@ const RESOLVE_SAMPLE_RATE = 24_000;
 const SAMPLE_RATES: Partial<Record<SfxName, number>> = {
   flight: 48_000,
   resolve: RESOLVE_SAMPLE_RATE,
+  // 4% of this file's energy sits above 8 kHz, which 16 kHz would cut.
   flicker: 24_000,
 };
 export const SFX_VOLUME = 1;
+// Each file has its gain baked in, so one volume serves every sound.
 const VOLUME = 0.2 * SFX_VOLUME;
+// Placeholders: wired up, but neither fetched nor played until real sounds replace them.
 const SILENCED = new Set<SfxName>(["previewOpen", "previewClose"]);
 const MUTED_KEY = "sfx-muted";
 const FADE_S = 0.04;
 const MAX_VOICES = 4;
+// Each loop file is the loop then its release, so a stopped loop finishes its pass and plays
+// on into the release: the release is part of the asset, not a fade.
 const LOOP_END_S: Partial<Record<SfxName, number>> = {
   resolve: 6002 / RESOLVE_SAMPLE_RATE,
   typewriter: 4645 / SAMPLE_RATE,
@@ -104,6 +110,7 @@ export function setSfxMuted(muted: boolean): void {
 
 function wakeContext(): AudioContext | null {
   if (typeof globalThis.AudioContext !== "function") return null;
+  // Hence a direct landing on `/` has a silent title sweep unless the visitor acts first.
   if (navigator.userActivation?.hasBeenActive === false) return null;
   if (isSfxMuted()) return null;
 
@@ -370,6 +377,8 @@ function playEntering(host: Element) {
   const name = soundOf(host, "enter");
   const max = maxDuration(host);
   let delay = 0;
+  // `html[data-switching]` sets --open-delay around a home title opening; waiting for it lands
+  // the sound with the delayed open transition.
   if (host.hasAttribute("data-sfx-settle")) {
     const value = window
       .getComputedStyle(document.documentElement)
@@ -396,6 +405,7 @@ function onPointerOver(event: Event) {
   if (!host) return;
   hovered.add(host);
   const { clientX: x, clientY: y } = pointer;
+  // Browsers re-fire hover after a view transition without the pointer moving.
   const stationary = lastHover?.host === host && lastHover.x === x && lastHover.y === y;
   lastHover = { host, x, y };
   if (!stationary) playEntering(host);

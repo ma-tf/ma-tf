@@ -30,6 +30,7 @@ const { Content, remarkPluginFrontmatter } = await render(post);
     minutesRead={remarkPluginFrontmatter.minutesRead}
     tags={post.data.tags}
   >
+    {/* remarkPostBirdBreak inserts PostBirdBreak by name; this mapping supplies it. */}
     <Content components={{ ...proseComponents, PostBirdBreak }} />
   </Post>
 </Layout>

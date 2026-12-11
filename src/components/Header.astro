@@ -6,6 +6,7 @@ import { siteNavLinks } from "@lib/page-inventory";
 const { currentPath } = Astro.props;
 ---
 
+{/* Persisted so the music carries across client-router navigations (ADR 027). */}
 <Header
   currentPath={currentPath}
   pages={siteNavLinks}

@@ -34,7 +34,7 @@ swap. Document-level delegates that already serve any page still bind once.
 
 The router replaces `<html>`'s attributes and does not re-run the inline
 pre-paint scripts, so the theme and the revisit decision
-([motion control](../motion-control.md)) are written onto the incoming document
+([motion control](../motion.md#the-motion-control)) are written onto the incoming document
 before the swap, by the same rule as the inline script.
 
 In-site navigations that would have reloaded the page, such as the motion

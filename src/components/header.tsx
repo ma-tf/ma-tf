@@ -39,6 +39,8 @@ function HeaderShell({ className, children, ...props }: ComponentProps<"header">
   );
 }
 
+// The bar stays transparent so the plates ghost through behind the chip fills, alike in both
+// themes. Plate URLs arrive as `--chrome-*` properties so each Tailwind class stays a full string.
 function HeaderBar({ className, children, ...props }: ComponentProps<"div">) {
   return (
     <div
@@ -100,6 +102,8 @@ function HeaderControl({ className, children }: { className?: string; children: 
 function MotionControlButton() {
   useEffect(() => onEveryPage(startMotionControl), []);
 
+  // Rendered hidden, so a revisit never flashes skip. Without `touch-none` the browser cancels
+  // the reset long-press.
   return (
     <button
       type="button"

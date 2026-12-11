@@ -197,6 +197,7 @@ const pageDescription =
 			{ "md:overflow-hidden": hideOverflow },
 		]}
 	>
+		{/* One persisted sphere, not one per page: a per-page sphere restarted on each load. */}
 		<div transition:persist="site-sphere">
 			<SphereBackdrop />
 		</div>

@@ -69,6 +69,8 @@ export function startSphereGrid() {
     for (const { canvas, context, colour } of surfaces) {
       const { width, height } = canvas;
       const scale = Math.max(width, height) / VIEWBOX_SIZE;
+      // Strands of at most one device pixel keep Chromium's accelerated canvas on its fast path;
+      // one wide `lineWidth` silently costs about three quarters of a flight's frames. Re-measure.
       const strands = Math.max(1, Math.ceil(STROKE_WIDTH * scale));
       const spacing = STROKE_WIDTH / strands;
 

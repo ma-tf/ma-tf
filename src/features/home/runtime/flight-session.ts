@@ -26,6 +26,8 @@ type FlightSession<T> = {
 export function createFlightSession<T>(): FlightSession<T> {
   let current: Entry<T> | undefined;
 
+  // Refusing any flight but the current one makes a stale navigation's swap, ready or landing
+  // a no-op.
   const move = (flight: Flight<T>, from: FlightPhase, to: FlightPhase) => {
     if (flight !== current || current.phase !== from) return undefined;
     current.phase = to;

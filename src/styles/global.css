@@ -4,6 +4,11 @@
 @import "./brand.css";
 @import "./ring-cursor.css";
 @custom-variant dark (&:is(.dark *));
+/*
+ * Gated in CSS so reduced motion, a revisit and a skip show readable titles without waiting
+ * for JavaScript. Fragments belong to the loop, not the entrance, so only reduced motion
+ * frees them.
+ */
 @custom-variant alien {
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     html:not([data-motion]) &:not([data-resolved]),
@@ -246,6 +251,7 @@ html[data-motion="skipped"] [data-fold="below"] {
   }
 }
 
+/* Not `animate-fade-*`: the entrance rules match that substring, so a skip would suppress it. */
 @utility animate-paginate {
   animation: paginate 150ms var(--ease-out-expo) both;
   animation-delay: var(--delay, 0s);
@@ -489,6 +495,7 @@ html[data-motion="skipped"] [data-fold="below"] {
     animation: none;
   }
 
+  /* Finished rather than removed, so the fold still sees them. */
   html[data-motion="revisit"] & {
     animation-duration: 0s;
     animation-delay: 0s;
@@ -659,6 +666,11 @@ html[data-switching] {
   }
 }
 
+/*
+ * Named utilities because `shadcn/no-arbitrary-values` rejects arbitrary `text-box` and
+ * `clip-path`. Trimmed to cap height and baseline, the 75% inset falls a quarter of the cap
+ * height from the kept edge.
+ */
 @utility cut-line-top {
   text-box: trim-both cap alphabetic;
   clip-path: inset(0 0 75% 0);
@@ -726,6 +738,7 @@ html[data-switching] {
   }
 }
 
+/* Timed to rock.ogg: the call sites set it to 80% of the clip's length once it loads. */
 @utility animate-rock-roll {
   animation: rock-roll var(--rock-duration, 1440ms) var(--ease-in-out-quad) both;
 }
@@ -779,7 +792,9 @@ html[data-switching] {
 /*
  * Toggling the theme runs through `document.startViewTransition`, so the new
  * snapshot sweeps over the old one. Disabling the default crossfade and
- * animating only the incoming snapshot's clip-path turns it into a wipe.
+ * animating only the incoming snapshot's clip-path turns it into a wipe. Tokens transitioned
+ * as `@property` would fade, not sweep. The page is a still snapshot meanwhile, so video,
+ * parallax and looping icons freeze for it.
  */
 html[data-theme-sweep]::view-transition-old(root),
 html[data-theme-sweep]::view-transition-new(root) {
@@ -836,6 +851,7 @@ html[data-greeting] {
     view-transition-name: site-footer;
   }
 
+  /* Named only in a flight: in the root fade `<main>` is unnamed, so the sphere would cover it. */
   html[data-flight] [data-astro-transition-persist="site-sphere"] > [data-grid] {
     view-transition-name: site-sphere;
   }
@@ -851,6 +867,7 @@ html[data-greeting] {
     mix-blend-mode: normal;
   }
 
+  /* Cards over the sphere, so its front wires pass behind content; the chrome above stays still. */
   html[data-flight]::view-transition-group(flight-card) {
     z-index: 1;
   }
@@ -870,6 +887,7 @@ html[data-greeting] {
     opacity: 0;
   }
 
+  /* Cropped to the sphere's canvas, so a tall page flies as one screen. */
   html[data-flight]::view-transition-old(flight-card) {
     top: calc(var(--flight-old-top, 0px) - var(--flight-new-top, 0px));
     transform-origin: 50% calc(var(--flight-centre, 50vh) - var(--flight-old-top, 0px));
@@ -888,7 +906,9 @@ html[data-greeting] {
   }
 }
 
-/* Page scrollbar */
+/* Page scrollbar: the native bar is hidden at md with a fine pointer because its width shifts
+   centred content between pages that scroll and pages that do not; the overlay rail takes none.
+   The rail is decorative, so desktop without JavaScript shows no bar. */
 :root {
   --page-scrollbar-width: 1rem;
   --page-scrollbar-gutter: 0px;
@@ -997,6 +1017,10 @@ body {
   }
 }
 
+/*
+ * Letters only, so the heading font supplies the line metrics and the alien overlay shares the
+ * letter's baseline. `block` avoids a flash of the readable fallback.
+ */
 @font-face {
   font-family: "Precursor Alpha";
   src: url("/precursoralpha.woff2") format("woff2");
@@ -1004,6 +1028,7 @@ body {
   font-display: block;
 }
 
+/* The empty alt text keeps the overlay glyph out of the accessible name. */
 @utility content-glyph {
   --tw-content: attr(data-glyph) / "";
   content: var(--tw-content);
@@ -1128,6 +1153,7 @@ body {
 }
 
 /* Vertical text */
+/* Fixed: a viewport-relative size resizes mid-scroll as mobile browser chrome collapses. */
 @utility title-fit {
   font-size: 8rem;
   line-height: 1;

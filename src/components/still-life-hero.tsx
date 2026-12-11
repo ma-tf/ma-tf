@@ -11,6 +11,7 @@ export const stillLifeScroll = {
 export const stillLifeSectionClass =
   "text-base leading-relaxed flex flex-col gap-12 py-8 md:flex-row md:gap-9 md:pl-16";
 
+// `svh`, not `dvh`, so collapsing mobile chrome cannot reflow the page.
 export function StillLifeHero({ className, ...props }: ComponentProps<"div">) {
   return (
     <div

@@ -9,6 +9,8 @@ const GREETED_PATH = "/";
 
 export const RING_CURSOR = "ring";
 
+// Runs before the body parses, so a revisit never flashes. Visits are per tab, so a new tab
+// plays each entrance once.
 export const VISIT_SCRIPT = `(() => {
   const key = ${JSON.stringify(VISITED_KEY)};
   const path = location.pathname.replace(${String(TRAILING_SLASHES)}, "") || "/";
@@ -91,6 +93,7 @@ export function forgetGreeting(): void {
   }
 }
 
+// The router does not re-run VISIT_SCRIPT, so the incoming document is marked before the swap.
 export function carryRootState(next: Document, to: URL): void {
   const root = next.documentElement;
   if (document.documentElement.dataset.cursor === RING_CURSOR) root.dataset.cursor = RING_CURSOR;

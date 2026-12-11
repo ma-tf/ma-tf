@@ -23,12 +23,15 @@ const ARM = 22;
 const TRAVEL = 36;
 const BRACKET_DURATION = 0.576;
 const BRACKET_FADE = 0.1;
+// The photograph must be whole within 700ms of loading (held by a test); compressed further,
+// the slit reads as a flash.
 const APERTURE_DURATION = 0.672;
 const STEP_CROSSFADE = { duration: 0.15 };
 const GLIDE = { duration: 0.15, ease: SETTLE_EASE };
 const SLIT = "inset(49.5% 50% 49.5% 50%)";
 const OPEN = { clipPath: [SLIT, "inset(49.5% 0% 49.5% 0%)", "inset(0% 0% 0% 0%)"] };
 const INSTANT = { duration: 0 };
+// Keeps the gap between frame and photograph within 6 to 14px as they drift.
 const FRAME_DEPTH = 20;
 const IMAGE_DEPTH = 10;
 
@@ -332,6 +335,8 @@ export function BracketAperture({
 
   useEffect(() => {
     if (!root || !isWhole || !active) return;
+    // Started once whole, on wrappers rather than elements the reveal animates, so the two
+    // transforms never collide.
     return startPointerParallax(root);
   }, [root, isWhole, active]);
 

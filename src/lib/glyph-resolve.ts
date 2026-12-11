@@ -123,6 +123,8 @@ export function resolveGlyphs(chars: HTMLElement[], options: ResolveOptions = {}
   });
   const [first = 0] = starts;
   const last = starts.at(-1) ?? 0;
+  // Released a loop pass early so the tail rings out past the sweep; the schedule is fixed
+  // here, so the release is set now rather than at the first scramble.
   if (starts.length > 0 && !sfxClosed) {
     const release = Math.max(first, last + duration - SFX_LEAD_PASSES * loopMs("resolve"));
     sfxTimer = window.setTimeout(silence, release);

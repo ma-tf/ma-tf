@@ -5,6 +5,7 @@ const REVEAL_SELECTOR = `[class*="animate-reveal"], ${BELOW_FOLD_SELECTOR}`;
 const REVEALED_CLASS = "is-revealed";
 const REVEAL_MARGIN = "0px 0px 10% 0px";
 const REVEAL_THRESHOLD = 0.4;
+// Any sliver, so one that settling layout or parallax nudges into view never sits blank.
 const BELOW_FOLD_THRESHOLD = 0;
 
 export function startReveal() {

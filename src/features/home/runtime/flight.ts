@@ -59,6 +59,8 @@ export function flightRoute({
   return planFlight(visitPath(from.pathname), visitPath(to.pathname), viewport);
 }
 
+// The canvas, not the viewport: mobile `vh` assumes the toolbar hidden, so `50vh` sits below
+// the sphere's centre whenever the toolbar shows.
 export function sphereBounds(root: Document): Bounds {
   const sphere = root.querySelector(SPHERE_SELECTOR)?.getBoundingClientRect();
   if (sphere && sphere.width > 0 && sphere.height > 0) {
@@ -130,6 +132,7 @@ export function startFlight(root: Document = document) {
     const flight = session.current();
     if (flight?.detail.signal !== signal) return;
     const NativeTransition = root.defaultView?.ViewTransition;
+    // A router-simulated transition after the browser's own (a swipe back) lands at once.
     if (typeof NativeTransition !== "function" || !(viewTransition instanceof NativeTransition)) {
       return clear(session.abandon(flight));
     }
@@ -159,12 +162,15 @@ export function startFlight(root: Document = document) {
             fill: "both",
             pseudoElement: CARD_PSEUDO_ELEMENTS[role],
           });
+          // Running, it would play on the compositor and glide on while the main-thread sphere
+          // skips frames on a busy phone; `step` drives it from the clock the sphere reads.
           animation.pause();
           animations.push(animation);
         }
         root.defaultView?.requestAnimationFrame(step);
         void animations[0]?.ready.then(
           () => {
+            // The bells far outlast a flight: fade them at landing and let the plate reverb ring on.
             if (flight.phase === "animating") playSfx("flight", route.ms, FLIGHT_FADE_MS);
           },
           () => {},

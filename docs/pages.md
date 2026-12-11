@@ -14,31 +14,21 @@
 - A homepage preview card, where a page provides one, lives in a sibling
   `{name}-preview.tsx` and exports `{Name}Preview`.
 
-## Chrome
+## Sections
 
-The header and footer bars stay transparent so the corner plates ghost through
-behind the chip fills; the effect must read identically in light and dark
-modes. Plates live on R2 under `misc/`, not `public/`. Plate URLs reach the
-`before`/`after` pseudo-elements as `--chrome-*` properties through `style`, so
-every Tailwind class stays a complete string.
+A new section joins the sections in the page inventory
+(`src/lib/page-inventory.ts`); the type check then flags each `PerSection` table
+it must join. An opaque full-page background hides the sphere backdrop at rest.
 
-The homepage shows the footer on desktop only because its section nav replaces
-the mobile grid of footer links.
+## Page scrollbar
 
-### Page scrollbar
-
-At `md` and up with a fine pointer, the native bar is hidden and an overlay rail
-is drawn instead: the native bar takes layout width, shifting centred content
-between pages that scroll and pages that do not; the rail takes none. The rail
-is decorative: the native scroller stays the accessible one, and without
-JavaScript desktop shows no bar. Touch keeps the native bar.
-
-An in-flow band that bleeds under the rail adds
+On desktop with a fine pointer an overlay rail replaces the native bar and takes
+no layout width. An in-flow band that bleeds under the rail adds
 `ml-(--page-scrollbar-half-gutter)` to `left-1/2 w-screen -translate-x-1/2`.
 To reuse the rail on an inner scroller, the scroller takes
 `page-scrollbar-scroller` and a shared ancestor takes `page-scrollbar-scope`.
 
-### Ring cursor
+## Ring cursor
 
 On fine pointers the [ring cursor](GLOSSARY-features.md) replaces the system
 cursor and reads its state from the markup every frame, so Tailwind's `cursor-*`
@@ -47,26 +37,3 @@ a link, button or interactive role `cursor-pointer`, mark an inert control with
 `aria-disabled="true"` or `cursor-not-allowed`, and opt decorative text out with
 `cursor-default` or `user-select: none`; otherwise text under the pointer shows
 the text cursor.
-
-- `cursor: none` keys off `data-cursor="ring"` on `<html>`, set only while the
-  ring draws, so without JavaScript, or after a frame throws, the native cursor
-  stays. `src/lib/root-state.ts` carries it across router swaps.
-- The host is a persisted element and its own live view-transition snapshot, so
-  one ring follows through the root fade and a sphere flight.
-
-## Sections
-
-A new section joins the sections in the page inventory
-(`src/lib/page-inventory.ts`); the type check then flags each `PerSection` table
-it must join. An opaque full-page background hides the sphere backdrop at rest.
-
-## Blog post content
-
-`remarkPostBirdBreak` inserts a `PostBirdBreak` component by name, so the post
-page must map that name to the island through the MDX `components` prop.
-
-## CV PDF
-
-`public/cv.pdf` is generated, not committed: `vp run dev` and `vp run build`
-regenerate it, and Chromium must be installed locally with
-`vpx playwright install chromium`.

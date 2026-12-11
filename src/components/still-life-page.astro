@@ -29,6 +29,8 @@ const { baseUrl } = Astro.props;
     </StillLifeHeroHeader>
     <slot name="header-aside" />
     <StillLifeContent>
+      {/* Not a scroll frame: the cards and their copy carry different factors, so scrolling
+      would pull the copy out of its brackets. */}
       <section
         data-parallax={40}
         class:list={[stillLifeSectionClass, "md:text-xs"]}

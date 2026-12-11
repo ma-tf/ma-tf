@@ -64,5 +64,7 @@ node --import ./scripts/alias-loader.mjs scripts/probe.mts http://localhost:4321
 ```
 
 Playwright uses the Chromium build already cached under `~/.cache/ms-playwright`,
-so the probe needs no browser download. When a probe is worth running is
+so the probe needs no browser download. If it is missing, run
+`vpx playwright install chromium`: `vp run dev` and `vp run build` also need it to
+regenerate the untracked `public/cv.pdf`. When a probe is worth running is
 settled in [verification.md](verification.md).

@@ -11,6 +11,7 @@ for (const { label } of sections) {
 export const HOME_TITLE_GLYPH_OFFSETS = HOME_TITLE_GLYPH_BOUNDS.slice(0, -1);
 export const HOME_TITLE_LETTERS = HOME_TITLE_GLYPH_BOUNDS.at(-1) ?? 0;
 
+// A longer step makes a fragment's sweep outlast its hold.
 export const HOME_RESOLVE_STEP_MS = 20;
 export const HOME_RESOLVE_MS = 90;
 export const HOME_RESOLVE_FRAMES = 3;

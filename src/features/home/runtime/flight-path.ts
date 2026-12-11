@@ -38,13 +38,19 @@ export type FlightRole = "leaving" | "arriving";
 type SphereView = { camera: Vec3; opacity: number };
 export type FlightFrame = Record<FlightRole, SphereView> & { fog: number; passing: SphereView[] };
 
+// Shorter reads as a jump cut. A capped route speeds up evenly, so Blog to About keeps the
+// braking at its homepage corner.
 export const MIN_FLIGHT_MS = 900;
 export const MAX_FLIGHT_MS = 2800;
 const FLIGHT_SPEED = 3.8;
+// Without it, the homepage to a section and to About come out the same length, and About
+// loses its pan.
 const PAN_WEIGHT = 3.5;
 const RUN_EXTRA = 0.84;
 const RUN_EXPONENT = 0.75;
 const STRAIGHT_TURN = 0.02;
+// Above rest so cards move in the first frames. Speed and its slope must stay continuous
+// across waypoints, or the camera jerks.
 const LAUNCH_SPEED = 0.3;
 const RAMP_SHARE = 0.3;
 const CORNER_SPEED = 0.25;
@@ -58,6 +64,7 @@ const SPACING_MARGIN = 0.1;
 const SAMPLE_MS = 10;
 export const JOSTLE_ANGLE = 0.006;
 const JOSTLE_HERTZ = [0.7, 1.3, 2.3] as const;
+// Fading starts beyond the farthest a one-step move reaches, so a neighbour stays whole.
 const PASSING_NEAR = 2;
 const PASSING_FAR = 4;
 const PAGE_NEAR = 2.5;
@@ -104,6 +111,8 @@ export function sidewaysSpacing(viewport: Viewport) {
   return pulledBackEye(viewport) * slope + SPHERE_RADIUS * Math.hypot(1, slope) + SPACING_MARGIN;
 }
 
+// After van Wijk and Nuij's smooth zoom: one speed along a perceptual length, where depth
+// is the log of the eye-distance ratio and a pan is in widths of the canvas's longer side.
 const zoomLength = (from: number, to: number) => Math.abs(Math.log(to / from));
 
 const msFor = (length: number) => {
@@ -318,6 +327,7 @@ function pathAt(route: FlightRoute, t: number): Vec3 {
   const p = clamp(t);
   const eased = LAUNCH_SPEED * p * (1 - p) ** 2 + p ** 2 * (3 - 2 * p);
   const travelled = direction === "forward" ? eased : 1 - eased;
+  // The sideways offset runs ahead of depth, so the camera flies in head-on.
   const swung = 1 - (1 - travelled) ** 2;
   return [sx + deeper[0] * swung, sy + deeper[1] * swung, sz + deeper[2] * travelled];
 }

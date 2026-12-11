@@ -12,6 +12,7 @@ export const ENTRANCE_KEYFRAMES: ReadonlySet<string> = new Set([
 export const TYPEWRITER_SELECTOR = "[data-typewriter]";
 const HOLD_ATTRIBUTES = ["data-flight", "data-greeting"];
 const UNKNOWN_REMAINING_MS = 5000;
+// An animation's `finished` can fail to settle.
 const FALLBACK_MARGIN_MS = 1000;
 
 type Cleanup = () => void;

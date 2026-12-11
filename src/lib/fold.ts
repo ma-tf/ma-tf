@@ -18,6 +18,8 @@ export function foldPlace(box: Box, viewport: Box): FoldPlace {
   return bottom > top ? "above" : "below";
 }
 
+// Only a candidate an entrance applies to counts, so the fold is inert wherever none runs
+// (reduced motion, a skip, print, an `md:`-only entrance below `md`).
 function hasEntrance(element: HTMLElement): boolean {
   if (typeof element.getAnimations !== "function") return false;
   return element

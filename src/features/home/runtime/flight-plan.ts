@@ -83,6 +83,7 @@ export function planFlight(
   };
   const offset = relative(to);
   const passing = waypoints.map(relative);
+  // Seeded from the two paths, so a route always shakes the same way.
   let hash = 2166136261;
   for (const char of `${fromPath}>${toPath}`) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);

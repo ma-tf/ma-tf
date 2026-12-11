@@ -5,6 +5,8 @@ const cutLineCopy = homeFragmentCopy.filter(
   (fragment, index, all) => all.findIndex(({ topic }) => topic === fragment.topic) === index,
 );
 
+// Neighbours alternate half, text, direction and offset, so two halves never line up into a
+// readable word.
 const cutLineBands = [
   {
     edge: "top",
@@ -33,6 +35,7 @@ const cutLineBands = [
 ] as const;
 
 export function HomeCutLines() {
+  // Parked with `hidden` until the design settles.
   return (
     <div
       aria-hidden="true"

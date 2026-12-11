@@ -146,6 +146,8 @@ const createRunner = (frame: HTMLElement) => {
   };
 };
 
+// Only drivers running now, so the photography dialog holds the page's while its own,
+// started later, stays free.
 export function holdPointerParallax(): () => void {
   const held = Array.from(pointerDrivers);
   for (const driver of held) {
@@ -195,7 +197,8 @@ export function startPointerParallax(scope: ParentNode): () => void {
  * each frame reads its own `data-parallax-scroll-*` config. Factors are
  * percentages (default 100), so `data-parallax={30}` moves at 30%;
  * `data-parallax-x` and `data-parallax-y` override a single axis, and an axis
- * with no value stays still. Disabled under `prefers-reduced-motion`.
+ * with no value stays still. Disabled under `prefers-reduced-motion`. Scroll moves only y, and
+ * only inside a frame, so a `data-parallax` outside one stays still on mobile.
  */
 export function startParallax(): () => void {
   const stopPointer = startPointerParallax(document);

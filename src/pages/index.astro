@@ -18,6 +18,7 @@ import { getGreetingCaption } from "@features/greeting/greeting-data";
 const caption = await getGreetingCaption();
 ---
 
+{/* Desktop only: the section nav replaces the mobile footer's grid of links. */}
 <Layout showFooter="desktop">
   <HomePage />
   <GreetingOverlay slot="overlay">

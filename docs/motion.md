@@ -1,77 +1,71 @@
 # Motion
 
-What `data-motion` gates, and what it does not, is in
-[motion control](motion-control.md).
+Pick the task, then read its section or file:
 
-## Durations
+- A page transition, the theme sweep or the sphere flight →
+  [transitions and the flight](motion-flight.md).
+- An animated icon, or refreshing the icon registry →
+  [animated icons](motion-icons.md).
+- Skip, reset or revisit behaviour, or a new entrance utility →
+  [the motion control](#the-motion-control).
+- A page-load entrance, a scroll reveal or the fold →
+  [entrances and the fold](#entrances-and-the-fold).
 
-The animation skills set durations. These are tuned on purpose; keep them
-unless the reason no longer holds:
+A tuned value's reason is a comment where it is set; keep the value unless the
+reason no longer holds.
 
-- The glyph resolve steps 20ms: a longer step makes a fragment's sweep outlast
-  its hold.
-- Icon choreography runs up to about a second: the motion is the affordance,
-  and a search glass that sweeps in 150ms reads as a glitch.
-- `animate-rock-roll` is timed from the length of `rock.ogg`; change both
-  together.
-- The sphere flight runs 900 to 2800ms by route: shorter reads as a jump cut.
-- The bracket aperture finishes within 700ms of the photograph loading, held
-  by a component test: compressed, the slit reads as a flash.
+## Rules
 
-Write an even stagger with `src/lib/stagger.ts`; one with an `md:` variant
-stays a class table.
+- The animation skills set durations.
+- Write an even stagger with `src/lib/stagger.ts`; one with an `md:` variant
+  stays a class table.
+- The layout renders one sphere outside `<main>`, persisted across navigations
+  as a fixed layer, with the page background on `<html>`. Changes must survive
+  navigation and not assume a fresh document.
+- Before changing the sphere's stroke, strand rule or canvas resolution,
+  re-measure the frame rate by hand: tests cannot measure it
+  ([verification](verification.md)).
+- A parallax layer that mounts after load starts its own driver with
+  `startPointerParallax(scope)`.
+- Above 768px the footer is a fixed overlay, so the still-life card padding
+  must stay taller than it.
 
-## Traps
+## The motion control
 
-- The entrance rules match `animate-fade-*` by class substring, so an
-  interaction animation such as `animate-paginate` must not take that prefix,
-  or a skip or revisit would suppress it.
-- `title-fit` gives the vertical page titles a fixed size: a viewport-relative
-  one resizes them mid-scroll as mobile browser chrome collapses.
+`data-motion` gates only entrances and reveals: the control governs what a page
+plays on its own, and skipping an entrance does not decline motion the visitor
+sets off. Not gated, each with its own reduced-motion handling: the parallax
+drivers, page transitions and the theme sweep, the ring cursor, animated icons,
+the fragment loop, the cut-line drift, the still-life drip, `animate-paginate`,
+the bracket aperture and shadcn's `shimmer`. The CSS reduced-motion
+off-switches stay, so an OS preference works without JavaScript.
 
-## Parallax drivers
+- `src/lib/root-state.ts` alone writes `data-motion`.
+- A revisit finishes entrances but leaves scroll reveals playing, because they
+  answer the reader's scrolling. A skip ends both.
+- A new entrance utility joins the entrance rule in `global.css`, the
+  reduced-motion off-switches, `ENTRANCE_SELECTOR` in
+  `src/lib/client/entrance.ts` (a test holds it to the CSS rule) and, with new
+  keyframes, `ENTRANCE_KEYFRAMES`. An interaction animation must not take the
+  `animate-fade-*` prefix.
 
-- The scroll driver only moves layers inside `[data-parallax-scroll]` frames,
-  and only on their y factor, so a `data-parallax` outside one (such as the
-  still-life page headers) moves on desktop and stays still on mobile.
-- The still-life card section is not a scroll frame: its cards and their copy
-  carry different factors, so scrolling would pull the copy out of its brackets.
-- `holdPointerParallax()` freezes only the pointer drivers running at the call,
-  so the photography dialog can hold the page's while its own, started later,
-  stays free.
-- A layer that mounts after load starts its own driver with
-  `startPointerParallax(scope)`. The photography dialog starts one once the
-  aperture is whole, on wrappers, never on elements the reveal animates; frame
-  and photograph factors keep the gap between them within 6 to 14px.
+## Entrances and the fold
 
-## Sphere backdrop
+Whether an element plays its page-load entrance or waits for the reveal is
+decided at runtime against the real viewport, not by breakpoint. A candidate
+(`data-fold=""`) measured out of view becomes `data-fold="below"` while it is
+off-screen, so the switch cannot flash. It then reveals like
+`animate-reveal-<ms>`: on a trigger, not linked to scroll.
 
-The layout renders one sphere outside `<main>`, persisted across navigations as
-a fixed layer, with the page background on `<html>` so nothing covers it. A
-sphere per page was rejected: it restarted each load, where a shared one reads
-as the space every page sits in. Changes must survive navigation and not assume
-a fresh document. It is a named snapshot only during a flight: in the root fade
-`<main>` has no name, so a named sphere would draw above the content.
-
-Lines wider than one device pixel draw as abutting strands of at most one device
-pixel, because Chromium's accelerated canvas has a fast path only up to there; a
-single wide `lineWidth` costs about three quarters of a flight's frames with no
-visible sign. Re-measure before changing the stroke, the strand rule or the
-canvas resolution: tests cannot measure frame rate
-([verification](verification.md)).
-
-## Still life background
-
-- The drip is disabled and its crops removed. Restoring it needs composite crops
-  served from the site, not the CDN art, because `cdn.m4t.tf` sends no CORS
-  header and WebGL rejects the upload: composite the six layers in z-order,
-  inverting only the `dark:invert` layers over the dark background.
-- Above 768px the footer is a fixed overlay, so the still-life card padding must
-  stay taller than it. The still-life shell uses `svh`, not `dvh`, so collapsing
-  mobile chrome cannot reflow the page.
-
-## Topic files
-
-[Transitions and the flight](motion-flight.md),
-[homepage text](motion-home.md), [animated icons](motion-icons.md),
-[reveal and the fold](motion-reveal.md).
+- `data-fold="settle"` skips the reveal and shows the final state below the
+  fold, so on `/projects` only rows in view play the typewriter.
+- On a flight arrival the fold is measured before landing
+  ([flight entrances](motion-flight.md#entrances)).
+- The runtime writes only `data-fold`, so a candidate can sit inside a hydrated
+  island if it carries `suppressHydrationWarning`.
+- Reveals hide only under `@media (scripting: enabled)`.
+- The CV and blog posts have no page-load entrance or reveal: the CV is
+  printable first, and a post is for reading. The prose components, shared by
+  posts and the FAQ answers, carry no motion.
+- Homepage titles are split into letter spans on the server, so the glyph
+  resolve's alien state exists before first paint.

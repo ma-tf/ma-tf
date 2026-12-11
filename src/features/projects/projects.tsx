@@ -173,6 +173,8 @@ export function ProjectRowTitle({
   );
 }
 
+// Held hidden until typing starts, so the text never shows before the script hides it; without
+// JavaScript it shows at the same delay. Typing changes only opacity, so the row keeps its size.
 export function ProjectRowBody({ children, className, style, ...props }: ComponentProps<"p">) {
   return (
     <p
@@ -212,6 +214,8 @@ export function ProjectRowTopic({
   style,
   ...props
 }: ComponentProps<"li"> & { index: number; position: number }) {
+  // Entrance and hover lift sit on separate elements: the entrance's filled `translate` would
+  // override a lift. Text gates on the row's description, so a skip shows every tag.
   return (
     <li
       className={cn("flex animate-fade-up animation-delay-800", className)}

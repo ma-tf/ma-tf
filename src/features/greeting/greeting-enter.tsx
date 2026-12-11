@@ -33,6 +33,7 @@ export function GreetingEnter({ overlay = false }: { overlay?: boolean }) {
     ].some(Boolean);
     markGreeted();
     if (!overlay && modified) return;
+    // This click is the user activation: it primes a resumed AudioContext for the header to adopt.
     startMusic();
     const root = overlay ? event.currentTarget.closest("[data-greeting-overlay]") : null;
     const page = prefersReducedMotion()

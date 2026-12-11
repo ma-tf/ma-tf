@@ -239,6 +239,8 @@ function useLoopingAudio() {
       void play().catch(() => {});
     };
 
+    // The AudioContext stays suspended until the first user activation, so this usually fails
+    // and `unlock` retries it.
     if (!readMusicPaused() && !isGreeting()) void play().catch(() => {});
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);

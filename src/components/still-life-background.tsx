@@ -63,7 +63,9 @@ export function StillLifeBackground({
         className="absolute inset-0 h-full w-full origin-top-left animate-fade-in object-cover object-left animation-delay-900 md:-inset-5 md:scale-110 md:object-contain dark:invert"
         data-parallax={35}
       />
-      {/* Droplet temporarily disabled — uncomment to restore.
+      {/* Droplet temporarily disabled — uncomment to restore. It needs composite crops served
+      from the site: cdn.m4t.tf sends no CORS header, so WebGL rejects the CDN art. Composite
+      the six layers in z-order, inverting only the dark:invert ones over the dark background.
       <div
         className="absolute inset-0 h-full w-full origin-top-left md:-inset-5 md:scale-110"
         data-parallax-x={27}
