@@ -4,6 +4,9 @@
 
 - A page's presentational parts live in `src/features/{name}/{name}.tsx`;
   `src/pages/{name}.astro` composes them and holds no presentation of its own.
+  A route that a flag can remove lives in its feature folder and is injected
+  by an integration instead
+  ([ADR 037](adr/037-flag-gated-routes-are-injected.md)); the CV is one.
 - A page component file exports `{Name}` (wrapper), `{Name}Header`,
   `{Name}Title`, `{Name}Description` and `{Name}Content`, plus any page-specific
   parts such as `{Name}Navigation`, `{Name}Grid` or `{Name}Card`. Omit parts a

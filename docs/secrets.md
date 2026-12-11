@@ -35,6 +35,9 @@ cannot be committed.
 ## Flags
 
 `src/lib/feature-flags.ts` reads each flag; a flag is on only when it is `true`.
+The exception is Node code that runs before Vite: `privacyModeIn` in
+`src/features/cv/routes.ts` reads `PUBLIC_PRIVACY_MODE` for the CV route
+integration and the CV PDF script.
 
 - `PUBLIC_ASK_ENABLED` serves `/ask`, `/mcp` and their discovery entries.
 - `PUBLIC_PRIVACY_MODE` shows the owner's `shortName` from
@@ -42,6 +45,9 @@ cannot be committed.
   the name from `src/lib/owner.ts`, never from the profile directly. The Ask
   corpus and MCP catalogue are always generated with the full name, and
   `withOwnerNameIn` shortens them when served. The CV PDF follows the flag.
+  It also removes the CV page, its guide and its PDF
+  ([ADR 037](adr/037-flag-gated-routes-are-injected.md)); `src/lib/cv.ts`
+  drops CV links from the served corpus and catalogue.
 
 ## CI
 
