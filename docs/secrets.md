@@ -29,6 +29,10 @@ The ask keys are read at runtime, so a build needs none: `vp run build` builds
 with every flag off, and `doppler run -- vp run build` builds with yours. For
 any other command, `doppler run -- <command>`.
 
+`vp run check:ask-corpus` needs no secrets, but regenerating the corpus renders
+pages from a running dev server and needs the ask keys: run it under
+`doppler run`, or it fails with `TYPESAFE_API_KEY is missing`.
+
 Flags live in Doppler, not `.env`. `.env` stays gitignored so a stray one
 cannot be committed.
 

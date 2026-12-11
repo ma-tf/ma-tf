@@ -4,9 +4,9 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`docs/GLOSSARY.md`**: the hub glossary. It links the area glossaries
-  `docs/GLOSSARY-*.md` (photography, chrome, flight, greeting); read each one
-  relevant to the topic.
+- **`docs/GLOSSARY.md`**: the hub glossary. It links the feature glossary
+  `docs/GLOSSARY-features.md` (chrome, sphere flight, photography, greeting);
+  read it when the topic touches those areas.
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in.
 
 This is a single-context repo; there is no `GLOSSARY-MAP.md` and no per-package ADRs.
@@ -24,4 +24,4 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
-> _Contradicts ADR 035 (bracket aperture), but worth reopening because…_
+> _Contradicts ADR 037 (flag-gated routes are injected), but worth reopening because…_

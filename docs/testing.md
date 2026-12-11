@@ -12,10 +12,21 @@ state another file left behind.
 Wait with `vi.useFakeTimers()` and `vi.advanceTimersByTimeAsync`, not real
 `setTimeout` sleeps; real waits made the suite slow.
 
+## Ask corpus
+
+`src/features/ask/corpus/` is pure: it imports nothing from `node:` or
+`astro:`, and the one impure step, a resource body, is injected as
+`fetchBody`. Test the transformation there, without a server; the
+byte-identical test proves it reproduces the committed artefacts.
+`scripts/generate-ask-corpus.mts` owns all I/O and needs a running `astro dev`
+to reach `astro:content`. `--check` compares hashes only, so it cannot catch a
+hand-edited artefact whose hash still matches.
+
 ## Smoke testing
 
-Rendered HTML is not in `dist/` (the site is SSR), so verifying a page's markup
-means requesting it from a running server.
+Prerendered pages are built to `dist/*.html`
+([ADR 026](adr/026-static-output-with-server-opt-outs.md)), so read their markup
+there. On-demand routes, headers and negotiation need a running server.
 
 - **Never stop or kill a dev server you did not start.** `vpx astro dev stop`
   stops the project's active server — it may belong to the developer. Do not run
@@ -28,8 +39,11 @@ means requesting it from a running server.
 
 ## MCP endpoint
 
-`/mcp` serves modern and legacy clients
-([ADR 023](adr/023-mcp-serves-modern-and-legacy-clients.md)); probe both paths:
+`/mcp` serves 2026-07-28 clients and, through `legacy: "stateless"` in
+`src/features/mcp/handle-mcp.ts`, 2025-era clients that open with
+`initialize`. Do not set `legacy: "reject"` without first widening the
+production smoke test in `prod.yml`: standard clients and agent audits would
+fail with a misleading version error. Probe both paths:
 
 ```sh
 curl -X POST http://localhost:4321/mcp \
@@ -45,6 +59,13 @@ curl -X POST http://localhost:4321/mcp \
 
 Both answer 200. The legacy path answers over Server-Sent Events, so the
 `Accept` header must name both media types.
+
+## CI
+
+Prod runs no checks or tests: it builds and deploys a `v*` tag on the trust
+that Dev passed on that commit, so confirm Dev before tagging. Waiting on a dev
+run was dropped because GitHub's run search by commit proved unreliable. The CV
+PDF cache key is deliberately broad; narrowing it risks shipping a stale CV.
 
 ## Visual probing
 

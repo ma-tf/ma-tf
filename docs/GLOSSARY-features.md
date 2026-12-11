@@ -1,9 +1,22 @@
-# m4t.tf sphere flight
+# m4t.tf features
 
-Terms for the page transition that flies between spheres. The rest of the
-language is in [GLOSSARY.md](GLOSSARY.md).
+Terms for the chrome, the sphere flight, the photography dialog and the
+greeting. The rest of the language is in [GLOSSARY.md](GLOSSARY.md).
 
-## Language
+## Chrome
+
+**Page scrollbar**:
+The overlay rail and steel plate thumb drawn at the right edge on desktop in
+place of the native scrollbar, so that it takes no page width.
+_Avoid_: custom scrollbar, scroll indicator
+
+**Ring cursor**:
+The ring and dot drawn in place of the system cursor on fine pointers, whose
+size and fill show whether the pointer is over a control, text or something
+disabled.
+_Avoid_: custom cursor, cursor follower, mouse follower
+
+## Sphere flight
 
 **Sphere flight**:
 The page transition that flies between two pages' fixed places in one world,
@@ -57,3 +70,42 @@ The one sphere flight in progress, from its planning to its end: it either
 lands, when its view transition finishes, or is abandoned, when it is
 interrupted, its navigation aborts or its transition fails.
 _Avoid_: flight state, transition manager
+
+## Photography
+
+**Photography dialog**:
+The full-screen view that opens one photograph from the Photography section
+page's grid, with its title and camera line above it.
+_Avoid_: lightbox, modal, viewer
+
+**Bracket aperture**:
+The reveal that brings a photograph into the photography dialog: four corner
+brackets slide in diagonally to frame it, and the photograph opens from a slit
+at its centre, first across, then up and down. Reduced motion shows it whole,
+already framed.
+_Avoid_: frame reveal, lightbox animation, zoom-in
+
+**Step**:
+To move the photography dialog to the previous or next photograph without
+closing it, by arrow key, button or a horizontal swipe on touch or pen.
+Photographs run column by column, as the grid reads on mobile, and wrap at
+either end.
+_Avoid_: navigate, paginate, slide, carousel
+
+## Greeting
+
+**Greeting**:
+The title card a browser sees the first time it shows the homepage: a header
+photograph, the site's name and version, and an Enter button. It also stands
+alone at `/greeting`.
+_Avoid_: splash, intro, landing page, separator
+
+**Greeting overlay**:
+The greeting laid over the homepage, which stays rendered, hydrated and inert
+behind it and whose entrance waits until Enter dismisses it.
+_Avoid_: modal, popup
+
+**Greeted**:
+The stored mark that this browser has passed the greeting; a shift-click replay
+forgets it.
+_Avoid_: seen, dismissed

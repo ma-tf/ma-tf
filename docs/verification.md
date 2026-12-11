@@ -54,13 +54,6 @@ The git hooks (`.vite-hooks/`) and the CI workflows (`.github/workflows/`)
 already run the full checks. Hand-running them in a session duplicates them; run
 the narrowest check that supplies the signal you actually lack.
 
-## Regenerating the corpus
-
-`vp run check:ask-corpus` needs no secrets, but regenerating the corpus renders
-pages from a running dev server and needs the ask keys: run it under the secrets
-profile in [secrets.md](secrets.md), or it fails with
-`TYPESAFE_API_KEY is missing`.
-
 ## Claiming done
 
 State what ran and what did not. Never present a skipped check as evidence.
