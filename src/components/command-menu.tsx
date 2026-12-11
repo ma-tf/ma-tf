@@ -33,7 +33,7 @@ type CommandMenuProps = {
   pages: CommandMenuLink[];
   email: string;
   github: string;
-  linkedin: string;
+  linkedin?: string | undefined;
 };
 
 type CommandMenuTriggerProps = {
@@ -193,14 +193,16 @@ export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps
                 <GithubLogoIcon />
                 GitHub
               </CommandItem>
-              <CommandItem
-                {...hoverSfx}
-                value="Open LinkedIn profile"
-                onSelect={() => goTo(linkedin)}
-              >
-                <LinkedinLogoIcon />
-                LinkedIn
-              </CommandItem>
+              {linkedin && (
+                <CommandItem
+                  {...hoverSfx}
+                  value="Open LinkedIn profile"
+                  onSelect={() => goTo(linkedin)}
+                >
+                  <LinkedinLogoIcon />
+                  LinkedIn
+                </CommandItem>
+              )}
             </CommandGroup>
           </CommandList>
         </Command>

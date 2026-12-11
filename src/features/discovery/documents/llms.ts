@@ -125,7 +125,7 @@ export function buildLlmsTxt(): string {
     `- Role: ${profile.title}`,
     `- Website: ${siteUrl}/`,
     `- GitHub: ${profile.github}`,
-    `- LinkedIn: ${profile.linkedin}`,
+    ...(profile.linkedin ? [`- LinkedIn: ${profile.linkedin}`] : []),
     "",
   ].join("\n");
 }

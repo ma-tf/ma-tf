@@ -47,10 +47,14 @@ const displayUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "");
 					<GithubLogoIcon className="size-3.5 shrink-0" aria-hidden="true" />
 					{displayUrl(profile.github)}
 				</CurriculumVitaeContactLink>
-				<CurriculumVitaeContactLink href={profile.linkedin}>
-					<LinkedinLogoIcon className="size-3.5 shrink-0" aria-hidden="true" />
-					{displayUrl(profile.linkedin)}
-				</CurriculumVitaeContactLink>
+				{
+					profile.linkedin && (
+						<CurriculumVitaeContactLink href={profile.linkedin}>
+							<LinkedinLogoIcon className="size-3.5 shrink-0" aria-hidden="true" />
+							{displayUrl(profile.linkedin)}
+						</CurriculumVitaeContactLink>
+					)
+				}
 			</CurriculumVitaeContact>
 			<CurriculumVitaeStrengths>
 				{

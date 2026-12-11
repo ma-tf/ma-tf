@@ -90,6 +90,21 @@ describe("privacy mode", () => {
     expect(texts.join("\n")).not.toMatch(fullName);
   });
 
+  it("keeps LinkedIn out of the site identity, JSON-LD, discovery documents and MCP", () => {
+    const texts = [
+      JSON.stringify(siteIdentity),
+      JSON.stringify(siteJsonLd("https://example.test/og.png", "/", [])),
+      buildLlmsTxt(),
+      buildDevelopersLlmsTxt(),
+      buildApiLlmsTxt(),
+      ...listResources().map(({ uri }) => readResource(uri)?.text ?? ""),
+    ].join("\n");
+
+    expect(siteIdentity.linkedin).toBeUndefined();
+    expect(texts).toContain("github.com/ma-tf");
+    expect(texts).not.toMatch(/linkedin/i);
+  });
+
   it("titles the homepage Matt F", () => {
     expect(renderToStaticMarkup(<HomePage />)).toMatch(/<h1 class="sr-only">Matt F<\/h1>/);
   });
@@ -109,7 +124,7 @@ describe("privacy mode", () => {
         pages={siteNavLinks}
         email="hello@example.com"
         github="https://github.com/example"
-        linkedin="https://linkedin.com/in/example"
+        linkedin={siteIdentity.linkedin}
       />,
     );
 

@@ -25,7 +25,7 @@ type HeaderProps = {
   pages: { label: string; href: string }[];
   email: string;
   github: string;
-  linkedin: string;
+  linkedin?: string | undefined;
 };
 
 function HeaderShell({ className, children, ...props }: ComponentProps<"header">) {

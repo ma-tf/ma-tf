@@ -98,7 +98,9 @@ export function siteJsonLd(
         url: siteUrl,
         email: siteIdentity.email,
         jobTitle: siteIdentity.jobTitle,
-        sameAs: [siteIdentity.github, siteIdentity.linkedin, siteIdentity.bandcamp],
+        sameAs: [siteIdentity.github, siteIdentity.linkedin, siteIdentity.bandcamp].filter(
+          (url) => url !== undefined,
+        ),
         image: imageUrl,
         address: {
           "@type": "PostalAddress",
