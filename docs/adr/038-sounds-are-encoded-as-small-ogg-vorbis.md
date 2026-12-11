@@ -3,8 +3,8 @@
 Every sound is Ogg Vorbis, encoded as small as it stays clean. Effects are mono,
 16 kHz, 16 kbps; only a sound that needs more gets more. Each file carries its
 own gain, so one volume serves every sound, and a loop file is the loop
-followed by its release. Source WAVs never ship; only the `.ogg` does, from the
-`ma-tf` R2 bucket through the CDN.
+followed by its release. Source WAVs never ship; only the `.ogg` does, from R2
+([ADR 039](039-media-is-served-from-r2.md)).
 
 ## Encoding
 
@@ -28,10 +28,6 @@ ffmpeg -i bells.wav -c:a libvorbis -q:a 6 strange-bells.ogg
 ffmpeg -i plate.wav -ar 48000 -c:a libvorbis -q:a 6 plate-reverb.ogg
 ```
 
-## Uploading
-
-Upload with
-`wrangler r2 object put ma-tf/<dir>/<name>.ogg --file <file> --content-type audio/ogg --remote`.
-Upload before any code requests the URL: the CDN caches a 404 for four hours,
-and only a cache purge clears it. To replace a shared effect, upload it and
-point `SOUND_URLS` in `sfx.ts` at it; call sites and attributes stay.
+To replace a shared effect, upload it
+([ADR 039](039-media-is-served-from-r2.md#uploading)) and point `SOUND_URLS` in
+`sfx.ts` at it; call sites and attributes stay.

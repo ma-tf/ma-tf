@@ -58,5 +58,5 @@ configured in the Doppler dashboard, not in this repository. Change values in
 Doppler, not in Netlify's UI. Functions read a changed value only after the next
 deploy, so a rotation takes effect on the next release.
 
-Doppler holds no R2 credentials: sounds are uploaded with your own Cloudflare
-login ([ADR 038](adr/038-sounds-are-encoded-as-small-ogg-vorbis.md#uploading)).
+Doppler holds no R2 credentials: media is uploaded with your own Cloudflare
+login ([ADR 039](adr/039-media-is-served-from-r2.md#uploading)).
