@@ -2,7 +2,12 @@ import type { RateLimit } from "@lib/server/rate-limits";
 
 import { askRateLimit } from "@lib/server/rate-limits";
 
-const apiPaths = new Set<string>(["/api/hits", "/api/presence", "/ask", "/mcp"]);
+export const apiPaths: ReadonlySet<string> = new Set([
+  "/api/hits",
+  "/api/presence",
+  "/ask",
+  "/mcp",
+]);
 
 const apiPathLimits = new Map<string, RateLimit>([["/ask", askRateLimit]]);
 

@@ -28,6 +28,16 @@ function finalise(response: Response, request: Request): Response {
   return applyCacheHeaders(response, request);
 }
 
+function notFoundIfPrerendered(error: unknown): Response {
+  if (
+    error instanceof Error &&
+    error.message.startsWith("Unexpectedly unable to find a component instance for route ")
+  ) {
+    return new Response(null, { status: 404 });
+  }
+  throw error;
+}
+
 type Representation = ReturnType<typeof selectRepresentation>;
 
 const representationResponses = {
@@ -36,7 +46,7 @@ const representationResponses = {
     representation: Extract<Representation, { kind: "markdown-suffix" }>,
   ) =>
     resourceMarkdownResponse(representation.target.pathname) ??
-    formatMarkdownResponse(await next(representation.target), false),
+    formatMarkdownResponse(await next(representation.target).catch(notFoundIfPrerendered), false),
   "markdown-accept": async (next: MiddlewareNext) => formatMarkdownResponse(await next(), true),
   "json-document": async (next: MiddlewareNext) => jsonResponse(await next()),
   "json-descriptor": async (

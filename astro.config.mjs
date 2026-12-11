@@ -9,7 +9,7 @@ import { execSync } from "node:child_process";
 import vignettes from "./src/content/vignettes.json" with { type: "json" };
 import { cvRoutes } from "./src/features/cv/routes.ts";
 import { htmlToMarkdown } from "./src/features/discovery/html-markdown.ts";
-import { staticHomepage } from "./src/features/discovery/static-homepage.ts";
+import { staticOutput } from "./src/features/discovery/static-output.ts";
 import { remarkPostBirdBreak } from "./src/features/posts/remark-post-bird-break.ts";
 import { vignettesRedirect } from "./src/features/vignettes/vignettes-redirect.ts";
 import { cspHeaderName, policyForPages } from "./src/lib/server/content-security-policy.ts";
@@ -64,7 +64,7 @@ export default defineConfig({
     react(),
     mdx(),
     cvRoutes(),
-    staticHomepage(htmlToMarkdown, { headerName: cspHeaderName, policyForPages }),
+    staticOutput(htmlToMarkdown, { headerName: cspHeaderName, policyForPages }),
   ],
   vite: {
     define: {

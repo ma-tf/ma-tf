@@ -133,6 +133,29 @@ describe("onRequest", () => {
     expect(await response.text()).toContain("Hello");
   });
 
+  it("answers 404 for a .md suffix whose page is not in the server bundle", async () => {
+    const prerendered: MiddlewareNext = async () => {
+      throw new Error("Unexpectedly unable to find a component instance for route /greeting");
+    };
+    const response = await onRequest(
+      buildContext("/posts/missing.md", { accept: "application/json" }),
+      prerendered,
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/problem\+json\b/);
+  });
+
+  it("lets any other failure of a .md suffix rewrite propagate", async () => {
+    const failing: MiddlewareNext = async () => {
+      throw new Error("database unavailable");
+    };
+
+    await expect(onRequest(buildContext("/about.md"), failing)).rejects.toThrow(
+      "database unavailable",
+    );
+  });
+
   it("leaves agent skill artifacts untouched", async () => {
     const response = await onRequest(
       buildContext("/.well-known/agent-skills/retrieve-site-content/SKILL.md", {
