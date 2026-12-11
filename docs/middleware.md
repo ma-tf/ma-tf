@@ -37,6 +37,6 @@ apart ([ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md)).
 - The canned problems cover 404, 405, 406 and 500; any other status falls back
   to a server-error-shaped body carrying the original status.
 - The rate limiter fails open: with no client IP, a missing `RATE_LIMIT_SALT`
-  or a blob-store error it records a degradation ([logging.md](logging.md)) and
+  or a blob-store error it records a degradation ([ADR 016](adr/016-wide-event-logging.md)) and
   lets the request through with no `RateLimit-*` headers. It is off entirely
   under `astro dev`.

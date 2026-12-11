@@ -36,7 +36,10 @@ optional background.
 
 ## Conventions
 
-- Never write comments. Only exception is when user explicitly asks.
+- Comments only for a non-obvious why: a quirk, trap or constraint the code
+  cannot show (a browser bug, a CDN limit, a value tuned by eye). Never narrate
+  what the code does. Docs hold procedures and cross-cutting rules, not the why
+  of one place in the code.
 - Git hooks enforce `vpx astro check` on staged `.astro` files and `commitlint`
   on messages; run `vpx astro check` after changing any `.astro` file, and
   follow conventional commits (`type(scope): subject`, header and body lines max
