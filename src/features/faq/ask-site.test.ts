@@ -1,4 +1,4 @@
-import { askSite } from "@features/faq/ask-site";
+import { askSite, sitePath } from "@features/faq/ask-site";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function stubFetch(document: unknown, status = 200) {
@@ -41,7 +41,7 @@ describe("askSite current-page filter", () => {
     expect(result).toEqual({
       kind: "answer",
       text: "Matt builds software.",
-      sources: [{ title: "CV", url: "https://m4t.tf/cv" }],
+      sources: [{ title: "CV", url: "/cv" }],
     });
   });
 
@@ -54,7 +54,7 @@ describe("askSite current-page filter", () => {
     expect(result).toEqual({
       kind: "answer",
       text: "Matt builds software.",
-      sources: [{ title: "CV", url: "https://m4t.tf/cv" }],
+      sources: [{ title: "CV", url: "/cv" }],
     });
   });
 
@@ -67,8 +67,8 @@ describe("askSite current-page filter", () => {
       kind: "answer",
       text: "Matt builds software.",
       sources: [
-        { title: "About", url: "https://m4t.tf/about" },
-        { title: "CV", url: "https://m4t.tf/cv" },
+        { title: "About", url: "/about" },
+        { title: "CV", url: "/cv" },
       ],
     });
   });
@@ -95,5 +95,18 @@ describe("askSite current-page filter", () => {
     const result = await askSite("Who is Matt?", new AbortController().signal);
 
     expect(result.kind).toBe("refusal");
+  });
+});
+
+describe("sitePath", () => {
+  it("makes links to this site relative so they stay on the current host", () => {
+    expect(sitePath("https://m4t.tf/posts/hello?x=1#top")).toBe("/posts/hello?x=1#top");
+    expect(sitePath("https://m4t.tf/")).toBe("/");
+  });
+
+  it("leaves other origins and relative or unparseable urls alone", () => {
+    expect(sitePath("https://github.com/ma-tf")).toBe("https://github.com/ma-tf");
+    expect(sitePath("/about")).toBe("/about");
+    expect(sitePath("https://")).toBe("https://");
   });
 });

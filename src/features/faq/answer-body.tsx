@@ -6,9 +6,10 @@ import { ArrowClockwise as ArrowClockwiseAnimated } from "@components/icons/arro
 import { Pill } from "@components/pill";
 import { proseComponents } from "@components/prose";
 import { useAskUnit } from "@features/faq/ask-context";
+import { sitePath } from "@features/faq/ask-site";
 import { LinkSimpleIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
-import Markdown from "react-markdown";
+import Markdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 function Thinking() {
@@ -45,7 +46,11 @@ function Answer({ answer, sources }: { answer: string; sources: AskSource[] }) {
   return (
     <>
       <div className="text-base leading-relaxed text-foreground md:text-xs">
-        <Markdown components={proseComponents} remarkPlugins={[remarkGfm]}>
+        <Markdown
+          components={proseComponents}
+          remarkPlugins={[remarkGfm]}
+          urlTransform={(url) => sitePath(defaultUrlTransform(url))}
+        >
           {answer}
         </Markdown>
       </div>

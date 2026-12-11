@@ -1,8 +1,9 @@
 import { cvGuidePath, withoutCvPaths } from "@lib/cv";
 import { askEnabled } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
+import { siteUrl } from "@lib/site";
 
-export const siteUrl = "https://m4t.tf";
+export { siteUrl };
 
 export const mcpPath = "/mcp";
 

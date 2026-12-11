@@ -1,3 +1,5 @@
+import { siteUrl } from "@lib/site";
+
 export type AskSource = { title: string; url: string };
 
 export type AskAnswer =
@@ -15,6 +17,13 @@ type Document =
 
 function normalisePath(path: string): string {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+}
+
+export function sitePath(url: string): string {
+  if (!URL.canParse(url)) return url;
+
+  const parsed = new URL(url);
+  return parsed.origin === siteUrl ? parsed.href.slice(parsed.origin.length) : url;
 }
 
 export async function askSite(question: string, signal: AbortSignal): Promise<AskAnswer> {
@@ -55,6 +64,6 @@ export async function askSite(question: string, signal: AbortSignal): Promise<As
           return true;
         }
       })
-      .map(({ name, url }) => ({ title: name, url })),
+      .map(({ name, url }) => ({ title: name, url: sitePath(url) })),
   };
 }
