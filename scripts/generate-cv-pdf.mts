@@ -1,6 +1,8 @@
+import { privacyModeIn } from "@features/cv/routes";
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 
 import { startDevServer } from "@/scripts/dev-server.mts";
@@ -18,12 +20,23 @@ for (const [name, value] of Object.entries(renderOnlyAskKeys)) {
 
 const entry = process.argv[1];
 const runAsScript = entry ? import.meta.url === pathToFileURL(entry).href : false;
+const { mode } = parseArgs({
+  options: { mode: { type: "string", default: "production" } },
+  strict: false,
+}).values;
+const privacyMode =
+  runAsScript && privacyModeIn(String(mode), fileURLToPath(new URL("../", import.meta.url)));
 const reuseCachedPdf =
-  runAsScript && process.env.CV_PDF_CACHE_HIT === "true" && existsSync(outputPath);
+  runAsScript && !privacyMode && process.env.CV_PDF_CACHE_HIT === "true" && existsSync(outputPath);
+
+if (privacyMode) {
+  await rm(outputPath, { force: true });
+  console.log(`Privacy mode hides the CV; removed ${outputPath}.`);
+}
 
 if (reuseCachedPdf) console.log(`Reused cached ${outputPath}.`);
 
-if (runAsScript && !reuseCachedPdf) {
+if (runAsScript && !privacyMode && !reuseCachedPdf) {
   const server = await startDevServer();
 
   try {

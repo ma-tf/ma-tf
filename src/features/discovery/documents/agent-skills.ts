@@ -1,3 +1,4 @@
+import { cvGuidePath, cvPath, cvPublished } from "@lib/cv";
 import { askEnabled } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
 import { askRateLimit } from "@lib/server/rate-limits";
@@ -17,7 +18,7 @@ type AgentSkill = {
 const skills: readonly AgentSkill[] = [
   {
     name: "retrieve-site-content",
-    description: `Retrieve and cite content from m4t.tf as markdown. Use when a task needs ${profile.name}'s pages, blog posts, CV, or other published work.`,
+    description: `Retrieve and cite content from m4t.tf as markdown. Use when a task needs ${profile.name}'s pages, blog posts, ${cvPublished ? "CV, " : ""}or other published work.`,
     body: [
       "# Retrieve site content",
       "",
@@ -27,7 +28,7 @@ const skills: readonly AgentSkill[] = [
       "",
       "Send `Accept: text/markdown` to any page to receive it as markdown:",
       "",
-      '    curl -H "Accept: text/markdown" https://m4t.tf/cv',
+      `    curl -H "Accept: text/markdown" https://m4t.tf${cvPublished ? cvPath : "/about"}`,
       "",
       "Appending `.md` does the same, for example `https://m4t.tf/about.md`.",
       "",
@@ -35,7 +36,9 @@ const skills: readonly AgentSkill[] = [
       "",
       "- `https://m4t.tf/llms.txt` - the site guide with when-to-use guidance and links.",
       "- `https://m4t.tf/blog/llms.txt` - an index of the blog posts and tags.",
-      "- `https://m4t.tf/cv/llms.txt` - the professional profile pages.",
+      ...(cvPublished
+        ? [`- \`https://m4t.tf${cvGuidePath}\` - the professional profile pages.`]
+        : []),
       "- `https://m4t.tf/llms-full.txt` - the full published blog archive.",
       "- `https://m4t.tf/sitemap.xml` - every indexable page.",
       "",
@@ -92,7 +95,11 @@ const skills: readonly AgentSkill[] = [
       "",
       `Answers about ${profile.name} should come from the site itself, not from inference.`,
       "",
-      "- `https://m4t.tf/cv` - experience, technical strengths, education, and projects.",
+      ...(cvPublished
+        ? [
+            `- \`https://m4t.tf${cvPath}\` - experience, technical strengths, education, and projects.`,
+          ]
+        : []),
       "- `https://m4t.tf/about` - background and purpose of the site.",
       "- `https://m4t.tf/blog` - writing about software development and tools.",
       "- `https://m4t.tf/contact` - current contact guidance.",

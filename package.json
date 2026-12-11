@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "astro": "astro",
-    "dev": "doppler run -- sh -c 'vpr generate && astro dev'",
+    "dev": "doppler run -- sh -c 'vpr generate --mode development && astro dev'",
     "build": "vpr generate && astro check && astro build",
     "check:ask-corpus": "node --import ./scripts/alias-loader.mjs scripts/generate-ask-corpus.mts --check",
     "generate": "node --import ./scripts/alias-loader.mjs scripts/generate-ask-corpus.mts && node --import ./scripts/alias-loader.mjs scripts/generate-cv-pdf.mts",

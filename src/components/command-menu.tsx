@@ -13,6 +13,7 @@ import {
 import { Toaster, toast } from "@components/ui/toast";
 import { useSfxOnChange } from "@hooks/use-sfx-on-change";
 import { COMMAND_MENU_OPEN_EVENT } from "@lib/command-menu";
+import { cvPath, cvPdfPath } from "@lib/cv";
 import { ownerName } from "@lib/owner";
 import {
   EnvelopeSimpleIcon,
@@ -64,6 +65,7 @@ function CommandMenuTrigger({ onOpen }: CommandMenuTriggerProps) {
 }
 
 export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps) {
+  const cvListed = pages.some(({ href }) => href === cvPath);
   const [open, setOpen] = useState(false);
   useSfxOnChange(open);
 
@@ -134,7 +136,7 @@ export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps
     setOpen(false);
 
     const link = document.createElement("a");
-    link.href = "/cv.pdf";
+    link.href = cvPdfPath;
     link.download = `${ownerName.replaceAll(" ", "-")}-CV.pdf`;
     document.body.append(link);
     link.click();
@@ -174,10 +176,12 @@ export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps
                 <EnvelopeSimpleIcon />
                 Copy email
               </CommandItem>
-              <CommandItem value="Download CV as PDF" onSelect={downloadCv}>
-                <FilePdfIcon />
-                Download CV
-              </CommandItem>
+              {cvListed && (
+                <CommandItem value="Download CV as PDF" onSelect={downloadCv}>
+                  <FilePdfIcon />
+                  Download CV
+                </CommandItem>
+              )}
               <CommandItem value="Copy RSS feed link" onSelect={copyRss}>
                 <RssIcon />
                 RSS feed

@@ -7,7 +7,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 vi.mock("astro:transitions/client", () => ({ navigate: vi.fn() }));
 
 const props = {
-  pages: [{ label: "About", href: "/about" }],
+  pages: [
+    { label: "CV", href: "/cv" },
+    { label: "About", href: "/about" },
+  ],
   email: "hello@example.com",
   github: "https://github.com/example",
   linkedin: "https://linkedin.com/in/example",
@@ -35,6 +38,16 @@ describe("Header chrome", () => {
 
     expect(html).toContain('aria-label="Music volume"');
     expect(html).toContain('aria-label="Play music"');
+  });
+
+  it("omits the CV chip and keeps the shifted plate when the pages leave the CV out", () => {
+    const html = renderToStaticMarkup(
+      <Header currentPath="/" {...props} pages={[{ label: "About", href: "/about" }]} />,
+    );
+
+    expect(html).not.toContain('aria-label="CV"');
+    expect(html).not.toContain('href="/cv"');
+    expect(html).toContain("md:before:-left-48.5");
   });
 
   it("renders the sound effects toggle", () => {

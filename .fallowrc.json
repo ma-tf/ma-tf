@@ -9,6 +9,8 @@
     "scripts/linter-rules/tailwind.mjs",
     "scripts/linter-rules/types.mjs",
     "src/features/faq/ask-tool.ts",
+    "src/features/cv/cv-page.astro",
+    "src/features/cv/cv-guide.ts",
     "src/features/discovery/static-headers.ts"
   ],
   "ignoreDependencies": ["cmdk", "is-agentic"],

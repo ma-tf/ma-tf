@@ -27,7 +27,7 @@ describe("hashInputPaths", () => {
     expect(paths).toContain("src/pages/llms.txt.ts");
     expect(paths).toContain("src/pages/blog/llms.txt.ts");
     expect(paths).toContain("src/pages/developers/llms.txt.ts");
-    expect(paths).toContain("src/pages/cv/llms.txt.ts");
+    expect(paths).toContain("src/features/cv/cv-guide.ts");
   });
 
   it("includes page render sources", async () => {
