@@ -8,21 +8,12 @@ crawlers land on, and leave the homepage unloaded until Enter.
 
 ## Decision
 
-- The homepage renders the **greeting overlay** in its HTML, outside `<main>`,
-  hidden unless `<html>` carries `data-greeting`.
-- The before-paint visit script sets `data-greeting` when the path is `/`, no
-  **greeted** mark is in `localStorage`, and `navigator.webdriver` is false.
-  `carryRootState` applies the same rule on client navigations, so the first
-  arrival at the homepage greets however it is reached.
-- The homepage hydrates behind it. `data-greeting` holds entrances as
-  `data-flight` does: `gateEntrance` waits for both to clear and the entrance
-  CSS pauses under either. While it shows, the page behind is `inert` and the
-  root does not scroll.
-- Enter marks the browser greeted, fades the overlay and removes
-  `data-greeting`; on `/greeting` it marks greeted and navigates home.
-- A shift-click replay forgets the greeted mark; a plain replay does not.
-- `htmlToMarkdown` drops `data-markdown-skip` subtrees, so the homepage's
-  Markdown twin and the ask corpus never carry the overlay.
+The homepage renders the **greeting overlay** in its own HTML and shows it on
+the first arrival at `/`, however it is reached, while the homepage hydrates
+behind it. The first-visit decision is a **greeted** mark in `localStorage`,
+made before paint and again on client navigations, and automated browsers are
+never greeted. The overlay is excluded from the homepage's Markdown twin and the
+ask corpus. `/greeting` remains as a page of its own.
 
 ## Considered Options
 

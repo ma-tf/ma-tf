@@ -6,10 +6,14 @@ unit an operator reads. The vocabulary matches [GLOSSARY.md](GLOSSARY.md).
 
 ## Emission
 
+The outermost middleware in the request pipeline opens the event and logs it
+after the response.
+
 - **API paths always emit.** `/ask` and `/mcp` are the cost-bearing surfaces,
   so every request is recorded whether it succeeds or fails.
 - **Non-API paths emit on failure only** (status 400 and above). A successful
-  page, asset or discovery resource is not logged.
+  page, asset or discovery resource is not logged. Bot 404 scanning therefore
+  shows up as log volume.
 - **A deferred response is emitted when its body ends.** A streaming `/ask`
   response calls `deferEmission()`; the middleware wraps the body and logs once
   it is consumed or cancelled. A body that is never consumed is never logged.
@@ -21,15 +25,25 @@ request scope has closed, such as the SSE stream, must pass the event
 explicitly. A request that limps on through a fallback is a degradation
 (`degrade`), not an `error`.
 
+## Enrichment
+
+Stages enrich the event rather than logging:
+
+- The rate limiter records a `429` status, or a fail-open fallback under
+  `degraded`, without threading its decision through the logging layer.
+- The paid providers record their durations and token counts.
+- A provider error is captured on the event before the generic failure document
+  is returned.
+
 `outcome` is set only by the stage that decides it and is absent when no stage
 classified the request; `aborted` is a stream that ended without a terminal
 event.
 
 ## Retention
 
-`log` in `log.ts` keeps every event it is handed. When volume demands it, tail
-sampling belongs there: always keep errors and
-slow requests, sample the rest. Nothing else needs to change, because the event
+`log` in `log.ts` keeps every event it is handed, so no sampling is active and
+retention is unbounded by the logger itself. When volume demands it, tail
+sampling belongs there: always keep errors and slow requests, sample the rest. Nothing else needs to change, because the event
 is already complete when the decision is made.
 
 Netlify captures function stdout in its function logs, and a log drain can

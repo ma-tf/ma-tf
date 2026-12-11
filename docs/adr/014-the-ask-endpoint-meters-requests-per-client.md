@@ -8,38 +8,23 @@ OpenAI completion. It is unauthenticated by design, so one client could drive
 that cost without limit.
 
 [ADR 013](013-api-endpoints-bypass-the-discovery-middleware.md) left the endpoint
-to publish its own policy, since it no longer inherits the site headers. Every
-other surface is unmetered and publishes no rate-limit headers, and several
-documents state that those surfaces never return `429`.
+to publish its own policy. Every other surface is unmetered and publishes no
+rate-limit headers, and several documents state that those surfaces never
+return `429`.
 
 ## Decision
 
-`POST /ask` is metered per client at 20 requests per 60 seconds. Past that the
-middleware returns `429` with `Retry-After` and the ask bucket's `RateLimit-*`
-values, and no NLWeb document: the specification scopes rate limiting to the
-transport layer and names a `429` with `Retry-After` as the mechanism.
+`POST /ask` is metered per client at 20 requests per 60 seconds, checked before
+routing. Past that the middleware returns `429` with `Retry-After` and the ask
+bucket's `RateLimit-*` values, and no NLWeb document: the specification scopes
+rate limiting to the transport layer and names a `429` with `Retry-After` as the
+mechanism. Only an enforced limit publishes `RateLimit-*`.
 
-Only an enforced limit publishes `RateLimit-*`; an unmetered surface publishes
-none.
-
-The policy is `askRateLimit` in `src/lib/server/rate-limits.ts`, because the OpenAPI
-document, `llms.txt`, the Agent Skills index and the
-developers page all publish it. `src/lib/server/api-paths.ts` separates the bypass set,
-which names the paths exempt from representation negotiation, from a separate
-limit map, which names the paths metered before routing and holds `/ask`;
-`src/middleware.ts` enforces that map pre-route, so an endpoint stays exempt from
-representation negotiation but not from metering.
-
-`src/lib/server/rate-limit-middleware.ts` enforces it against a Netlify Blobs store keyed by
-`sha256(salt + client IP)`, so no address is persisted. The client IP is the
-visitor address Cloudflare forwards (`CF-Connecting-IP`) when present, falling
-back to Netlify's connection address and then the first forwarded address,
-because the site is proxied through Cloudflare and Netlify's connection address
-is then a Cloudflare edge, not the visitor. The salt comes from
-`RATE_LIMIT_SALT`; a deployed function (one with `DEPLOY_ID` set) writes to the
-global store, local development to the deploy store; and the store uses
-`consistency: "strong"` because the default eventual consistency can lag the
-60-second window.
+The counter lives in a Netlify Blobs store keyed by `sha256(salt + client IP)`,
+so no address is persisted. The client IP is Cloudflare's `CF-Connecting-IP`
+when present, because behind the proxy Netlify's connection address is a
+Cloudflare edge. The store uses strong consistency, since the default eventual
+consistency can lag the 60-second window.
 
 The counter is best-effort, since Blobs has no conditional write, and the check
 fails open on local development, a missing client IP, a missing salt, or any

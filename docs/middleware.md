@@ -23,8 +23,7 @@ A `200` `GET` or `HEAD` is cached at the Netlify CDN and varies by `Accept`, so
 the negotiated HTML, markdown and JSON forms are cached separately; everything
 else is `no-store`. `Netlify-Vary: query=none` makes every query variant of a
 path share one cache object while `Vary: Accept` keeps the representations
-apart ([ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md),
-[ADR 025](adr/025-query-parameters-do-not-key-the-discovery-cache.md)).
+apart ([ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md)).
 
 ## Ordering and gotchas
 

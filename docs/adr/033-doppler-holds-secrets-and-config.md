@@ -33,7 +33,7 @@ CI holds one secret, `DOPPLER_TOKEN`: a read-only service token for `stg` at
 repository level, shadowed in the `production` environment by one for
 `prd_deploy`. A step exports only the `PUBLIC_*` values to the build and hashes
 them into the CV PDF cache key
-([ADR 032](032-prod-trusts-dev-verification.md)). The Netlify credentials are
+([testing](../testing.md)). The Netlify credentials are
 loaded and masked only after the build, just before the deploy.
 
 Agents read Doppler like any other CLI. secretspec's rule that an automated

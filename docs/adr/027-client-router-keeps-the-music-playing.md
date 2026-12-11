@@ -34,17 +34,17 @@ swap. Document-level delegates that already serve any page still bind once.
 
 The router replaces `<html>`'s attributes and does not re-run the inline
 pre-paint scripts, so the theme and the revisit decision
-([ADR 019](019-replay-motion-control.md)) are written onto the incoming document
-before the swap, from the same `visited-pages` store as the inline script.
+([motion control](../motion-control.md)) are written onto the incoming document
+before the swap, by the same rule as the inline script.
 
 In-site navigations that would have reloaded the page, such as the motion
 control's reset, the command palette and the tag orbit, go through the router
 instead, so they no longer stop the music.
 
 Navigations keep the browser's root crossfade, shortened within
-[ADR 011](011-motion-timing-budget.md). No `transition:animate` is set on
+the [motion timing budget](../motion.md). No `transition:animate` is set on
 `<html>`: it would rename the root snapshot and apply to the theme sweep
-([ADR 010](010-theme-transitions-via-view-transitions.md)) too, so each is
+([flight](../motion-flight.md)) too, so each is
 scoped to its own transition and neither inherits the other's animation.
 
 ## Consequences
@@ -63,8 +63,8 @@ scoped to its own transition and neither inherits the other's animation.
   `onEveryPage` and tear down what it binds globally, or it runs once or leaks.
 - Module state persists across pages, so anything relying on a fresh module must
   reset itself.
-- The `visited-pages` rule now lives in three places: the inline script, the
-  swap handler and the control's reset.
+- The `visited-pages` rule is written twice in `src/lib/root-state.ts`: as the
+  inline script's string and as the swap handler's code.
 - Links the router cannot handle (non-HTML responses, external hosts,
   `data-astro-reload`) still load a new document and stop the music.
 - Browsers without the View Transitions API get Astro's fallback swap.

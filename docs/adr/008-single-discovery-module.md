@@ -36,6 +36,12 @@ routes, so their URLs derive from the catalogue.
 Editorial copy is not derived per-resource: the `llms.txt` prose and the
 `robots.txt` content-signal policy stay as literals inside their builders.
 
+Each area publishes a section guide at `<area>/llms.txt` as a catalogue entry
+with no `rel`, so it reaches OpenAPI, the ARD catalogue and the developers page
+but not the `Link` header; root `/llms.txt` lists each once. The professional
+profile's guide is flag-injected from `src/features/cv/cv-guide.ts`
+([ADR 037](037-flag-gated-routes-are-injected.md)).
+
 ## Consequences
 
 ### Positive

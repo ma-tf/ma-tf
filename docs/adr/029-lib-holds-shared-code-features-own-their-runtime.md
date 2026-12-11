@@ -35,8 +35,6 @@ to reuse, and `docs/pages.md` already puts page-owned code in
 
 ## Consequences
 
-- Moving a module changes the Ask corpus source hash, so a move is followed by
-  `vp run generate:ask-corpus`.
 - A later lint rule can enforce the direction (`lib` → no `features`; browser
   code → no `lib/server`).
 - Browser code is not confined to a subfolder, so the top level of `lib` mixes

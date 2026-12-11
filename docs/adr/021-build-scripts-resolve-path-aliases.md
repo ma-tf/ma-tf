@@ -9,8 +9,8 @@ local module at runtime. That is why `generate-ask-corpus.mts` had to hold all o
 its logic in one file, importing the shared `McpResource` type only as a
 type-only import that is erased before Node ever resolves it.
 
-Moving the corpus logic into `src/features/ask/corpus/` (see
-[ADR 020](020-ask-corpus-is-a-pure-module.md)) needs the shell to import that
+Moving the corpus logic into the pure module `src/features/ask/corpus/` (see
+[testing](../testing.md)) needs the shell to import that
 module as a value, so the alias gap had to be closed.
 
 ## Decision
@@ -25,6 +25,19 @@ commands run the generator with
 The loader changes nothing for tests or source: Vitest and `tsc` already resolve
 the same aliases, so a script and the modules it imports now use the aliases the
 linter requires.
+
+## Considered Options
+
+No reason for rejecting a third-party runner was recorded; the trade-off below
+is the one the codebase reflects.
+
+- **`tsx`.** Runs scripts through its own esbuild transform and resolves
+  tsconfig paths, but adds a direct dependency and replaces Node's built-in type
+  stripping, which the pinned Node already provides, to close a gap that is only
+  module resolution.
+- **`jiti`.** Present only as a transitive dependency of the toolchain; using it
+  would make it a direct one and route scripts through its own transform and
+  module cache, again for resolution alone.
 
 ## Consequences
 
