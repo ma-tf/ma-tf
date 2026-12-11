@@ -1,3 +1,4 @@
+import { vignettesPath } from "@features/vignettes/vignettes-redirect";
 import { sitePages } from "@lib/page-inventory";
 
 type PageKind = "page" | "post" | "tag" | "vignette";
@@ -11,7 +12,7 @@ export type PageEntry = {
 };
 
 export const staticPages: readonly PageEntry[] = sitePages
-  .filter(({ discoverable }) => discoverable)
+  .filter(({ discoverable, path }) => discoverable && path !== vignettesPath)
   .map(({ path, label, description }) => ({ path, title: label, description, kind: "page" }));
 
 export const routableKinds = ["page", "post", "vignette"] as const satisfies readonly PageKind[];

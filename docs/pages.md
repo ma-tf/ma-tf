@@ -13,6 +13,10 @@
   page does not need.
 - A homepage preview card, where a page provides one, lives in a sibling
   `{name}-preview.tsx` and exports `{Name}Preview`.
+- A path that only redirects is not a page: give it a `redirects` entry in
+  `astro.config.mjs`, computed by a tested feature module as `/vignettes` is
+  ([ADR 026](adr/026-static-output-with-server-opt-outs.md)), and drop it from
+  `staticPages` so discovery documents do not list it.
 
 ## Sections
 

@@ -155,7 +155,7 @@ describe("onRequest", () => {
   });
 
   it("sets the CSP on an on-demand HTML page", async () => {
-    const response = await onRequest(buildContext("/vignettes"), next);
+    const response = await onRequest(buildContext("/missing"), next);
 
     expect(response.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
     expect(await response.text()).toBe(html);

@@ -15,12 +15,16 @@ The default is flipped: `output: "static"`, so prerendering is the default and
 every per-page `prerender = true` flag is removed. A route opts back out with
 `export const prerender = false` only when its response cannot be fixed at build
 time: it handles POST or per-request validation, is an endpoint in the bypass set
-of ADR 013, renders from the requested URL or a failure, issues a redirect, would
-collide with another static path, or answers differently per environment. The
-Netlify adapter stays to serve those on-demand routes.
+of ADR 013, renders from the requested URL or a failure, would collide with
+another static path, or answers differently per environment. The Netlify adapter
+stays to serve those on-demand routes.
 
 A path prefix alone is no reason to opt out: a fixed-text document such as
-`/api/llms.txt` prerenders like the other section guides.
+`/api/llms.txt` prerenders like the other section guides. A redirect whose target
+is known at build time, such as `/vignettes`, is an entry in the `redirects`
+config rather than a page: the adapter writes it to `_redirects` as a real 301
+and emits no HTML. A prerendered redirect page would be a meta refresh, and
+Netlify serves a static file before an unforced `_redirects` rule.
 
 The homepage is prerendered although it answers `Accept: text/markdown`. It
 briefly opted out so the middleware could negotiate, which made a first visit
