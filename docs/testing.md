@@ -2,25 +2,22 @@
 
 ## Unit tests
 
-`vp test` runs two projects from `vite.config.ts`. Files marked
-`// @vitest-environment happy-dom` run in a fresh worker each, because modules
-attach listeners to the shared `document`. Node files share workers:
-`scripts/test-setup.ts` resets the module registry before each file, then
-restores mocks, globals, env and timers after it. A Node test must not rely on
-state another file left behind.
+Files marked `// @vitest-environment happy-dom` run in a fresh worker each,
+because modules attach listeners to the shared `document`. Node files share
+workers for speed, and `scripts/test-setup.ts` resets state between them, but a
+Node test must still not rely on state another file left behind.
 
 Wait with `vi.useFakeTimers()` and `vi.advanceTimersByTimeAsync`, not real
 `setTimeout` sleeps; real waits made the suite slow.
 
 ## Ask corpus
 
-`src/features/ask/corpus/` is pure: it imports nothing from `node:` or
-`astro:`, and the one impure step, a resource body, is injected as
-`fetchBody`. Test the transformation there, without a server; the
+`src/features/ask/corpus/` is pure, with the resource body injected as
+`fetchBody`, so test the transformation there without a server; the
 byte-identical test proves it reproduces the committed artefacts.
-`scripts/generate-ask-corpus.mts` owns all I/O and needs a running `astro dev`
-to reach `astro:content`. `--check` compares hashes only, so it cannot catch a
-hand-edited artefact whose hash still matches.
+`scripts/generate-ask-corpus.mts` owns all I/O and spawns its own `astro dev`
+on a free port to reach `astro:content`. `--check` compares hashes only, so it
+cannot catch a hand-edited artefact whose hash still matches.
 
 ## Smoke testing
 
@@ -37,28 +34,17 @@ there. On-demand routes, headers and negotiation need a running server.
 - Prefer asking the developer to keep a server up rather than launching one
   yourself.
 
+A dev server never shows a `429`
+([middleware.md](middleware.md#ordering-and-gotchas)).
+
 ## MCP endpoint
 
-`/mcp` serves 2026-07-28 clients and, through `legacy: "stateless"` in
-`src/features/mcp/handle-mcp.ts`, 2025-era clients that open with
-`initialize`. Do not set `legacy: "reject"` without first widening the
-production smoke test in `prod.yml`: standard clients and agent audits would
-fail with a misleading version error. Probe both paths:
-
-```sh
-curl -X POST http://localhost:4321/mcp \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}'
-
-curl -X POST http://localhost:4321/mcp \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":2,"method":"resources/list","params":{}}'
-```
-
-Both answer 200. The legacy path answers over Server-Sent Events, so the
-`Accept` header must name both media types.
+Keep `legacy: "stateless"` in `src/features/mcp/handle-mcp.ts`: with
+`legacy: "reject"`, 2025-era clients and agent audits that open with
+`initialize` fail with a misleading version error. The production smoke test in
+`prod.yml` probes both protocol paths; reuse its requests against
+`localhost:4321`. A legacy request's `Accept` header must name both
+`application/json` and `text/event-stream`.
 
 ## CI
 

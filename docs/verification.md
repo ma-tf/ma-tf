@@ -7,15 +7,14 @@ in-process evidence cannot.
 
 ## Prefer the cheapest thing that answers
 
-Work down this list and stop at the first rung that can settle the question:
+Stop at the first rung that can settle the question:
 
 1. A unit test or type check.
 2. Format, lint, `astro check`.
 3. Start the app and probe it.
 
 If a visual claim can be pinned down as a unit test, write the unit test — it is
-cheaper and it stays. Do not start the app to confirm something the source, the
-type checker or a test already answered.
+cheaper and it stays.
 
 ## A probe settles a prediction
 
@@ -26,16 +25,13 @@ has nothing to settle.
 
 ## When starting the app is justified
 
-Start the app at a checkpoint — the natural end of a task, when the developer
-asks, or before claiming done — not after every edit:
+Probe once, at a checkpoint (the end of a task, or before claiming done), not
+after every edit, and only when:
 
 - the developer asked for it;
 - the claim needs measurement the source cannot give: wrapping, overlap between
   boxes, viewport-relative sizing, motion over time;
 - the prediction was wrong in a way the source cannot explain.
-
-A layout question is not a reason to start the app. Iterate against the source
-and the in-process checks; probe once when the task reaches its checkpoint.
 
 When a probe is warranted:
 
@@ -51,8 +47,8 @@ When a probe is warranted:
 ## Don't duplicate the guardrails
 
 The git hooks (`.vite-hooks/`) and the CI workflows (`.github/workflows/`)
-already run the full checks. Hand-running them in a session duplicates them; run
-the narrowest check that supplies the signal you actually lack.
+already run the full checks. Run the narrowest check that supplies the signal
+you actually lack.
 
 ## Claiming done
 

@@ -18,8 +18,7 @@ reason.
 
 ## Documentation budget
 
-Markdown files agents read are capped at 5000 characters: `docs/**/*.md`, plus
-`AGENTS.md` and `README.md`. The number is the `limit` option of the
+Markdown files agents read are capped at 5000 characters by the
 `docs/max-chars` rule in `vite.config.ts`. Split a file that outgrows the cap
 rather than raising it. `docs/vite-plus.md` is exempt because the toolchain
 regenerates it.
