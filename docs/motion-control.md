@@ -1,7 +1,5 @@
 # Reduced motion and the motion control
 
-The control offers skip while an entrance runs and reset once it has finished or
-was suppressed, and hides under reduced motion or on a page with no entrance.
 Visited pages are kept per tab in `sessionStorage`, so a return is a revisit and
 a new tab plays each entrance once.
 
@@ -28,8 +26,8 @@ OS preference works without JavaScript.
   reduced-motion off-switches, the entrance selector in
   `src/lib/client/entrance.ts` (a test holds it to the CSS rule) and, with new
   keyframes, `ENTRANCE_KEYFRAMES`.
-- Finish detection is best-effort: an animation whose `finished` never settles
-  holds skip until a fallback a second after it was due to end.
+- An animation's `finished` can fail to settle, so finish detection falls back
+  a second after the animation was due to end.
 - The control is server-rendered hidden, so a revisit never flashes skip.
-- A shift-click or touch long-press on reset forgets every visited page. The
-  button sets `touch-action: none` so the browser cannot cancel the press.
+- Reset's long-press needs `touch-action: none`, or the browser cancels the
+  press.

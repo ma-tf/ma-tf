@@ -1,9 +1,9 @@
 # Reveal and the fold
 
 `animate-reveal-<ms>` is trigger-based, not scroll-linked, and entrances reach it
-only through the fold. A below-fold candidate reveals at a `0` threshold, as soon
-as any of it shows, so one that layout settling or parallax nudges into view
-after measurement never sits blank. The hidden state is scoped to
+only through the fold. A below-fold candidate reveals as soon as any of it
+shows, so one that layout settling or parallax nudges into view after
+measurement never sits blank. The hidden state is scoped to
 `@media (scripting: enabled)`, so without scripting nothing is hidden.
 
 ## The fold
@@ -13,14 +13,11 @@ decided at runtime against the real viewport, not by breakpoint. A candidate
 measured out of view becomes `data-fold="below"` while it is off-screen, so the
 switch cannot flash.
 
-- A candidate marked `data-fold="settle"` does not wait for the reveal: measured
-  out of view it becomes `data-fold="settled"` and shows its final state, with no
-  entrance and no reveal. The `/projects` rows use this, so a row below the fold
-  shows at once and only rows in view play the typewriter.
+- `data-fold="settle"` skips the reveal and shows the final state below the
+  fold, so on `/projects` only rows in view play the typewriter.
 - A candidate counts only while an entrance applies to it, read through
-  `getAnimations({ subtree: true })`. Reduced motion, `data-motion="skipped"`,
-  print and a `md:`-only entrance below `md` leave no entrance, so the fold is
-  inert there.
+  `getAnimations({ subtree: true })`, so the fold is inert wherever no entrance
+  runs (reduced motion, a skip, print, an `md:`-only entrance below `md`).
 - On a flight arrival the client router fires `astro:page-load` after the swap
   while `html[data-flight]` still pauses the entrances, so the fold is measured
   before landing.

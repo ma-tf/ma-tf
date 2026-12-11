@@ -18,17 +18,11 @@ then resolve into their normal font one letter at a time.
   readable titles without waiting for JavaScript. Fragments belong to the loop,
   not the entrance, so only reduced motion keeps them readable.
 - `font-display: block` avoids a flash of the readable fallback; the font is
-  preloaded on `/` only.
-
-## Fragment loop
-
-The fragments reuse the typewriter without its caret or motion-control events.
+  preloaded only where a resolve will play.
 
 ## Cut lines
 
-Text cropped to its top or bottom quarter, drifting behind the section titles so
-only the cropped shapes read. The layer is parked with `hidden` on its root
-until the design settles.
+The layer is parked with `hidden` on its root until the design settles.
 
 - `cut-line-top` and `cut-line-bottom` are named utilities because
   `shadcn/no-arbitrary-values` rejects arbitrary `[text-box:…]` and
@@ -37,5 +31,3 @@ until the design settles.
   the kept edge.
 - Neighbouring bands alternate halves, text, direction and offset, so two halves
   never line up into a readable word.
-- Each track holds its text twice and drifts to `translateX(-50%)`, so the loop
-  has no seam.

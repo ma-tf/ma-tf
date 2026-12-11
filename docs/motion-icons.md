@@ -22,12 +22,11 @@ through the shadcn registry, so each file is ours to retune.
 
 `shadcn add -o` overwrites these, so re-apply them after a refresh:
 
-- `animated-icon.tsx` imports its React types directly (`SVGProps`,
-  `RefAttributes`, `ForwardRefExoticComponent`), because
+- `animated-icon.tsx` imports its React types directly, because
   `types/no-react-namespace` bans the `React.*` form.
 - `animated-icon.tsx` guards the `parts[renderIndex]` and `m[tag]` lookups, and
   passes the built variants object straight to `variants` rather than spreading
-  `.rest` and `.active` off it — `noUncheckedIndexedAccess` types both as
+  `.rest` and `.active` off it, because `noUncheckedIndexedAccess` types both as
   possibly undefined.
 - Icon files import the runtime as `@components/icons/animated-icon`; relative
   `./` imports are banned.
@@ -37,10 +36,10 @@ through the shadcn registry, so each file is ours to retune.
   while the layout and drag features drop out — 48kB off the command-menu
   island chunk. If an app-level `LazyMotion` ever appears, delete this one
   rather than nesting.
+- `src/components/ui/command.tsx` renders the animated glass in place of the
+  static icon in the palette's input.
 
 Installing another icon: the registry lists `animated-icon.json` as a
 dependency, so every install prompts to overwrite the runtime (`-y` does not
 answer that prompt — say yes, then `git checkout` it back), and each new icon
 file imports the runtime as `./animated-icon`, which must be re-pointed.
-`src/components/ui/command.tsx` also diverges from the shadcn registry by
-rendering the animated glass in place of the static icon in the palette's input.

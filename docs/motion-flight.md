@@ -23,12 +23,10 @@ so video, parallax and looping icons freeze for it.
 - Pages without the client router (404, 500) never fly: the router renders only
   on prerendered pages
   ([ADR 031](adr/031-csp-hashes-inline-scripts-per-build-and-response.md)).
-- Forward and back, the sideways offset runs ahead of depth, so the camera
-  curves out and flies in head-on. Content shows only in front of the eye, so
-  each leaves a short empty gap.
-- Sideways, each sphere slides past centred in front of the eye rather than
-  through it. Spheres fade with distance from the eye, starting beyond the
-  farthest a one-step move reaches, so a neighbour stays whole.
+- The sideways offset runs ahead of depth so the camera flies in head-on.
+  Content shows only in front of the eye, so each flight has a short empty gap.
+- Spheres fade with distance from the eye, starting beyond the farthest a
+  one-step move reaches, so a neighbour stays whole.
 - Cards draw above the backdrop, so a sphere's front wires pass behind content.
   The header, footer and page scrollbar are named snapshots drawn above the
   card, so the chrome stays still.
@@ -41,16 +39,12 @@ of the canvas's longer side.
 
 - Without `PAN_WEIGHT`, the homepage to a section and to About come out the same
   length, and the second would lose its pan.
-- A run's pan grows sublinearly with its steps, so longer runs cruise faster.
 - The duration cap lets Blog to About keep its homepage corner's braking; a
   capped route speeds up evenly, so the corner keeps its depth.
-- Sideways flights launch above rest, so cards move in the first frames, and
-  brake at each sphere in proportion to how sharply the path turns. Speed and
-  its slope stay continuous across waypoints, so the camera never jerks.
+- Sideways flights launch above rest, so cards move in the first frames. Speed
+  and its slope must stay continuous across waypoints, or the camera jerks.
 - The jostle is seeded from the two paths, so a route always shakes the same
-  way. It scales with speed as a share of cruise and with `sin(πt)`, so it calms
-  at corners and is zero at both ends. Cards and spheres read one camera, so
-  they shake together.
+  way. Cards and spheres read one camera, so they shake together.
 
 ## Flight card
 
@@ -65,16 +59,12 @@ of the canvas's longer side.
   skipped frames. The cards are paused on creation and stepped each frame to the
   flight session's clock, which the sphere driver also reads.
 - The session holds one flight and refuses steps from any other, so a stale
-  navigation's swap, `ready` or landing does nothing. An abandoned flight (newer
-  navigation, aborted signal, no native view transition, `ready` rejected)
-  clears its attribute and styles.
+  navigation's swap, `ready` or landing does nothing.
 
 ## Gates
 
-- Reduced motion: `flightRoute` declines, and every `data-flight` rule sits
-  inside `no-preference`.
-- Without the View Transition API the fallback swap is unanimated. A
-  router-simulated transition after the browser's own (a swipe back) lands at
+- Every `data-flight` rule sits inside `prefers-reduced-motion: no-preference`.
+- A router-simulated transition after the browser's own (a swipe back) lands at
   once; an interrupting navigation skips the flight's view transition first.
 
 ## Entrances

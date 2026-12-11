@@ -35,9 +35,8 @@ JavaScript desktop shows no bar. Touch keeps the native bar.
 
 An in-flow band that bleeds under the rail adds
 `ml-(--page-scrollbar-half-gutter)` to `left-1/2 w-screen -translate-x-1/2`.
-To reuse the rail on an inner scroller (as the vignettes description does), the
-scroller takes `page-scrollbar-scroller` and a shared ancestor takes
-`page-scrollbar-scope`.
+To reuse the rail on an inner scroller, the scroller takes
+`page-scrollbar-scroller` and a shared ancestor takes `page-scrollbar-scope`.
 
 ### Ring cursor
 
@@ -59,8 +58,7 @@ the text cursor.
 
 A new section joins the sections in the page inventory
 (`src/lib/page-inventory.ts`); the type check then flags each `PerSection` table
-it must join. An opaque full-page background hides the sphere backdrop at rest,
-as on `/music`.
+it must join. An opaque full-page background hides the sphere backdrop at rest.
 
 ## Blog post content
 

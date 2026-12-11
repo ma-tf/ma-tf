@@ -7,10 +7,10 @@ What `data-motion` gates, and what it does not, is in
 
 Time-based transitions and entrances run for at most 150ms, and staggers step
 50ms, so unrelated interactions share one beat. Cap library defaults that run
-longer, such as `animate-accordion-down`. Tuned off-beat staggers stay as tuned:
-the glyph resolve steps 20ms, because 50ms makes a fragment's sweep outlast its
-hold. Write an even stagger with `src/lib/stagger.ts`; one with an `md:`
-variant stays a class table.
+longer at the call site: tw-animate's accordion defaults to 200ms. Tuned off-beat
+staggers stay as tuned: the glyph resolve steps 20ms, because 50ms makes a
+fragment's sweep outlast its hold. Write an even stagger with
+`src/lib/stagger.ts`; one with an `md:` variant stays a class table.
 
 Exempt:
 
@@ -20,6 +20,7 @@ Exempt:
   crossfade, the cut-line drift and the still-life drip.
 - Icon choreography, up to about a second: the motion is the affordance, and a
   search glass that sweeps in 150ms reads as a glitch.
+- `animate-rock-roll`, timed from the length of `rock.ogg`.
 - The sphere flight, 900 to 2800ms by route: at 150ms it reads as a jump cut.
 - The bracket aperture, at most 700ms from the photograph loading, held by a
   component test: compressed, the slit reads as a flash. It plays only on a
@@ -27,31 +28,28 @@ Exempt:
   exit stay at 100ms. Retuning it past 700ms changes this rule, not just the
   constant.
 
-## Interactions
+## Traps
 
-- `animate-paginate` slides the blog's months in on a page change. It is an
-  interaction, not an entrance, so it is not named `animate-fade-*`.
-- The bracket aperture plays only when the dialog opens. A step holds the last
-  photograph until the next has loaded and been fitted, then crossfades the two
-  within the budget while the brackets glide to the new fit.
-- `animate-rock-roll`, the error-page ball, matches the length of `rock.ogg`.
-- `title-fit` fixes the vertical page titles' size, so collapsing mobile browser
-  chrome cannot resize them mid-scroll.
+- The entrance rules match `animate-fade-*` by class substring, so an
+  interaction animation such as `animate-paginate` must not take that prefix,
+  or a skip or revisit would suppress it.
+- `title-fit` gives the vertical page titles a fixed size: a viewport-relative
+  one resizes them mid-scroll as mobile browser chrome collapses.
 
 ## Parallax drivers
 
-- The scroll driver only looks inside `[data-parallax-scroll]` frames, so
-  `data-parallax` outside one (such as the still-life page headers) moves on
-  desktop and stays still on mobile. Under it only the y factor has any effect.
-- `holdPointerParallax()` freezes every pointer driver running at the call until
-  released; drivers started later stay free. The photography dialog holds the
-  page's while open, so it resumes from there on the next move after close.
-- Layers that mount after load start their own driver with
+- The scroll driver only moves layers inside `[data-parallax-scroll]` frames,
+  and only on their y factor, so a `data-parallax` outside one (such as the
+  still-life page headers) moves on desktop and stays still on mobile.
+- The still-life card section is not a scroll frame: its cards and their copy
+  carry different factors, so scrolling would pull the copy out of its brackets.
+- `holdPointerParallax()` freezes only the pointer drivers running at the call,
+  so the photography dialog can hold the page's while its own, started later,
+  stays free.
+- A layer that mounts after load starts its own driver with
   `startPointerParallax(scope)`. The photography dialog starts one once the
   aperture is whole, on wrappers, never on elements the reveal animates; frame
   and photograph factors keep the gap between them within 6 to 14px.
-- The still-life card section's frame uses `scale: 1` so its text is not
-  scaled.
 
 ## Sphere backdrop
 
@@ -71,20 +69,13 @@ canvas resolution: tests cannot measure frame rate
 
 ## Still life background
 
-- Per-page scroll choreography is passed as props from each page's `.astro`
-  file. `about`, `contact` and `privacy` add no scroll parallax: their
-  `<section>` stays a plain container so the card copy and brackets never drift
-  apart.
-- The drip canvas sits inside the parallax positioner, so it stays pinned to the
-  mushroom cap. It refracts the composite crops
-  `public/still-life-drip-{light,dark}.webp`, not the CDN art, because
-  `cdn.m4t.tf` sends no CORS header and WebGL rejects the upload. Regenerate
-  them whenever the art changes: composite the six layers in z-order with
-  ImageMagick, inverting only the `dark:invert` layers over the dark background.
-- Footer contract: the footer is in flow below 768px and a fixed overlay above.
-  Keep the scroll-hero pages' desktop card padding (`py-12`) taller than the
-  footer. The shell uses `svh`, not `dvh`, so collapsing mobile chrome cannot
-  reflow the page.
+- The drip is disabled and its crops removed. Restoring it needs composite crops
+  served from the site, not the CDN art, because `cdn.m4t.tf` sends no CORS
+  header and WebGL rejects the upload: composite the six layers in z-order,
+  inverting only the `dark:invert` layers over the dark background.
+- Above 768px the footer is a fixed overlay, so the still-life card padding must
+  stay taller than it. The still-life shell uses `svh`, not `dvh`, so collapsing
+  mobile chrome cannot reflow the page.
 
 ## Topic files
 
