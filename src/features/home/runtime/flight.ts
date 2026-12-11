@@ -171,7 +171,8 @@ export function startFlight(root: Document = document) {
         void animations[0]?.ready.then(
           () => {
             // The bells far outlast a flight: fade them at landing and let the plate reverb ring on.
-            if (flight.phase === "animating") playSfx("flight", route.ms, FLIGHT_FADE_MS);
+            if (flight.phase === "animating")
+              playSfx("flight", { maxMs: route.ms, fadeMs: FLIGHT_FADE_MS });
           },
           () => {},
         );

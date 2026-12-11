@@ -202,7 +202,9 @@ describe("startFlight", () => {
     expect(sfx.playSfx).not.toHaveBeenCalled();
     cards[0]?.resolve();
     await settle();
-    expect(sfx.playSfx.mock.calls).toEqual([["flight", windowRoute("/", "/photography").ms, 600]]);
+    expect(sfx.playSfx.mock.calls).toEqual([
+      ["flight", { maxMs: windowRoute("/", "/photography").ms, fadeMs: 600 }],
+    ]);
 
     transition.finishedGate.resolve();
     await settle();

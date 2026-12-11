@@ -11,7 +11,7 @@ export function SfxToggle() {
     const next = !muted;
     setSfxMuted(next);
     setMuted(next);
-    if (!next) playSfx();
+    if (!next) playSfx("clickAlt");
   };
 
   const label = muted ? "Unmute sound effects" : "Mute sound effects";

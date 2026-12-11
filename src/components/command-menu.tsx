@@ -11,7 +11,7 @@ import {
   CommandList,
 } from "@components/ui/command";
 import { Toaster, toast } from "@components/ui/toast";
-import { useSfxOnChange } from "@hooks/use-sfx-on-change";
+import { useOpenSfx } from "@hooks/use-open-sfx";
 import { COMMAND_MENU_OPEN_EVENT } from "@lib/command-menu";
 import { cvPath, cvPdfPath } from "@lib/cv";
 import { ownerName } from "@lib/owner";
@@ -64,10 +64,12 @@ function CommandMenuTrigger({ onOpen }: CommandMenuTriggerProps) {
   );
 }
 
+const hoverSfx = { "data-sfx": "hover", "data-sfx-enter": "hover" } as const;
+
 export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps) {
   const cvListed = pages.some(({ href }) => href === cvPath);
   const [open, setOpen] = useState(false);
-  useSfxOnChange(open);
+  useOpenSfx(open);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -159,6 +161,7 @@ export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps
             <CommandGroup heading="Pages">
               {pages.map((page) => (
                 <CommandItem
+                  {...hoverSfx}
                   key={page.href}
                   value={`${page.label} ${page.href}`}
                   onSelect={() => goTo(page.href)}
@@ -168,29 +171,33 @@ export function CommandMenu({ pages, email, github, linkedin }: CommandMenuProps
               ))}
             </CommandGroup>
             <CommandGroup heading="Actions">
-              <CommandItem value="Toggle theme" onSelect={toggle}>
+              <CommandItem {...hoverSfx} value="Toggle theme" onSelect={toggle}>
                 <MoonIcon />
                 Toggle theme
               </CommandItem>
-              <CommandItem value="Copy email address" onSelect={copyEmail}>
+              <CommandItem {...hoverSfx} value="Copy email address" onSelect={copyEmail}>
                 <EnvelopeSimpleIcon />
                 Copy email
               </CommandItem>
               {cvListed && (
-                <CommandItem value="Download CV as PDF" onSelect={downloadCv}>
+                <CommandItem {...hoverSfx} value="Download CV as PDF" onSelect={downloadCv}>
                   <FilePdfIcon />
                   Download CV
                 </CommandItem>
               )}
-              <CommandItem value="Copy RSS feed link" onSelect={copyRss}>
+              <CommandItem {...hoverSfx} value="Copy RSS feed link" onSelect={copyRss}>
                 <RssIcon />
                 RSS feed
               </CommandItem>
-              <CommandItem value="Open GitHub profile" onSelect={() => goTo(github)}>
+              <CommandItem {...hoverSfx} value="Open GitHub profile" onSelect={() => goTo(github)}>
                 <GithubLogoIcon />
                 GitHub
               </CommandItem>
-              <CommandItem value="Open LinkedIn profile" onSelect={() => goTo(linkedin)}>
+              <CommandItem
+                {...hoverSfx}
+                value="Open LinkedIn profile"
+                onSelect={() => goTo(linkedin)}
+              >
                 <LinkedinLogoIcon />
                 LinkedIn
               </CommandItem>

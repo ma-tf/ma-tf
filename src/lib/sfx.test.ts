@@ -16,7 +16,7 @@ const sources: {
   onended: (() => void) | null;
 }[] = [];
 const sampleRates: number[] = [];
-const gains: { gain: { value: number } }[] = [];
+const gains: { gain: { value: number }; connected: unknown[] }[] = [];
 
 class FakeOfflineAudioContext {
   constructor(_channels: number, _length: number, sampleRate: number) {
@@ -42,10 +42,19 @@ class FakeAudioContext {
         setValueAtTime: () => {},
         linearRampToValueAtTime: () => {},
       },
-      connect: () => {},
+      connected: [] as unknown[],
+      connect: (target: unknown) => {
+        node.connected.push(target);
+      },
     };
     gains.push(node);
     return node;
+  }
+  decodeAudioData(data: ArrayBuffer) {
+    return Promise.resolve({ id: data.byteLength });
+  }
+  createConvolver() {
+    return { buffer: null as { id: number } | null, connect: () => {} };
   }
   createBufferSource() {
     const source = {
@@ -156,6 +165,9 @@ beforeEach(() => {
               "https://cdn.m4t.tf/misc/click2.ogg": 12,
               "https://cdn.m4t.tf/misc/click3.ogg": 13,
               "https://cdn.m4t.tf/misc/click4.ogg": 14,
+              "https://cdn.m4t.tf/misc/plate-reverb.ogg": 10,
+              "https://cdn.m4t.tf/misc/ps1-studio-reverb.ogg": 16,
+              "https://cdn.m4t.tf/misc/alt-click.ogg": 15,
             }[url] ?? 1,
           ),
         ),
@@ -242,7 +254,7 @@ describe("playSfx", () => {
 
     expect(sampleRates.toSorted((a, b) => a - b)).toEqual([
       16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000,
-      24_000, 24_000, 48_000,
+      16_000, 24_000, 24_000, 48_000,
     ]);
   });
 
@@ -333,7 +345,40 @@ describe("silenced sounds", () => {
   });
 });
 
+describe("reverb", () => {
+  it("sends each sound through its own reverb and leaves the rest dry", async () => {
+    const { playSfx } = await setup("");
+    playSfx("hover");
+    await new Promise((resolve) => setTimeout(resolve));
+    const reverbOf = () =>
+      gains
+        .at(-1)
+        ?.connected.map((target) => (target as { buffer?: { id: number } }).buffer?.id)
+        .filter((id) => id !== undefined);
+
+    playSfx("click1");
+    const click = reverbOf();
+    playSfx("clickAlt");
+    const clickAlt = reverbOf();
+    now += 100;
+    playSfx("hover");
+    const hover = reverbOf();
+
+    expect([click, clickAlt, hover]).toEqual([[10], [16], []]);
+  });
+});
+
 describe("detune", () => {
+  it("shifts a sound by the cents it is played at", async () => {
+    const { playSfx } = await setup("");
+
+    playSfx("clickAlt", { cents: 50 });
+    now += 100;
+    playSfx("clickAlt", { cents: -50 });
+
+    expect(sources.map((source) => source.detune.value)).toEqual([50, -50]);
+  });
+
   it("gives each entrance sound its own fixed pitch within two semitones", async () => {
     const random = vi
       .spyOn(Math, "random")
@@ -798,6 +843,14 @@ describe("startSfx focus and click", () => {
     expect(starts).toHaveBeenCalledTimes(1);
   });
 
+  it("plays the click sound on a click inside a click host", async () => {
+    const { find } = await setup('<button data-sfx="click"><span id="inside">a</span></button>');
+
+    find("inside").click();
+
+    expect(played).toEqual([15]);
+  });
+
   it("plays one of the four clicks at random on a click inside a press host", async () => {
     const { find } = await setup('<a data-sfx="hover press"><span id="inside">a</span></a>');
     const random = vi.spyOn(Math, "random");
@@ -892,7 +945,7 @@ describe("startSfx named sounds and leave", () => {
 });
 
 describe("startSfx hover sound", () => {
-  it("plays the hover sound on enter and keeps the default sound on click", async () => {
+  it("plays the hover sound on enter and the click sound on click", async () => {
     const { find } = await setup(
       '<button id="host" data-sfx="hover click" data-sfx-enter="hover"></button>',
     );
@@ -901,7 +954,7 @@ describe("startSfx hover sound", () => {
     wait();
     find("host").click();
 
-    expect(played).toEqual([4, 1]);
+    expect(played).toEqual([4, 15]);
   });
 
   it("plays the pill sound on entering a pill host", async () => {

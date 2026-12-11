@@ -17,7 +17,8 @@ export type SfxName =
   | "click1"
   | "click2"
   | "click3"
-  | "click4";
+  | "click4"
+  | "clickAlt";
 
 const SOUND_URLS: Record<SfxName, string> = {
   default: `${CDN_BASE}/misc/menu2.ogg`,
@@ -37,6 +38,7 @@ const SOUND_URLS: Record<SfxName, string> = {
   click2: `${CDN_BASE}/misc/click2.ogg`,
   click3: `${CDN_BASE}/misc/click3.ogg`,
   click4: `${CDN_BASE}/misc/click4.ogg`,
+  clickAlt: `${CDN_BASE}/misc/alt-click.ogg`,
 };
 
 const PRESSES: readonly SfxName[] = ["click1", "click2", "click3", "click4"];
@@ -65,9 +67,20 @@ const LOOP_END_S: Partial<Record<SfxName, number>> = {
   typewriter: 4645 / SAMPLE_RATE,
 };
 const DETUNE_CENTS = 200;
-const REVERB_URL = `${CDN_BASE}/misc/plate-reverb.ogg`;
+type ReverbName = "plate" | "ps1Studio";
+const REVERB_URLS: Record<ReverbName, string> = {
+  plate: `${CDN_BASE}/misc/plate-reverb.ogg`,
+  ps1Studio: `${CDN_BASE}/misc/ps1-studio-reverb.ogg`,
+};
 const REVERB_WET = 0.4;
-const REVERBED = new Set<SfxName>(["flight", "click1", "click2", "click3", "click4"]);
+const REVERB_OF: Partial<Record<SfxName, ReverbName>> = {
+  flight: "plate",
+  click1: "plate",
+  click2: "plate",
+  click3: "plate",
+  click4: "plate",
+  clickAlt: "ps1Studio",
+};
 const DETUNED = new Set<SfxName>(["fadeUp", "resolve", "typewriter", "flicker"]);
 
 let context: AudioContext | null = null;
@@ -77,9 +90,9 @@ const hovered = new WeakSet<Element>();
 const focused = new WeakSet<Element>();
 const buffers = new Map<SfxName, AudioBuffer>();
 let lastHover: { host: Element; x: number; y: number } | null = null;
-let reverbBytes: Promise<ArrayBuffer | null> | null = null;
-let pendingReverb: Promise<ArrayBuffer | null> | null = null;
-let reverb: AudioNode | null = null;
+let pendingReverbs: Map<ReverbName, Promise<ArrayBuffer | null>> | null = null;
+let reverbsFetched = false;
+const reverbs = new Map<ReverbName, AudioNode>();
 
 type Voice = { source: AudioBufferSourceNode; gain: GainNode; loop: boolean; name: SfxName };
 
@@ -117,21 +130,23 @@ function wakeContext(): AudioContext | null {
   try {
     context ??= new AudioContext();
     const audio = context;
-    const pending = pendingReverb;
-    pendingReverb = null;
-    void pending
-      ?.then((bytes) => (bytes ? audio.decodeAudioData(bytes) : null))
-      .then((buffer) => {
-        if (!buffer) return;
-        const convolver = audio.createConvolver();
-        convolver.buffer = buffer;
-        const wet = audio.createGain();
-        wet.gain.value = REVERB_WET;
-        convolver.connect(wet);
-        wet.connect(audio.destination);
-        reverb = convolver;
-      })
-      .catch(() => {});
+    const pending = pendingReverbs;
+    pendingReverbs = null;
+    for (const [name, bytes] of pending ?? []) {
+      void bytes
+        .then((data) => (data ? audio.decodeAudioData(data) : null))
+        .then((buffer) => {
+          if (!buffer) return;
+          const convolver = audio.createConvolver();
+          convolver.buffer = buffer;
+          const wet = audio.createGain();
+          wet.gain.value = REVERB_WET;
+          convolver.connect(wet);
+          wet.connect(audio.destination);
+          reverbs.set(name, convolver);
+        })
+        .catch(() => {});
+    }
     if (context.state !== "running") void context.resume().catch(() => {});
     return context;
   } catch {
@@ -157,6 +172,7 @@ function startVoice(
   name: SfxName,
   loopEnd?: number,
   onEnded?: () => void,
+  cents = 0,
 ): Voice {
   if (voices.length >= MAX_VOICES) {
     const index = voices.findIndex((voice) => !voice.loop);
@@ -166,7 +182,8 @@ function startVoice(
 
   const source = audio.createBufferSource();
   source.buffer = buffer;
-  if (DETUNED.has(name)) source.detune.value = (Math.random() * 2 - 1) * DETUNE_CENTS;
+  source.detune.value = cents;
+  if (DETUNED.has(name)) source.detune.value += (Math.random() * 2 - 1) * DETUNE_CENTS;
   if (loopEnd !== undefined) {
     source.loop = true;
     source.loopStart = 0;
@@ -176,7 +193,9 @@ function startVoice(
   gain.gain.value = VOLUME;
   source.connect(gain);
   gain.connect(audio.destination);
-  if (reverb && REVERBED.has(name)) gain.connect(reverb);
+  const reverbName = REVERB_OF[name];
+  const reverb = reverbName && reverbs.get(reverbName);
+  if (reverb) gain.connect(reverb);
   const press = PRESSES.includes(name);
   for (const earlier of voices.filter((playing) => press && PRESSES.includes(playing.name))) {
     voices.splice(voices.indexOf(earlier), 1);
@@ -193,7 +212,9 @@ function startVoice(
   return voice;
 }
 
-export function playSfx(name: SfxName = "default", maxMs?: number, fadeMs?: number) {
+type PlayOptions = { maxMs?: number | undefined; fadeMs?: number; cents?: number };
+
+export function playSfx(name: SfxName = "default", { maxMs, fadeMs, cents }: PlayOptions = {}) {
   if (SILENCED.has(name)) return;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? Number.NEGATIVE_INFINITY) < MIN_INTERVAL_MS) return;
@@ -203,7 +224,7 @@ export function playSfx(name: SfxName = "default", maxMs?: number, fadeMs?: numb
   if (audio?.state !== "running" || !buffer) return;
 
   try {
-    const { source, gain } = startVoice(audio, buffer, name);
+    const { source, gain } = startVoice(audio, buffer, name, undefined, undefined, cents);
     if (maxMs !== undefined && maxMs / 1000 < buffer.duration) {
       const fade = Math.min(Math.max((fadeMs ?? 0) / 1000, FADE_S), maxMs / 1000);
       const end = audio.currentTime + Math.max(maxMs / 1000, FADE_S);
@@ -390,11 +411,11 @@ function playEntering(host: Element) {
     }
   }
   if (delay <= 0) {
-    playSfx(name, max);
+    playSfx(name, { maxMs: max });
     return;
   }
   window.setTimeout(() => {
-    if (hovered.has(host) || focused.has(host)) playSfx(name, max);
+    if (hovered.has(host) || focused.has(host)) playSfx(name, { maxMs: max });
   }, delay);
 }
 
@@ -416,7 +437,7 @@ function onPointerOut(event: Event) {
   if (pointer.pointerType === "touch") return;
   const host = leftHost(pointer);
   if (!host || !hovered.delete(host)) return;
-  playSfx(soundOf(host, "leave"), maxDuration(host));
+  playSfx(soundOf(host, "leave"), { maxMs: maxDuration(host) });
 }
 
 function onFocusIn(event: Event) {
@@ -430,24 +451,29 @@ function onFocusIn(event: Event) {
 function onFocusOut(event: Event) {
   const host = leftHost(event as FocusEvent);
   if (!host || !focused.delete(host)) return;
-  playSfx(soundOf(host, "leave"), maxDuration(host));
+  playSfx(soundOf(host, "leave"), { maxMs: maxDuration(host) });
 }
 
 function onClick(event: Event) {
   if (sfxHost(event.target, "press")) {
     playSfx(PRESSES[Math.floor(Math.random() * PRESSES.length)] ?? "click1");
-  } else if (sfxHost(event.target, "click")) playSfx();
+  } else if (sfxHost(event.target, "click")) playSfx("clickAlt");
 }
 
 export function startSfx(root: Document | HTMLElement = document) {
   if (startedRoots.has(root)) return;
   startedRoots.add(root);
   if (typeof window.OfflineAudioContext === "function") {
-    if (!reverbBytes) {
-      reverbBytes = fetch(REVERB_URL)
-        .then((response) => (response.ok ? response.arrayBuffer() : null))
-        .catch(() => null);
-      pendingReverb = reverbBytes;
+    if (!reverbsFetched) {
+      reverbsFetched = true;
+      pendingReverbs = new Map(
+        (Object.entries(REVERB_URLS) as [ReverbName, string][]).map(([name, url]) => [
+          name,
+          fetch(url)
+            .then((response) => (response.ok ? response.arrayBuffer() : null))
+            .catch(() => null),
+        ]),
+      );
     }
     for (const name of Object.keys(SOUND_URLS) as SfxName[]) {
       if (SILENCED.has(name)) continue;
