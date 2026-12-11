@@ -59,4 +59,4 @@ Doppler, not in Netlify's UI. Functions read a changed value only after the next
 deploy, so a rotation takes effect on the next release.
 
 Doppler holds no R2 credentials: sounds are uploaded with your own Cloudflare
-login ([audio.md](audio.md#uploading)).
+login ([ADR 038](adr/038-sounds-are-small-ogg-files-on-r2.md#uploading)).
