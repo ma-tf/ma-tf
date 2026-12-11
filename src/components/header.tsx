@@ -6,6 +6,7 @@ import { ModeToggle } from "@components/ModeToggle";
 import { NavButton } from "@components/nav-button";
 import { SfxToggle } from "@components/sfx-toggle";
 import { CDN_BASE } from "@lib/cdn";
+import { cvPath } from "@lib/cv";
 import { startMotionControl } from "@lib/motion-control";
 import { AFTER_SWAP_EVENT, onEveryPage } from "@lib/page-lifecycle";
 import {
@@ -174,7 +175,7 @@ function MobileHeaderMenu({ github, showCv }: { github: string; showCv: boolean 
         <div className="overflow-hidden">
           <div className={cn("flex flex-col bg-background", open && "translate-y-1")}>
             {showCv && (
-              <NavButton href="/cv" variant="outline" full className="border-none">
+              <NavButton href={cvPath} variant="outline" full className="border-none">
                 CV
               </NavButton>
             )}
@@ -213,7 +214,7 @@ function MobileHeaderMenu({ github, showCv }: { github: string; showCv: boolean 
 }
 
 export function Header({ currentPath, pages, email, github, linkedin }: HeaderProps) {
-  const showCv = currentPath !== "/cv";
+  const showCv = currentPath !== cvPath && pages.some(({ href }) => href === cvPath);
   const chromeLeft = "md:before:-left-41.5 md:has-data-[volume=hidden]:before:-left-57.5";
   const chromeLeftCv = "md:before:-left-48.5 md:has-data-[volume=hidden]:before:-left-64.5";
 
@@ -247,7 +248,7 @@ export function Header({ currentPath, pages, email, github, linkedin }: HeaderPr
             {showCv && (
               <HeaderControl className="hidden md:flex">
                 <HeaderChip
-                  href="/cv"
+                  href={cvPath}
                   aria-label="CV"
                   title="CV"
                   data-sfx="hover focus press"

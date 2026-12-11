@@ -4,6 +4,7 @@ import { answerAsk } from "@features/ask/answer";
 import generatedCorpus from "@features/ask/published-pages.generated.json";
 import { judgeAskPages } from "@features/ask/typesafe-ai";
 import { siteUrl } from "@features/discovery/catalog";
+import { withoutCvEntries } from "@lib/cv";
 import { withOwnerNameIn } from "@lib/owner";
 import { enrich } from "@lib/server/wide-event";
 
@@ -16,7 +17,7 @@ export type AskStep = { results: AskResult[] } | { error: "NO_RESULTS" };
 const relevanceFloor = 0.85;
 const answerabilityFloor = 0.85;
 
-const corpus = withOwnerNameIn(generatedCorpus);
+const corpusPages = withoutCvEntries(withOwnerNameIn(generatedCorpus).pages, "url", "content");
 
 const sourceBlacklist = [`${siteUrl}/`];
 
@@ -50,7 +51,7 @@ export async function ask(
   summarize: boolean,
   signal: AbortSignal,
 ): Promise<AskAnswer | null> {
-  const judgment = await judgeAskPages(question, corpus.pages, signal);
+  const judgment = await judgeAskPages(question, corpusPages, signal);
   const selection = rankSources(judgment, summarize);
 
   if (!selection.supported) return null;
@@ -67,7 +68,7 @@ export function streamAsk(
   summarize: boolean,
   signal: AbortSignal,
 ): readonly Promise<AskStep>[] {
-  const prepared = judgeAskPages(question, corpus.pages, signal).then((judgment) =>
+  const prepared = judgeAskPages(question, corpusPages, signal).then((judgment) =>
     rankSources(judgment, summarize),
   );
 

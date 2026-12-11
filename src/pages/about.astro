@@ -8,6 +8,7 @@ import { AboutTitle } from "@features/about/about";
 import { AskPanel } from "@features/faq/ask";
 import { siteIdentity } from "@features/seo/site-metadata";
 import { askEnabled } from "@lib/feature-flags";
+import { cvPath, cvPublished } from "@lib/cv";
 import { CDN_BASE } from "@lib/cdn";
 ---
 
@@ -73,13 +74,21 @@ import { CDN_BASE } from "@lib/cdn";
         data-parallax={15}
         class="animate-fade-up p-4 animation-delay-2600 md:p-2"
       >
-        You can read about my professional experience on the <Link
-          href="/cv"
-          className="inline-flex items-center gap-1"
-        >
-          CV
-          <ArrowSquareOutIcon className="size-3 shrink-0" aria-hidden="true" />
-        </Link> page, or browse the projects and creative work from the home page.
+        {
+          cvPublished ? (
+            <>
+              You can read about my professional experience on the <Link
+                href={cvPath}
+                className="inline-flex items-center gap-1"
+              >
+                CV
+                <ArrowSquareOutIcon className="size-3 shrink-0" aria-hidden="true" />
+              </Link> page, or browse the projects and creative work from the home page.
+            </>
+          ) : (
+            "You can browse the projects and creative work from the home page."
+          )
+        }
       </p>
     </StillLifeCard>
     {

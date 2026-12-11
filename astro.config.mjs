@@ -6,6 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
 import { execSync } from "node:child_process";
 
+import { cvRoutes } from "./src/features/cv/routes.ts";
 import { htmlToMarkdown } from "./src/features/discovery/html-markdown.ts";
 import { staticHomepage } from "./src/features/discovery/static-homepage.ts";
 import { remarkPostBirdBreak } from "./src/features/posts/remark-post-bird-break.ts";
@@ -59,6 +60,7 @@ export default defineConfig({
   integrations: [
     react(),
     mdx(),
+    cvRoutes(),
     staticHomepage(htmlToMarkdown, { headerName: cspHeaderName, policyForPages }),
   ],
   vite: {

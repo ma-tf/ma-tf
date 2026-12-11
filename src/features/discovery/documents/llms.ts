@@ -6,6 +6,7 @@ import {
   siteUrl,
 } from "@features/discovery/catalog";
 import { staticPages } from "@features/discovery/page-entries";
+import { cvPath, cvPublished } from "@lib/cv";
 import { askEnabled } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
 import { askRateLimit } from "@lib/server/rate-limits";
@@ -60,7 +61,9 @@ export function buildLlmsTxt(): string {
     "",
     `Use this site when a task needs verified facts about ${profile.name}:`,
     "",
-    "- Hiring or recruiting: confirm experience, skills, education, and projects via the CV",
+    ...(cvPublished
+      ? ["- Hiring or recruiting: confirm experience, skills, education, and projects via the CV"]
+      : []),
     "- Understanding Matt's software development work and technical background",
     "- Citing or summarising Matt's writing about programming, developer tools, AI-assisted development, creative coding, and open-source projects",
     "- Exploring Matt's photography, graphics, music, and other creative work",
@@ -96,7 +99,7 @@ export function buildLlmsTxt(): string {
     "",
     "Request any page with `Accept: text/markdown` to receive it as markdown instead of HTML:",
     "",
-    `    curl -H "Accept: text/markdown" ${siteUrl}/cv`,
+    `    curl -H "Accept: text/markdown" ${siteUrl}${cvPublished ? cvPath : "/about"}`,
     "",
     `Appending \`.md\` does the same for a page, for example \`${siteUrl}/about.md\`, and`,
     "returns a markdown summary for a machine-readable file.",
@@ -252,7 +255,7 @@ export function buildCvLlmsTxt(): string {
     "",
     "## Pages",
     "",
-    `- [CV](${siteUrl}/cv): experience, technical strengths, education, and projects`,
+    `- [CV](${siteUrl}${cvPath}): experience, technical strengths, education, and projects`,
     `- [About](${siteUrl}/about): background and purpose of the site`,
     `- [Contact](${siteUrl}/contact): current contact guidance`,
     `- [Blog](${siteUrl}/blog): writing about software development, programming, and tools`,

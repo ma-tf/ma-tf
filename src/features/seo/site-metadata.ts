@@ -1,4 +1,5 @@
 import { siteUrl } from "@features/discovery/catalog";
+import { cvPath, cvPublished } from "@lib/cv";
 import { withOwnerName } from "@lib/owner";
 import { pageOf } from "@lib/page-inventory";
 import { profile } from "@lib/profile";
@@ -28,7 +29,9 @@ const pageDescriptions: Record<string, string> = {
   "/about": `About ${profile.name}, a full-stack developer, and the work and interests collected on this site.`,
   "/blog": "Writing about web development, creative coding, and things learned along the way.",
   "/contact": `How to contact ${profile.name} about his work, projects, or professional experience.`,
-  "/cv": `The curriculum vitae of ${profile.name}: professional experience, technical strengths, projects, and education.`,
+  ...(cvPublished && {
+    [cvPath]: `The curriculum vitae of ${profile.name}: professional experience, technical strengths, projects, and education.`,
+  }),
   "/developers":
     "The machine-readable interface of m4t.tf: its discovery resources, API behaviour, errors, and versioning for developers and agents.",
   "/graphics": `Graphic design and visual work by ${profile.name}.`,

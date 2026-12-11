@@ -6,6 +6,7 @@ import { StillLifeCard } from "@components/still-life-hero";
 import StillLifePage from "@components/still-life-page.astro";
 import { ContactTitle } from "@features/contact/contact";
 import { CDN_BASE } from "@lib/cdn";
+import { cvPath, cvPublished } from "@lib/cv";
 ---
 
 <Layout>
@@ -24,24 +25,28 @@ import { CDN_BASE } from "@lib/cdn";
         work, projects, or professional experience.
       </p>
     </StillLifeCard>
-    <StillLifeCard
-      data-parallax={15}
-      data-fold=""
-      className="animate-fade-in animation-delay-2150"
-    >
-      <p
-        data-parallax={10}
-        class="animate-fade-up p-4 animation-delay-2450 md:p-2"
-      >
-        For verified facts about my background, see my <Link
-          href="/cv"
-          className="inline-flex items-center gap-1"
+    {
+      cvPublished && (
+        <StillLifeCard
+          data-parallax={15}
+          data-fold=""
+          className="animate-fade-in animation-delay-2150"
         >
-          CV
-          <ArrowSquareOutIcon className="size-3 shrink-0" aria-hidden="true" />
-        </Link>. It lists my experience, skills, education, and projects.
-      </p>
-    </StillLifeCard>
+          <p
+            data-parallax={10}
+            class="animate-fade-up p-4 animation-delay-2450 md:p-2"
+          >
+            For verified facts about my background, see my <Link
+              href={cvPath}
+              className="inline-flex items-center gap-1"
+            >
+              CV
+              <ArrowSquareOutIcon className="size-3 shrink-0" aria-hidden="true" />
+            </Link>. It lists my experience, skills, education, and projects.
+          </p>
+        </StillLifeCard>
+      )
+    }
     <StillLifeCard
       data-parallax={20}
       data-fold=""

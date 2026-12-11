@@ -2,6 +2,8 @@ import type { APIContext } from "astro";
 
 import { ask } from "@features/ask/ask";
 import { failureResponses } from "@features/ask/response";
+import { agentSkillMarkdown } from "@features/discovery/documents/agent-skills";
+import { buildLlmsTxt } from "@features/discovery/documents/llms";
 import { handleMcp } from "@features/mcp/handle-mcp";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -692,23 +694,23 @@ describe("handleMcp", () => {
     ]);
   });
 
-  it("reads a text guide", async () => {
+  it("reads a text guide as the live guide builds it", async () => {
     const uri = "https://m4t.tf/llms.txt";
     const response = await handleMcp(readRequest(uri));
     const payload = (await response.json()) as ResourcePayload;
 
     expect(payload.result?.contents).toEqual([
-      { uri, mimeType: "text/markdown", text: "# Agent site guide\n" },
+      { uri, mimeType: "text/markdown", text: buildLlmsTxt() },
     ]);
   });
 
-  it("reads an Agent Skill as its SKILL.md markdown", async () => {
+  it("reads an Agent Skill as its live SKILL.md markdown", async () => {
     const uri = "https://m4t.tf/.well-known/agent-skills/retrieve-site-content/SKILL.md";
     const response = await handleMcp(readRequest(uri));
     const payload = (await response.json()) as ResourcePayload;
 
     expect(payload.result?.contents).toEqual([
-      { uri, mimeType: "text/markdown", text: "# retrieve-site-content\n" },
+      { uri, mimeType: "text/markdown", text: agentSkillMarkdown("retrieve-site-content") },
     ]);
   });
 

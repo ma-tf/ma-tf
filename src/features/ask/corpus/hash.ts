@@ -46,7 +46,7 @@ const dependencyRoots = [
   join(sourceRoot, "pages/llms.txt.ts"),
   join(sourceRoot, "pages/blog/llms.txt.ts"),
   join(sourceRoot, "pages/developers/llms.txt.ts"),
-  join(sourceRoot, "pages/cv/llms.txt.ts"),
+  join(sourceRoot, "features/cv/cv-guide.ts"),
 ];
 const scriptExtensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 

@@ -2,6 +2,7 @@ import { resourceByPath, siteUrl } from "@features/discovery/catalog";
 import { agentSkillSummaries, skillUrl } from "@features/discovery/documents/agent-skills";
 import { routableEntries, type PageEntry } from "@features/discovery/page-entries";
 import { getPageEntries } from "@features/discovery/page-entries-source";
+import { cvGuidePath } from "@lib/cv";
 
 export type McpResource = {
   uri: string;
@@ -12,7 +13,7 @@ export type McpResource = {
   annotations?: { lastModified: string };
 };
 
-const guidePaths = ["/llms.txt", "/blog/llms.txt", "/developers/llms.txt", "/cv/llms.txt"] as const;
+const guidePaths = ["/llms.txt", "/blog/llms.txt", "/developers/llms.txt", cvGuidePath];
 
 function pageResource(entry: PageEntry): McpResource {
   return {
@@ -25,18 +26,20 @@ function pageResource(entry: PageEntry): McpResource {
   };
 }
 
-function guideResource(path: string): McpResource {
+function guideResources(path: string): McpResource[] {
   const resource = resourceByPath(path);
 
-  if (!resource) throw new Error(`No discovery resource at ${path}`);
+  if (!resource) return [];
 
-  return {
-    uri: `${siteUrl}${path}`,
-    name: path.slice(1),
-    title: resource.title,
-    description: resource.description,
-    mimeType: "text/markdown",
-  };
+  return [
+    {
+      uri: `${siteUrl}${path}`,
+      name: path.slice(1),
+      title: resource.title,
+      description: resource.description,
+      mimeType: "text/markdown",
+    },
+  ];
 }
 
 function skillResource(skill: { name: string; description: string }): McpResource {
@@ -54,7 +57,7 @@ export async function listResourceMetadata(): Promise<McpResource[]> {
 
   return [
     ...routableEntries(inventory).map(pageResource),
-    ...guidePaths.map(guideResource),
+    ...guidePaths.flatMap(guideResources),
     ...agentSkillSummaries().map(skillResource),
   ];
 }

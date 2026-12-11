@@ -1,3 +1,4 @@
+import { cvPath, withoutCvPaths } from "@lib/cv";
 import { ownerName } from "@lib/owner";
 
 type SectionWash = "emerald" | "plum" | "ember" | "blue" | "cyan" | "taupe";
@@ -77,7 +78,7 @@ export type PerSection<T> = Each<typeof SECTIONS, T>;
 
 export const sections: readonly Section[] = SECTIONS;
 
-export const sitePages: readonly SitePage[] = [
+const allPages: readonly SitePage[] = [
   {
     path: "/",
     label: "Home",
@@ -94,7 +95,7 @@ export const sitePages: readonly SitePage[] = [
     slot: 1,
   },
   {
-    path: "/cv",
+    path: cvPath,
     label: "CV",
     description: "experience, technical strengths, education, and projects",
     discoverable: true,
@@ -127,6 +128,8 @@ export const sitePages: readonly SitePage[] = [
     slot: 3,
   },
 ];
+
+export const sitePages: readonly SitePage[] = withoutCvPaths(allPages, ({ path }) => path);
 
 const linkTo = ({ label, path }: SitePage): PageLink => ({ label, href: path });
 
