@@ -6,10 +6,10 @@ What `data-motion` gates, and what it does not, is in
 ## Timing budget
 
 Time-based transitions and entrances run for at most 150ms, and staggers step
-50ms, so unrelated interactions share one beat. Cap library defaults that run
-longer at the call site: tw-animate's accordion defaults to 200ms. Tuned off-beat
-staggers stay as tuned: the glyph resolve steps 20ms, because 50ms makes a
-fragment's sweep outlast its hold. Write an even stagger with
+50ms, so unrelated interactions share one beat. Library defaults, such as
+tw-animate's 200ms accordion, are left as shipped. Tuned off-beat staggers stay
+as tuned: the glyph resolve steps 20ms, because 50ms makes a fragment's sweep
+outlast its hold. Write an even stagger with
 `src/lib/stagger.ts`; one with an `md:` variant stays a class table.
 
 Exempt:
