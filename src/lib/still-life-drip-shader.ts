@@ -316,7 +316,7 @@ let started = false;
  * splashes, refracting the still-life art through itself. One 8.5s cycle on
  * a canvas inside the still-life parallax positioner, transparent at rest so
  * the drifting art shows through. Continuous decorative motion: exempt from
- * the 150ms budget of ADR 011, not gated by `data-motion`, declined under
+ * the 150ms budget in docs/motion.md, not gated by `data-motion`, declined under
  * `prefers-reduced-motion` to a single static frame of the hanging drop. No
  * WebGL means no drip.
  */

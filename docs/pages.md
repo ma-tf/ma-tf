@@ -41,10 +41,19 @@ scroller takes `page-scrollbar-scroller` and a shared ancestor takes
 
 ### Ring cursor
 
-On fine pointers the [ring cursor](cursor.md) replaces the system cursor and
-reads its state from the markup: give a clickable element that is not a link,
-button or interactive role `cursor-pointer`, and opt decorative text out with
-`cursor-default`.
+On fine pointers the [ring cursor](GLOSSARY-features.md) replaces the system
+cursor and reads its state from the markup every frame, so Tailwind's `cursor-*`
+classes no longer show but still steer it. Give a clickable element that is not
+a link, button or interactive role `cursor-pointer`, mark an inert control with
+`aria-disabled="true"` or `cursor-not-allowed`, and opt decorative text out with
+`cursor-default` or `user-select: none`; otherwise text under the pointer shows
+the text cursor.
+
+- `cursor: none` keys off `data-cursor="ring"` on `<html>`, set only while the
+  ring draws, so without JavaScript, or after a frame throws, the native cursor
+  stays. `src/lib/root-state.ts` carries it across router swaps.
+- The host is a persisted element and its own live view-transition snapshot, so
+  one ring follows through the root fade and a sphere flight.
 
 ## Sections
 
