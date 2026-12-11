@@ -1,14 +1,10 @@
-# ADR 038: Sounds Are Small Ogg Files on R2
+# ADR 038: Sounds Are Encoded as Small Ogg Vorbis
 
-Every sound, effects and music alike, is an Ogg Vorbis file in the `ma-tf` R2
-bucket, served from the CDN; none lives in `public/` and no source WAV is
-committed. The sounds moved there from `public/` piece by piece, which keeps
-binary audio out of the repository and the deploy, at the cost of assets that
-are not versioned with the code that names them.
-
-Effects are encoded as small as they stay clean: mono, 16 kHz, 16 kbps. Each
-file carries its own gain, so one volume serves every sound, and a loop file is
-the loop followed by its release.
+Every sound is Ogg Vorbis, encoded as small as it stays clean. Effects are mono,
+16 kHz, 16 kbps; only a sound that needs more gets more. Each file carries its
+own gain, so one volume serves every sound, and a loop file is the loop
+followed by its release. Source WAVs never ship; only the `.ogg` does, from the
+`ma-tf` R2 bucket through the CDN.
 
 ## Encoding
 
