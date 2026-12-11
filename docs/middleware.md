@@ -8,8 +8,10 @@ hands every other path to `discoveryMiddleware`
 ## Headers off the function path
 
 - Prerendered files skip the middleware's `Link` header, negotiation and
-  problem wrapping, so the built `_headers` file declares `Link` for `/` and
-  `/index.md` ([ADR 026](adr/026-static-output-with-server-opt-outs.md)).
+  problem wrapping, so the build writes each page's markdown twin and the
+  built `_headers` file declares `Link` and `Vary` for every page and twin
+  ([ADR 026](adr/026-static-output-with-server-opt-outs.md)). The
+  `markdown-twin` edge function does the `Accept` negotiation for pages.
 - Prerendered files get `securityHeaders` from the `/*` block of the built
   `_headers` file, which `static-headers.ts` generates from the same constant
   the middleware uses, so change the constant, not `_headers`.

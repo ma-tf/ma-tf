@@ -29,9 +29,16 @@ Netlify serves a static file before an unforced `_redirects` rule.
 The homepage is prerendered although it answers `Accept: text/markdown`. It
 briefly opted out so the middleware could negotiate, which made a first visit
 with no cached copy wait for the function to start; one such request took 8.8 s
-to its first byte. Instead the build writes the homepage's Markdown as a static
-file and its `Link` and `Vary` headers into `_headers`, and a Netlify edge
-function rewrites `/` to that file only for requests that name `text/markdown`.
+to its first byte. Instead the build writes the markdown twin of every
+prerendered page beside its HTML (`about.html` gives `about.md`), and declares
+each page's `Link` and `Vary` headers and each twin's media type in `_headers`.
+A Netlify edge function rewrites a page path to its twin only for requests that
+prefer `text/markdown`.
+
+The function cannot serve these twins itself: its bundle holds no prerendered
+page, so rewriting a `.md` request to one throws, which gave a 500. A `.md`
+request that reaches the function for such a page gets a 404; any other error
+from the rewrite gives a 500.
 
 ## Consequences
 
@@ -48,9 +55,8 @@ function rewrites `/` to that file only for requests that name `text/markdown`.
 ### Negative
 
 - Prerendered output bypasses the discovery middleware's negotiation, so the
-  markdown and JSON representations of static pages are unavailable from the
-  static copy. This ADR records the gap without fixing it, except for the
-  homepage's Markdown, handled above.
+  JSON representations of static pages are unavailable from the static copy;
+  the markdown twins, handled above, close that gap for markdown.
 - The homepage no longer returns a 406 problem for an unsupported `Accept`.
 - Neither the edge function nor the `_headers` file takes effect under the dev
   or preview servers; check them on a Netlify deploy.
