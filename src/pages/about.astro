@@ -5,18 +5,20 @@ import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { StillLifeCard } from "@components/still-life-hero";
 import StillLifePage from "@components/still-life-page.astro";
 import { AboutTitle } from "@features/about/about";
-import { AskPanel } from "@features/faq/ask";
 import { siteIdentity } from "@features/seo/site-metadata";
 import { askEnabled } from "@lib/feature-flags";
 import { cvPath, cvPublished } from "@lib/cv";
 import { CDN_BASE } from "@lib/cdn";
+
+const AskIsland =
+  __API_ORIGIN__ === null ? undefined : (await import("@features/faq/ask-island.astro")).default;
 ---
 
 <Layout>
   <StillLifePage baseUrl={`${CDN_BASE}/about`}>
     <Fragment slot="title"><AboutTitle>About</AboutTitle></Fragment>
     {
-      askEnabled && (
+      askEnabled && AskIsland && (
         <Fragment slot="header-aside">
           <StillLifeCard
             data-parallax={30}
@@ -30,7 +32,7 @@ import { CDN_BASE } from "@lib/cdn";
                 Questions
               </h2>
               <div class="md:animate-fade-up md:animation-delay-3500">
-                <AskPanel client:visible />
+                <AskIsland />
               </div>
             </div>
           </StillLifeCard>
@@ -92,7 +94,7 @@ import { CDN_BASE } from "@lib/cdn";
       </p>
     </StillLifeCard>
     {
-      askEnabled && (
+      askEnabled && AskIsland && (
         <StillLifeCard
           data-parallax={25}
           data-fold=""
@@ -102,7 +104,7 @@ import { CDN_BASE } from "@lib/cdn";
             <h2 class="absolute top-0 left-4 -mt-2 text-xs font-semibold tracking-wider uppercase">
               Questions
             </h2>
-            <AskPanel client:visible />
+            <AskIsland />
           </div>
         </StillLifeCard>
       )
