@@ -11,8 +11,8 @@ Pick the task, then read its section or file:
 - A page-load entrance, a scroll reveal or the fold →
   [entrances and the fold](#entrances-and-the-fold).
 
-A tuned value's reason is a comment where it is set; keep the value unless the
-reason no longer holds.
+A tuned value's reason is in the commit that set it (`git log -L`); keep the
+value unless the reason no longer holds.
 
 ## Rules
 
