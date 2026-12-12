@@ -10,6 +10,8 @@ Pick the task, then read its section or file:
   [the motion control](#the-motion-control).
 - A page-load entrance, a scroll reveal or the fold →
   [entrances and the fold](#entrances-and-the-fold).
+- A drag that moves content with the finger →
+  [direct manipulation](#direct-manipulation).
 
 A tuned value's reason is in the commit that set it (`git log -L`); keep the
 value unless the reason no longer holds.
@@ -70,3 +72,15 @@ off-screen, so the switch cannot flash. It then reveals like
   posts and the FAQ answers, carry no motion.
 - Homepage titles are split into letter spans on the server, so the glyph
   resolve's alien state exists before first paint.
+
+## Direct manipulation
+
+Content that follows a finger tracks it one to one and has no duration, as
+scroll-driven motion has none. Only the release has one: it starts from where
+the finger left the content, so a new gesture can cut it short.
+
+- In the photography dialog a touch or pen swipe moves one layer holding the
+  brackets and the photograph. It never transforms an element the bracket
+  aperture, the step crossfade or the pointer parallax animates.
+- It follows only once the aperture is whole, never for a mouse, a zoomed page
+  or reduced motion.
