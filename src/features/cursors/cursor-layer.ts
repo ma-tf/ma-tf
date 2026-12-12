@@ -14,6 +14,8 @@ const QUIET_FRAMES = 2;
 
 type Cursor = { dot: HTMLElement; position: Position; current: Point | null; target: Point | null };
 
+type Aim = "snap" | "ease" | "follow";
+
 type CursorLayer = {
   show(id: string, hue: number, position: Position): void;
   remove(id: string): void;
@@ -28,31 +30,33 @@ export function easeToward(current: Point, target: Point, elapsedMs: number): Po
   return Math.hypot(target.x - x, target.y - y) < SNAP_PX ? { ...target } : { x, y };
 }
 
-const settled = ({ current, target }: Cursor) =>
-  !current || !target || (current.x === target.x && current.y === target.y);
+const samePoint = (a: Point | null, b: Point | null) => a?.x === b?.x && a?.y === b?.y;
+
+const settled = ({ current, target }: Cursor) => !current || !target || samePoint(current, target);
 
 function draw({ dot, current }: Cursor) {
   if (current) dot.style.transform = `translate(${current.x}px, ${current.y}px)`;
 }
 
 // "follow" carries the dot along with an anchor that moved under it, keeping any easing in flight.
-function aim(cursor: Cursor, how: "snap" | "ease" | "follow"): boolean {
+function aim(cursor: Cursor, how: Aim): boolean {
   const previous = cursor.target;
   const next = project(cursor.position);
   cursor.target = next;
   cursor.dot.hidden = next === null;
-  const moved = next?.x !== previous?.x || next?.y !== previous?.y;
+  const moved = !samePoint(next, previous);
   if (!next) return moved;
   if (how === "snap" || !cursor.current) {
     cursor.current = { ...next };
-    draw(cursor);
   } else if (how === "follow" && previous && moved) {
     cursor.current = {
       x: cursor.current.x + next.x - previous.x,
       y: cursor.current.y + next.y - previous.y,
     };
-    draw(cursor);
+  } else {
+    return moved;
   }
+  draw(cursor);
   return moved;
 }
 
@@ -66,15 +70,19 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
     const elapsed = last ? time - last : FALLBACK_FRAME_MS;
     last = time;
     frame = 0;
-    let moved = false;
-    for (const cursor of cursors.values()) {
-      if (aim(cursor, "follow")) moved = true;
-      if (settled(cursor) || !cursor.current || !cursor.target) continue;
-      cursor.current = easeToward(cursor.current, cursor.target, elapsed);
-      draw(cursor);
-    }
+    const moved = [...cursors.values()]
+      .map((cursor) => {
+        const shifted = aim(cursor, "follow");
+        const { current, target } = cursor;
+        if (current && target && !samePoint(current, target)) {
+          cursor.current = easeToward(current, target, elapsed);
+          draw(cursor);
+        }
+        return shifted;
+      })
+      .some(Boolean);
     quiet = moved ? 0 : quiet + 1;
-    if (quiet < QUIET_FRAMES || [...cursors.values()].some((cursor) => !settled(cursor))) {
+    if (quiet < QUIET_FRAMES || ![...cursors.values()].every(settled)) {
       frame = requestAnimationFrame(tick);
     } else {
       last = 0;
