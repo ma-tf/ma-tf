@@ -49,7 +49,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   const host = document.querySelector<HTMLElement>("[data-live-cursors]");
   const layer = host && !matchMedia(REDUCED_MOTION_QUERY).matches ? createCursorLayer(host) : null;
   const socket = openSocket({
-    url: relayUrl(import.meta.env.DEV),
+    url: relayUrl(import.meta.env.DEV, location),
     page: () => location.pathname,
     startClosed: document.visibilityState === "hidden",
   });

@@ -22,9 +22,18 @@ export type ServerFrame =
 
 const encoder = new TextEncoder();
 
-export function relayUrl(dev: boolean): string {
+type PageAddress = Pick<Location, "protocol" | "host" | "hostname">;
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export function relayUrl(dev: boolean, page?: PageAddress): string {
+  if (!dev) return "wss://cursors.m4t.tf";
+  // Behind a tunnel such as `tailscale serve`, the dev relay is mounted beside the page at /parties.
+  if (page && !LOOPBACK.has(page.hostname)) {
+    return `${page.protocol === "https:" ? "wss" : "ws"}://${page.host}`;
+  }
   // wrangler dev listens on IPv4 only, so `localhost` tries ::1 first and burns a reconnect.
-  return dev ? "ws://127.0.0.1:8799" : "wss://cursors.m4t.tf";
+  return "ws://127.0.0.1:8799";
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
