@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 const mirror = "https://ma-tf.neocities.org";
+const renamedMirror = "https://xn--6t8h.neocities.org";
 
 function request(method: string, origin?: string): Request {
   return new Request("https://m4t.tf/ask", {
@@ -16,9 +17,11 @@ function request(method: string, origin?: string): Request {
 }
 
 describe("allowedApiOrigin", () => {
-  it("allows only the mirror in production", () => {
-    expect(crossOriginApiClients).toEqual([mirror]);
+  it("allows only the mirror, under either name, in production", () => {
+    expect(crossOriginApiClients).toEqual([mirror, renamedMirror]);
     expect(allowedApiOrigin(mirror, false)).toBe(mirror);
+    expect(allowedApiOrigin(renamedMirror, false)).toBe(renamedMirror);
+    expect(allowedApiOrigin(`${renamedMirror}.evil.example`, false)).toBeNull();
     expect(allowedApiOrigin("https://m4t.tf", false)).toBeNull();
     expect(allowedApiOrigin("https://neocities.org", false)).toBeNull();
     expect(allowedApiOrigin(`${mirror}.evil.example`, false)).toBeNull();

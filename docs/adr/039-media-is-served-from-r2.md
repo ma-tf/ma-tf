@@ -10,7 +10,8 @@ Two exceptions stay in `public/`:
 - `favicon.png`: browsers and the markdown views request it at the site root.
 - Fonts and WebGL textures. CORS for `cdn.m4t.tf` is set at the edge: a
   zone response-header Transform Rule echoes an allowed `Origin` (`m4t.tf`,
-  the Neocities mirror `ma-tf.neocities.org`, local and Tailscale dev hosts)
+  the Neocities mirror `ma-tf.neocities.org` and its new name
+  `xn--6t8h.neocities.org`, local and Tailscale dev hosts)
   after the cache. The cache keys by URL alone and ignores `Vary: Origin`, so
   the bucket's own CORS rule cannot be relied on. Add a new origin to both.
 

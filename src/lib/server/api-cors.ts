@@ -1,4 +1,7 @@
-export const crossOriginApiClients: readonly string[] = ["https://ma-tf.neocities.org"];
+export const crossOriginApiClients: readonly string[] = [
+  "https://ma-tf.neocities.org",
+  "https://xn--6t8h.neocities.org",
+];
 
 const corsMethods = new Map<string, string>([
   ["/ask", "POST"],
