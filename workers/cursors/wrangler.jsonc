@@ -10,7 +10,7 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CursorRoom"] }],
   // The relay reads no flag; this keeps the shared site modules it imports loadable.
-  "define": { "import.meta.env": "{}" },
+  "define": { "import.meta.env": "{}", "__API_ORIGIN__": "null" },
   "vars": { "ALLOWED_ORIGINS": "https://m4t.tf,https://ma-tf.neocities.org" },
   "dev": { "ip": "127.0.0.1", "port": 8799 },
 }
