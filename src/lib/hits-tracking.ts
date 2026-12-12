@@ -2,7 +2,13 @@ const COUNTED_KEY = "hits-counted";
 const HEARTBEAT_MS = 30_000;
 
 function post(apiOrigin: string, path: string): void {
-  void fetch(`${apiOrigin}${path}`, { method: "POST", keepalive: true }).catch(() => {});
+  // A typed body: Astro's checkOrigin refuses a cross-site POST with no Content-Type as a form.
+  void fetch(`${apiOrigin}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+    keepalive: true,
+  }).catch(() => {});
 }
 
 export function startHitsTracking(apiOrigin: string): void {
