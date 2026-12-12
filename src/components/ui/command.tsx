@@ -43,7 +43,10 @@ function CommandDialog({
   return (
     <Dialog {...props}>
       <DialogContent
-        className={cn("top-1/3 translate-y-0 overflow-hidden rounded-none! p-0", className)}
+        className={cn(
+          "top-1/3 translate-y-0 overflow-hidden rounded-none! p-0 short:top-4",
+          className,
+        )}
         showCloseButton={showCloseButton}
       >
         <DialogHeader className="sr-only">
@@ -81,7 +84,7 @@ function CommandList({ className, ...props }: ComponentProps<typeof CommandPrimi
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "scrollbar-hidden max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
+        "scrollbar-hidden max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none short:max-h-[min(--spacing(72),100svh-5rem)]",
         className,
       )}
       {...props}

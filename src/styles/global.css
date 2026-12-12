@@ -19,6 +19,13 @@
   }
 }
 
+/*
+ * By height, never pointer or device: phones in landscape and small windows share it. It
+ * holds only while the viewport meta keeps the default interactive-widget, under which an
+ * on-screen keyboard leaves the layout viewport alone.
+ */
+@custom-variant short (@media (max-height: 32rem));
+
 @theme inline {
   --color-page-accent: var(--page-accent-ink);
   --font-sans: "Inter", sans-serif;
@@ -1154,10 +1161,22 @@ body {
 }
 
 /* Vertical text */
-/* Fixed: a viewport-relative size resizes mid-scroll as mobile browser chrome collapses. */
 @utility title-fit {
-  font-size: 8rem;
+  font-size: min(8rem, var(--title-fit-size, 8rem));
   line-height: 1;
+}
+
+@utility title-fit-* {
+  font-size: min(--value(--text-*), var(--title-fit-size, --value(--text-*)));
+  line-height: 1;
+}
+
+/* The value is the title's rendered length in em, not its letter count: letters differ in width,
+   so a count would shrink PRIVACY wherever CONTACT must shrink. 5rem clears the header's top
+   padding and the scroll cue. svh, never vh or dvh: those resize mid-scroll as mobile browser
+   chrome collapses. */
+@utility title-length-* {
+  --title-fit-size: calc((100svh - 5rem) / --value(number));
 }
 
 @utility vertical-text {
