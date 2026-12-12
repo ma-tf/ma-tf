@@ -163,6 +163,12 @@ const mediaTypeSchemas: Record<string, Record<string, unknown>> = {
   "application/vnd.oai.openapi+json;version=3.1": { type: "object", additionalProperties: true },
 };
 
+function jsonRpcContent() {
+  return {
+    "application/json": { schema: { $ref: "#/components/schemas/JsonRpcResponse" } },
+  };
+}
+
 function problemContent() {
   return {
     "application/problem+json": {
@@ -337,12 +343,61 @@ const askOperation = {
 const mcpOperation = {
   operationId: "mcp",
   summary: "Invoke the m4t.tf MCP server.",
-  description: `The MCP Streamable HTTP endpoint, advertised as the ARD entry urn:air:m4t.tf:server:mcp and served at protocol revision 2026-07-28, with a stateless fallback for 2025-era clients that open with the initialize handshake. The server describes its own tools and resources over the protocol, so no request or response schema is pinned here. The ask_site tool shares the POST /ask budget of ${askRateLimit.quota} requests per minute per client.`,
+  description: `The MCP Streamable HTTP endpoint, advertised as the ARD entry urn:air:m4t.tf:server:mcp and served at protocol revision 2026-07-28, with a stateless fallback for 2025-era clients that open with the initialize handshake. The server describes its own tools and resources over the protocol, so only the JSON-RPC envelope is pinned here, not each method's request or result. The ask_site tool shares the POST /ask budget of ${askRateLimit.quota} requests per minute per client.`,
   responses: {
     "200": {
       description: "A JSON-RPC response envelope from the MCP server.",
+      content: {
+        ...jsonRpcContent(),
+        "text/event-stream": {
+          schema: {
+            type: "string",
+            description:
+              "Server-sent events whose data fields each carry one JSON-RPC message, ending with the JsonRpcResponse to the request.",
+          },
+        },
+      },
+    },
+    "400": {
+      description: "The body is not valid JSON-RPC, answered with a JSON-RPC error.",
+      content: jsonRpcContent(),
     },
   },
+};
+
+const jsonRpcIdSchema = { type: ["string", "integer", "null"] };
+
+const jsonRpcResponseSchema = {
+  description:
+    "A JSON-RPC 2.0 response. The result's shape depends on the MCP method, which the server describes over the protocol.",
+  oneOf: [
+    {
+      type: "object",
+      required: ["id", "result"],
+      properties: {
+        jsonrpc: { const: "2.0" },
+        id: jsonRpcIdSchema,
+        result: { type: "object", additionalProperties: true },
+      },
+    },
+    {
+      type: "object",
+      required: ["id", "error"],
+      properties: {
+        jsonrpc: { const: "2.0" },
+        id: jsonRpcIdSchema,
+        error: {
+          type: "object",
+          required: ["code", "message"],
+          properties: {
+            code: { type: "integer" },
+            message: { type: "string" },
+            data: {},
+          },
+        },
+      },
+    },
+  ],
 };
 
 export function buildOpenApiDocument() {
@@ -418,6 +473,7 @@ export function buildOpenApiDocument() {
       },
       schemas: {
         AgentSkillsIndex: agentSkillsIndexSchema,
+        JsonRpcResponse: jsonRpcResponseSchema,
         Ard: ardSchema,
         Linkset: linksetSchema,
         LinksetReference: linksetReferenceSchema,

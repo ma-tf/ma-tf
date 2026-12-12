@@ -33,7 +33,9 @@ const schemaAt = (content: unknown, mediaType: string) =>
 
 describe("buildOpenApiDocument", () => {
   it("validates as OpenAPI 3.1", async () => {
-    const fresh = buildOpenApiDocument() as unknown as Parameters<typeof validate>[0];
+    const fresh = structuredClone(buildOpenApiDocument()) as unknown as Parameters<
+      typeof validate
+    >[0];
 
     await expect(validate(fresh)).resolves.toBeTruthy();
   });
@@ -51,14 +53,20 @@ describe("buildOpenApiDocument", () => {
     expect(Object.keys(post?.responses ?? {})).toEqual(["200", "400", "429"]);
   });
 
-  it("documents the MCP endpoint without pinning request or response schemas", () => {
+  it("documents the MCP endpoint with the JSON-RPC envelope but no method schemas", () => {
     const post = paths[MCP_PATH]?.post;
+    const envelope = { $ref: "#/components/schemas/JsonRpcResponse" };
+    const ok = post?.responses["200"]?.content;
 
     expect(post?.operationId).toBe("mcp");
     expect(post?.description).toContain("2026-07-28");
     expect(post?.description).toContain("urn:air:m4t.tf:server:mcp");
     expect(post?.requestBody).toBeUndefined();
-    expect(post?.responses["200"]).toEqual({ description: expect.any(String) });
+    expect(Object.keys(post?.responses ?? {})).toEqual(["200", "400"]);
+    expect(schemaAt(ok, "application/json")).toEqual(envelope);
+    expect(schemaAt(ok, "text/event-stream")).toMatchObject({ type: "string" });
+    expect(schemaAt(post?.responses["400"]?.content, "application/json")).toEqual(envelope);
+    expect(document.components.schemas.JsonRpcResponse.oneOf).toHaveLength(2);
   });
 
   it("does not derive the MCP path from the resource catalogue", () => {
