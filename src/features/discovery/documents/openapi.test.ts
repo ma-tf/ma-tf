@@ -12,6 +12,14 @@ const ERROR_STATUSES = ["404", "405", "406", "500"] as const;
 const PROBLEM_REF = "#/components/schemas/Problem";
 const ASK_PATH = "/ask";
 const MCP_PATH = "/mcp";
+const JSON_RPC_REF = "#/components/schemas/JsonRpcResponse";
+const RATE_LIMIT_HEADERS = [
+  "RateLimit",
+  "RateLimit-Policy",
+  "RateLimit-Limit",
+  "RateLimit-Remaining",
+  "RateLimit-Reset",
+];
 
 type Operation = {
   operationId?: string;
@@ -19,7 +27,15 @@ type Operation = {
   description?: string;
   tags?: string[];
   requestBody?: unknown;
-  responses: Record<string, { content?: unknown; description?: string }>;
+  responses: Record<
+    string,
+    { content?: unknown; description?: string; headers?: Record<string, { $ref?: string }> }
+  >;
+};
+
+type JsonSchema = {
+  required?: string[];
+  properties?: Record<string, { type?: string | string[]; const?: string }>;
 };
 
 const document = buildOpenApiDocument();
@@ -55,18 +71,75 @@ describe("buildOpenApiDocument", () => {
 
   it("documents the MCP endpoint with the JSON-RPC envelope but no method schemas", () => {
     const post = paths[MCP_PATH]?.post;
-    const envelope = { $ref: "#/components/schemas/JsonRpcResponse" };
+    const envelope = { $ref: JSON_RPC_REF };
     const ok = post?.responses["200"]?.content;
 
     expect(post?.operationId).toBe("mcp");
     expect(post?.description).toContain("2026-07-28");
     expect(post?.description).toContain("urn:air:m4t.tf:server:mcp");
     expect(post?.requestBody).toBeUndefined();
-    expect(Object.keys(post?.responses ?? {})).toEqual(["200", "400"]);
     expect(schemaAt(ok, "application/json")).toEqual(envelope);
     expect(schemaAt(ok, "text/event-stream")).toMatchObject({ type: "string" });
-    expect(schemaAt(post?.responses["400"]?.content, "application/json")).toEqual(envelope);
-    expect(document.components.schemas.JsonRpcResponse.oneOf).toHaveLength(2);
+    expect(post?.responses["200"]?.description).toContain("subscriptions/listen");
+    expect(post?.responses["200"]?.description).toContain("2025-era");
+  });
+
+  it("documents every status the MCP endpoint answers a POST with", () => {
+    const responses = paths[MCP_PATH]?.post?.responses ?? {};
+    const table = Object.entries(responses).map(([status, response]) => [
+      status,
+      schemaAt(response.content, "application/json")?.$ref,
+    ]);
+
+    expect(table).toEqual([
+      ["200", JSON_RPC_REF],
+      ["202", undefined],
+      ["400", JSON_RPC_REF],
+      ["403", JSON_RPC_REF],
+      ["404", JSON_RPC_REF],
+      ["406", JSON_RPC_REF],
+      ["413", JSON_RPC_REF],
+      ["415", JSON_RPC_REF],
+      ["429", undefined],
+      ["500", JSON_RPC_REF],
+    ]);
+    expect(responses["202"]?.content).toBeUndefined();
+    expect(responses["429"]?.content).toBeUndefined();
+    expect(responses["400"]?.description).toMatch(/protocol version/);
+    expect(responses["400"]?.description).toMatch(/disagree/);
+    expect(responses["400"]?.description).toMatch(/capability/);
+  });
+
+  it("meters ask_site calls on the MCP endpoint with the ask rate-limit headers", () => {
+    const post = paths[MCP_PATH]?.post;
+    const ask = paths[ASK_PATH]?.post;
+
+    expect(Object.keys(post?.responses["200"]?.headers ?? {})).toEqual(RATE_LIMIT_HEADERS);
+    expect(Object.keys(post?.responses["429"]?.headers ?? {})).toEqual([
+      "Retry-After",
+      ...RATE_LIMIT_HEADERS,
+    ]);
+    expect(post?.responses["200"]?.headers).toEqual(ask?.responses["200"]?.headers);
+    expect(post?.responses["429"]?.headers).toEqual(ask?.responses["429"]?.headers);
+    expect(post?.responses["200"]?.description).toContain("only on ask_site calls");
+    expect(post?.responses["429"]?.description).toContain("ask_site");
+  });
+
+  it("requires jsonrpc on every JSON-RPC response and a non-null id on success", () => {
+    const [success, failure] = document.components.schemas.JsonRpcResponse.oneOf as JsonSchema[];
+
+    expect(success?.required).toEqual(["jsonrpc", "id", "result"]);
+    expect(failure?.required).toEqual(["jsonrpc", "id", "error"]);
+    expect(success?.properties?.jsonrpc?.const).toBe("2.0");
+    expect(failure?.properties?.jsonrpc?.const).toBe("2.0");
+    expect(success?.properties?.id?.type).toEqual(["string", "number"]);
+    expect(failure?.properties?.id?.type).toEqual(["string", "number", "null"]);
+  });
+
+  it("lists the component schemas in alphabetical order", () => {
+    const names = Object.keys(document.components.schemas);
+
+    expect(names).toEqual([...names].sort());
   });
 
   it("does not derive the MCP path from the resource catalogue", () => {

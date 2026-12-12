@@ -285,6 +285,19 @@ const nlWebFailureSchema = {
   },
 };
 
+const askRateLimitHeaders = {
+  RateLimit: { $ref: "#/components/headers/AskRateLimit" },
+  "RateLimit-Policy": { $ref: "#/components/headers/AskRateLimitPolicy" },
+  "RateLimit-Limit": { $ref: "#/components/headers/AskRateLimitLimit" },
+  "RateLimit-Remaining": { $ref: "#/components/headers/AskRateLimitRemaining" },
+  "RateLimit-Reset": { $ref: "#/components/headers/AskRateLimitReset" },
+};
+
+const askRateLimitedHeaders = {
+  "Retry-After": { $ref: "#/components/headers/RetryAfter" },
+  ...askRateLimitHeaders,
+};
+
 const askOperation = {
   operationId: "ask",
   summary: "Ask a question about the published content.",
@@ -298,13 +311,7 @@ const askOperation = {
   responses: {
     "200": {
       description: "A conversational search answer, or an application-level failure.",
-      headers: {
-        RateLimit: { $ref: "#/components/headers/AskRateLimit" },
-        "RateLimit-Policy": { $ref: "#/components/headers/AskRateLimitPolicy" },
-        "RateLimit-Limit": { $ref: "#/components/headers/AskRateLimitLimit" },
-        "RateLimit-Remaining": { $ref: "#/components/headers/AskRateLimitRemaining" },
-        "RateLimit-Reset": { $ref: "#/components/headers/AskRateLimitReset" },
-      },
+      headers: askRateLimitHeaders,
       content: {
         "application/json": {
           schema: {
@@ -327,15 +334,8 @@ const askOperation = {
       description: "The request body is not valid JSON, or not a valid NLWeb ask request.",
     },
     "429": {
-      description: "The client exceeded the ask rate limit.",
-      headers: {
-        "Retry-After": { $ref: "#/components/headers/RetryAfter" },
-        RateLimit: { $ref: "#/components/headers/AskRateLimit" },
-        "RateLimit-Policy": { $ref: "#/components/headers/AskRateLimitPolicy" },
-        "RateLimit-Limit": { $ref: "#/components/headers/AskRateLimitLimit" },
-        "RateLimit-Remaining": { $ref: "#/components/headers/AskRateLimitRemaining" },
-        "RateLimit-Reset": { $ref: "#/components/headers/AskRateLimitReset" },
-      },
+      description: "The client exceeded the ask rate limit. The response has no body.",
+      headers: askRateLimitedHeaders,
     },
   },
 };
@@ -343,49 +343,84 @@ const askOperation = {
 const mcpOperation = {
   operationId: "mcp",
   summary: "Invoke the m4t.tf MCP server.",
-  description: `The MCP Streamable HTTP endpoint, advertised as the ARD entry urn:air:m4t.tf:server:mcp and served at protocol revision 2026-07-28, with a stateless fallback for 2025-era clients that open with the initialize handshake. The server describes its own tools and resources over the protocol, so only the JSON-RPC envelope is pinned here, not each method's request or result. The ask_site tool shares the POST /ask budget of ${askRateLimit.quota} requests per minute per client.`,
+  description: `The MCP Streamable HTTP endpoint, advertised as the ARD entry urn:air:m4t.tf:server:mcp and served at protocol revision 2026-07-28, with a stateless fallback for 2025-era clients that open with the initialize handshake. The server describes its own tools and resources over the protocol, so only the JSON-RPC envelope is pinned here, not each method's request or result. Calls to the ask_site tool share the POST /ask budget of ${askRateLimit.quota} requests per minute per client; other calls are not metered and carry no rate-limit headers.`,
   responses: {
     "200": {
-      description: "A JSON-RPC response envelope from the MCP server.",
+      description:
+        "The JSON-RPC response to the request, which may itself be a JSON-RPC error raised by the method. Requests at protocol revision 2026-07-28 are answered with application/json, except subscriptions/listen, which streams server-sent events. Requests on the 2025-era stateless fallback are answered with server-sent events. The rate-limit headers appear only on ask_site calls.",
+      headers: askRateLimitHeaders,
       content: {
         ...jsonRpcContent(),
         "text/event-stream": {
           schema: {
             type: "string",
             description:
-              "Server-sent events whose data fields each carry one JSON-RPC message, ending with the JsonRpcResponse to the request.",
+              "Server-sent events whose data fields each carry one JSON-RPC message. Served for subscriptions/listen, and for requests on the 2025-era stateless fallback, where the stream ends with the JsonRpcResponse to each request.",
           },
         },
       },
     },
+    "202": {
+      description: "A JSON-RPC notification or response was accepted. The response has no body.",
+    },
     "400": {
-      description: "The body is not valid JSON-RPC, answered with a JSON-RPC error.",
+      description:
+        "The request was rejected before dispatch, answered with a JSON-RPC error: a body that is not valid JSON or JSON-RPC, a missing or invalid per-request _meta envelope, an unsupported protocol version, MCP headers that are missing or disagree with the body, or a client capability the method requires but the request did not declare.",
+      content: jsonRpcContent(),
+    },
+    "403": {
+      description:
+        "The Host or Origin header names a host the server does not allow, answered with a JSON-RPC error.",
+      content: jsonRpcContent(),
+    },
+    "404": {
+      description: "The method does not exist, answered with a JSON-RPC method-not-found error.",
+      content: jsonRpcContent(),
+    },
+    "406": {
+      description:
+        "A request on the 2025-era stateless fallback did not accept both application/json and text/event-stream, answered with a JSON-RPC error.",
+      content: jsonRpcContent(),
+    },
+    "413": {
+      description: "The request body exceeds the size limit, answered with a JSON-RPC error.",
+      content: jsonRpcContent(),
+    },
+    "415": {
+      description: "The request body is not application/json, answered with a JSON-RPC error.",
+      content: jsonRpcContent(),
+    },
+    "429": {
+      description:
+        "The client exceeded the ask rate limit on an ask_site call. The response has no body.",
+      headers: askRateLimitedHeaders,
+    },
+    "500": {
+      description: "The server failed while handling the request, answered with a JSON-RPC error.",
       content: jsonRpcContent(),
     },
   },
 };
 
-const jsonRpcIdSchema = { type: ["string", "integer", "null"] };
-
 const jsonRpcResponseSchema = {
   description:
-    "A JSON-RPC 2.0 response. The result's shape depends on the MCP method, which the server describes over the protocol.",
+    "A JSON-RPC 2.0 response. The result's shape depends on the MCP method, which the server describes over the protocol. Only an error response may carry a null id, when the request id could not be read.",
   oneOf: [
     {
       type: "object",
-      required: ["id", "result"],
+      required: ["jsonrpc", "id", "result"],
       properties: {
         jsonrpc: { const: "2.0" },
-        id: jsonRpcIdSchema,
+        id: { type: ["string", "number"] },
         result: { type: "object", additionalProperties: true },
       },
     },
     {
       type: "object",
-      required: ["id", "error"],
+      required: ["jsonrpc", "id", "error"],
       properties: {
         jsonrpc: { const: "2.0" },
-        id: jsonRpcIdSchema,
+        id: { type: ["string", "number", "null"] },
         error: {
           type: "object",
           required: ["code", "message"],
@@ -473,8 +508,8 @@ export function buildOpenApiDocument() {
       },
       schemas: {
         AgentSkillsIndex: agentSkillsIndexSchema,
-        JsonRpcResponse: jsonRpcResponseSchema,
         Ard: ardSchema,
+        JsonRpcResponse: jsonRpcResponseSchema,
         Linkset: linksetSchema,
         LinksetReference: linksetReferenceSchema,
         McpServer: mcpServerSchema,
