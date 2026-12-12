@@ -8,6 +8,8 @@ const prerenderedErrorPages = ["src/pages/404.astro", "src/pages/500.astro"];
 
 const notFoundFile = "not_found.html";
 
+const droppedFiles = ["500.html", "_headers", "_redirects", ".well-known/api-catalog"];
+
 export const frameBuster =
   'if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.replace(window.location.href)}catch{}}';
 
@@ -36,11 +38,7 @@ export function staticHost(policyForPages: PolicyForPages): AstroIntegration {
         }
       },
       "astro:build:done": async ({ dir }) => {
-        await Promise.all(
-          ["500.html", "_headers", "_redirects"].map((file) =>
-            rm(new URL(file, dir), { force: true }),
-          ),
-        );
+        await Promise.all(droppedFiles.map((file) => rm(new URL(file, dir), { force: true })));
         await rename(new URL("404.html", dir), new URL(notFoundFile, dir));
 
         const entries = (await readdir(dir, { recursive: true })).filter((entry) =>

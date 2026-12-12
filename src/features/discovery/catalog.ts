@@ -1,6 +1,6 @@
 import { representationMap } from "@features/discovery/representations";
 import { cvGuidePath, withoutCvPaths } from "@lib/cv";
-import { askEnabled } from "@lib/feature-flags";
+import { askEnabled, sameOriginApi } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
 import { siteUrl } from "@lib/site";
 
@@ -28,6 +28,8 @@ type DiscoveryResource = {
 };
 
 const byPath = (a: DiscoveryResource, b: DiscoveryResource) => a.path.localeCompare(b.path);
+
+const apiCatalogPath = "/.well-known/api-catalog";
 
 const primaryResources: readonly DiscoveryResource[] = [
   {
@@ -72,7 +74,7 @@ const primaryResources: readonly DiscoveryResource[] = [
     ],
   },
   {
-    path: "/.well-known/api-catalog",
+    path: apiCatalogPath,
     type: "application/linkset+json",
     title: "API catalog",
     description: "A machine-readable catalogue of published resources.",
@@ -251,9 +253,10 @@ export const sectionGuides: readonly DiscoveryResource[] = withoutCvPaths(
   ({ path }) => path,
 );
 
-export const resources: readonly DiscoveryResource[] = [...primaryResources, ...sectionGuides].sort(
-  byPath,
-);
+export const resources: readonly DiscoveryResource[] = [
+  ...primaryResources.filter(({ path }) => sameOriginApi || path !== apiCatalogPath),
+  ...sectionGuides,
+].sort(byPath);
 
 export function isSectionGuide(resource: DiscoveryResource): boolean {
   return sectionGuides.some((guide) => guide.path === resource.path);
