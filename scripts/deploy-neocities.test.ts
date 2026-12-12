@@ -83,6 +83,12 @@ describe("findRejectedPaths", () => {
       ]),
     ).toEqual(["_headers", "_redirects", "x.exe", "LICENSE"]);
   });
+
+  it("rejects a path containing two dots in a row, which Neocities calls invalid", () => {
+    expect(findRejectedPaths(["_astro/_...slug_.astro.js", "_astro/a.b.js"])).toEqual([
+      "_astro/_...slug_.astro.js",
+    ]);
+  });
 });
 
 describe("batchUploads", () => {

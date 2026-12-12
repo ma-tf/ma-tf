@@ -75,7 +75,7 @@ export function findRejectedPaths(paths: readonly string[]): string[] {
     const dot = name.lastIndexOf(".");
     const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 
-    return FORBIDDEN_FILES.has(name) || !ALLOWED_EXTENSIONS.has(extension);
+    return FORBIDDEN_FILES.has(name) || !ALLOWED_EXTENSIONS.has(extension) || path.includes("..");
   });
 }
 

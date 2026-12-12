@@ -99,6 +99,11 @@ export function siteConfig({ apiOrigin, outDir = "./dist" }) {
         chunkSizeWarningLimit: 570,
         rolldownOptions: {
           output: {
+            // Neocities rejects a path with "..", which a catch-all route's chunk name has.
+            sanitizeFileName: (name) =>
+              name
+                .replace(/[\u0000-\u001F"#$%&*+,:;<=>?[\]^`{|}\u007F]/g, "_")
+                .replace(/\.{2,}/g, "_"),
             codeSplitting: {
               groups: [{ name: "hls", test: /node_modules\/hls\.js/ }],
             },
