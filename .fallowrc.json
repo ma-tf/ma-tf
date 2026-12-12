@@ -13,7 +13,13 @@
     "src/features/cv/cv-page.astro",
     "src/features/cv/cv-guide.ts",
     "src/features/mcp/mcp-page.astro",
-    "src/features/discovery/static-header-inputs.ts"
+    "src/features/discovery/static-header-inputs.ts",
+    "src/features/ask/ask-route.ts",
+    "src/features/hits/hits-route.ts",
+    "src/features/mcp/catalogue-route.ts",
+    "src/features/mcp/mcp-endpoint.ts",
+    "src/features/mcp/mcp-manifest-route.ts",
+    "src/features/presence/presence-route.ts"
   ],
   "ignoreDependencies": ["cmdk", "is-agentic"],
   "ignorePatterns": [

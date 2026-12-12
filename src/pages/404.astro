@@ -65,7 +65,7 @@ const [firstSuggestion, secondSuggestion] = suggestPaths(pathname, knownPaths);
         >
           Did you mean <Link href={firstSuggestion} data-not-found-suggestion
             >{firstSuggestion}</Link
-          ><span hidden={!secondSuggestion}>
+          ><span data-not-found-alternative hidden={!secondSuggestion}>
             {" "}or <Link href={secondSuggestion} data-not-found-suggestion
               >{secondSuggestion}</Link
             ></span
@@ -110,20 +110,19 @@ const [firstSuggestion, secondSuggestion] = suggestPaths(pathname, knownPaths);
   function showRequestedPath(): void {
     const path = document.querySelector("[data-not-found-path]");
     const suggestions = document.querySelector<HTMLElement>("[data-not-found-suggestions]");
-    if (!path || !suggestions || path.textContent === location.pathname) return;
+    if (!path || !suggestions) return;
 
     path.textContent = location.pathname;
     const knownPaths = JSON.parse(suggestions.dataset.notFoundSuggestions ?? "[]") as string[];
     const found = suggestPaths(location.pathname, knownPaths);
-    const links = suggestions.querySelectorAll("a[data-not-found-suggestion]");
     suggestions.hidden = found.length === 0;
-    links.forEach((link, index) => {
-      const href = found[index];
-      if (link.parentElement && link.parentElement !== suggestions) {
-        link.parentElement.hidden = href === undefined;
-      }
-      link.setAttribute("href", href ?? "/");
-      link.textContent = href ?? "";
+    suggestions.querySelectorAll<HTMLElement>("[data-not-found-alternative]").forEach((item) => {
+      item.hidden = found.length < 2;
+    });
+    suggestions.querySelectorAll("a[data-not-found-suggestion]").forEach((link, index) => {
+      const href = found[index] ?? "";
+      link.setAttribute("href", href || "/");
+      link.textContent = href;
     });
   }
 

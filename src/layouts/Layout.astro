@@ -106,6 +106,7 @@ const pageDescription =
 <script>
 	import { startTitleResolve } from "@lib/glyph-resolve";
 	import { startGridSpotlight } from "@lib/grid-spotlight";
+	import { apiOrigin } from "@lib/feature-flags";
 	import { startHitsTracking } from "@lib/hits-tracking";
 	import { startFlight } from "@features/home/runtime/flight";
 	import { startHomeFragments } from "@features/home/runtime/fragments";
@@ -126,7 +127,7 @@ const pageDescription =
 
 	startRootState();
 	startFlight();
-	startHitsTracking();
+	if (apiOrigin !== null) startHitsTracking(apiOrigin);
 	startHomeSwitch();
 	startSfx();
 	onEveryPage(startEntranceSfx);

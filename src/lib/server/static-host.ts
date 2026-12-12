@@ -6,7 +6,7 @@ type PolicyForPages = (pages: string[]) => Promise<string>;
 
 const prerenderedErrorPages = ["src/pages/404.astro", "src/pages/500.astro"];
 
-export const notFoundFile = "not_found.html";
+const notFoundFile = "not_found.html";
 
 export const frameBuster =
   'if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.replace(window.location.href)}catch{}}';
