@@ -79,11 +79,11 @@ header), never inline text. An anchor shown only at some widths stays in the
 DOM, hidden by CSS, so the indices still line up; a cursor on a hidden anchor is
 hidden.
 
-Every live cursor is the same dot, filled with `--muted-foreground`; the relay
-sends no colour. A cursor fades in when it arrives and out when it leaves; one
+Every live cursor is the same dot as the ring cursor's own, with its shadow and
+no ring; the relay sends no colour. A cursor fades in when it arrives and out when it leaves; one
 from a page's snapshot appears without a fade. A reader who changes page moves
 along the passage, out of one page and into the other; the relay sends the
-way, never the page. On your own flight the cursors left behind ride the
+way, which can name the section, never the page. On your own flight the cursors left behind ride the
 leaving card; nothing changes until the swap.
 
 The relay rules live in `src/features/cursors/relay.ts` and the Worker in

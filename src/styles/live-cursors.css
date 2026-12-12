@@ -10,12 +10,12 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
   border-radius: 9999px;
-  background: var(--muted-foreground);
-  box-shadow: 0 0 0 2px var(--background);
+  background: var(--foreground);
+  filter: var(--ring-cursor-shadow);
   will-change: translate, transform, opacity;
 }
 

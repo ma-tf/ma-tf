@@ -1,5 +1,12 @@
 :root {
   --ring-cursor-layer: 2147483647;
+  --ring-cursor-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2))
+    drop-shadow(0 2px 6px rgb(0 0 0 / 0.25));
+}
+
+.dark {
+  --ring-cursor-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6))
+    drop-shadow(0 2px 6px rgb(0 0 0 / 0.5));
 }
 
 /* data-cursor is set only while the ring draws, so without JavaScript or after a frame throws
@@ -51,11 +58,7 @@
   left: 0;
   box-sizing: border-box;
   will-change: transform;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2)) drop-shadow(0 2px 6px rgb(0 0 0 / 0.25));
-}
-
-.dark :is([data-ring-cursor-ring], [data-ring-cursor-dot]) {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)) drop-shadow(0 2px 6px rgb(0 0 0 / 0.5));
+  filter: var(--ring-cursor-shadow);
 }
 
 [data-ring-cursor-dot] {

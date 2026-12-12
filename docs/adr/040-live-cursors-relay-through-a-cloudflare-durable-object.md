@@ -67,5 +67,5 @@ heartbeat polls every 30 s, which is far too slow for a pointer.
 - Pointer positions leave the site, so the privacy notice must say they go to
   other readers through Cloudflare and are not stored.
 - A navigation tells both rooms the way the reader went or came, as a passage
-  the relay derives from the page inventory. It never sends the path, but a
-  section's direction names the section, so the privacy notice says so.
+  the relay derives from the page inventory. It never sends the path, but the
+  direction can name the section or side, so the privacy notice says so.
