@@ -1,13 +1,8 @@
-import type { DiscoveryResource } from "@features/discovery/catalog";
-
-import { isJsonMediaType, resourceByPath } from "@features/discovery/catalog";
 import { acceptsMediaType, getAcceptedQuality, prefersMarkdown } from "@lib/accept";
 import { pagePathOfTwin } from "@lib/markdown-twin";
 
 type Representation =
   | { kind: "html" }
-  | { kind: "json-document" }
-  | { kind: "json-descriptor"; resource: DiscoveryResource }
   | { kind: "markdown-suffix"; target: URL }
   | { kind: "markdown-accept" };
 
@@ -36,13 +31,6 @@ export function selectRepresentation(url: URL, accept: string | null): Represent
     target.pathname = pagePathOfTwin(target.pathname);
 
     return { kind: "markdown-suffix", target };
-  }
-
-  const resource = resourceByPath(url.pathname);
-  if (resource && prefersJson(accept)) {
-    return isJsonMediaType(resource.type)
-      ? { kind: "json-document" }
-      : { kind: "json-descriptor", resource };
   }
 
   if (prefersMarkdown(accept)) return { kind: "markdown-accept" };

@@ -1,28 +1,27 @@
-import { resourceByPath } from "@features/discovery/catalog";
-import { describeResource } from "@features/discovery/resource-json";
+import { resourceByPath, siteUrl } from "@features/discovery/catalog";
 
 export function resourceMarkdownResponse(pathname: string): Response | undefined {
   const resource = resourceByPath(pathname);
   if (!resource) return undefined;
 
-  const descriptor = describeResource(resource);
+  const url = `${siteUrl}${resource.path}`;
   const markdown = [
-    `# ${descriptor.title}`,
+    `# ${resource.title}`,
     "",
-    descriptor.description,
+    resource.description,
     "",
-    `The canonical resource is served at ${descriptor.url} as \`${descriptor.mediaType}\`.`,
+    `The canonical resource is served at ${url} as \`${resource.type}\`.`,
     "This markdown representation summarises it with the details below.",
     "",
     "## Details",
     "",
-    `- Canonical URL: ${descriptor.url}`,
-    `- Media type: ${descriptor.mediaType}`,
-    `- Tags: ${descriptor.tags.join(", ")}`,
+    `- Canonical URL: ${url}`,
+    `- Media type: ${resource.type}`,
+    `- Tags: ${resource.tags.join(", ")}`,
     "",
     "## Representative queries",
     "",
-    ...descriptor.representativeQueries.map((query) => `- ${query}`),
+    ...resource.representativeQueries.map((query) => `- ${query}`),
     "",
   ].join("\n");
 

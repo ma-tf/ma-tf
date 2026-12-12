@@ -4,23 +4,10 @@ import { applyCacheHeaders } from "@features/discovery/cache";
 import { linkHeader } from "@features/discovery/catalog";
 import { isAgentSkillArtifactPath } from "@features/discovery/documents/agent-skills";
 import { formatMarkdownResponse } from "@features/discovery/markdown";
-import { appendVaryValue, selectRepresentation } from "@features/discovery/negotiation";
+import { selectRepresentation } from "@features/discovery/negotiation";
 import { preflightResponse, problemResponse } from "@features/discovery/problems";
-import { resourceJson } from "@features/discovery/resource-json";
 import { resourceMarkdownResponse } from "@features/discovery/resource-markdown";
 import { requestPipeline } from "@lib/server/request-pipeline";
-
-function jsonResponse(response: Response): Response {
-  const headers = new Headers(response.headers);
-  headers.set("Content-Type", "application/json; charset=utf-8");
-  appendVaryValue(headers, "Accept");
-
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
 
 function finalise(response: Response, request: Request): Response {
   response.headers.set("Link", linkHeader);
@@ -48,11 +35,6 @@ const representationResponses = {
     resourceMarkdownResponse(representation.target.pathname) ??
     formatMarkdownResponse(await next(representation.target).catch(notFoundIfPrerendered), false),
   "markdown-accept": async (next: MiddlewareNext) => formatMarkdownResponse(await next(), true),
-  "json-document": async (next: MiddlewareNext) => jsonResponse(await next()),
-  "json-descriptor": async (
-    _next: MiddlewareNext,
-    representation: Extract<Representation, { kind: "json-descriptor" }>,
-  ) => jsonResponse(resourceJson(representation.resource)),
   html: (next: MiddlewareNext) => next(),
 } as Record<
   Representation["kind"],

@@ -40,6 +40,14 @@ page, so rewriting a `.md` request to one throws, which gave a 500. A `.md`
 request that reaches the function for such a page gets a 404; any other error
 from the rewrite gives a 500.
 
+Discovery resources no longer answer `Accept: application/json` with their JSON
+document or a typed descriptor. Every discovery resource is prerendered, so the
+middleware branches that did so never ran in production, nothing consumed them,
+and the `is-agentic` agent-readiness audit ([ADR 008](008-single-discovery-module.md))
+scores none of them; the guides and OpenAPI stopped promising them. Each resource
+keeps its own media type and its markdown twin, and errors still negotiate
+`application/problem+json` and markdown.
+
 ## Consequences
 
 ### Positive
@@ -54,9 +62,8 @@ from the rewrite gives a 500.
 
 ### Negative
 
-- Prerendered output bypasses the discovery middleware's negotiation, so the
-  JSON representations of static pages are unavailable from the static copy;
-  the markdown twins, handled above, close that gap for markdown.
+- Prerendered output bypasses the discovery middleware's negotiation; the
+  markdown twins, handled above, close that gap for markdown.
 - The homepage no longer returns a 406 problem for an unsupported `Accept`.
 - Neither the edge function nor the `_headers` file takes effect under the dev
   or preview servers; check them on a Netlify deploy.

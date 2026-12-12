@@ -1,8 +1,5 @@
-import type { DiscoveryResource } from "@features/discovery/catalog";
-
 import {
   aiCatalogPath,
-  isJsonMediaType,
   mcpPath,
   registryServerPath,
   resources,
@@ -151,27 +148,6 @@ const agentSkillsIndexSchema = {
   },
 };
 
-const discoveryResourceSchema = {
-  type: "object",
-  required: ["path", "url", "mediaType", "title", "description", "tags", "representativeQueries"],
-  properties: {
-    path: { type: "string", description: "The resource's site-relative path." },
-    url: { type: "string", format: "uri", description: "The resource's canonical absolute URL." },
-    mediaType: {
-      type: "string",
-      description: "The media type the canonical resource is served with.",
-    },
-    title: { type: "string", description: "The resource's human-readable title." },
-    description: { type: "string", description: "What the resource is for." },
-    tags: { type: "array", items: { type: "string" }, description: "Discovery tags." },
-    representativeQueries: {
-      type: "array",
-      items: { type: "string" },
-      description: "The kinds of query the resource answers.",
-    },
-  },
-};
-
 const specialPathSchemas: Record<string, Record<string, unknown>> = {
   [registryServerPath]: { $ref: "#/components/schemas/McpServer" },
   [aiCatalogPath]: { $ref: "#/components/schemas/Ard" },
@@ -186,12 +162,6 @@ const mediaTypeSchemas: Record<string, Record<string, unknown>> = {
   "application/json": { $ref: "#/components/schemas/AgentSkillsIndex" },
   "application/vnd.oai.openapi+json;version=3.1": { type: "object", additionalProperties: true },
 };
-
-function responseSchemaFor(resource: DiscoveryResource): Record<string, unknown> {
-  const schema = specialPathSchemas[resource.path] ?? mediaTypeSchemas[resource.type];
-  if (schema) return schema;
-  throw new Error(`No OpenAPI response schema is defined for media type "${resource.type}"`);
-}
 
 function problemContent() {
   return {
@@ -385,7 +355,7 @@ export function buildOpenApiDocument() {
         askEnabled
           ? `Requests are not metered, except POST /ask and the ask_site tool on POST /mcp, which share one budget of ${askRateLimit.quota} requests per minute per client. Metered responses return the RateLimit, RateLimit-Policy, RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset headers, and a 429 adds Retry-After.`
           : "Requests are not metered."
-      } Every machine-readable resource is available as application/json: the canonical document for JSON resources, and a typed descriptor for the others.`,
+      }`,
     },
     components: {
       parameters: {
@@ -402,7 +372,7 @@ export function buildOpenApiDocument() {
           in: "header",
           required: false,
           description:
-            "The representation the client accepts. Pages are available as text/html or text/markdown. Each machine-readable resource is served with the media type documented in its 200 response, or as application/json when the client asks for it: the canonical document for JSON resources, and a typed descriptor for the others. Error responses follow the same negotiation, returning application/problem+json for JSON clients and text/markdown for markdown clients. Clients that state no preference, whether by a */* Accept header or no Accept header at all, receive application/problem+json for errors. A request whose Accept header matches none of these returns application/problem+json with status 406.",
+            "The representation the client accepts. Pages are available as text/html or text/markdown. Each discovery resource is served with the media type documented in its 200 response. Error responses follow the same negotiation, returning application/problem+json for JSON clients and text/markdown for markdown clients. Clients that state no preference, whether by a */* Accept header or no Accept header at all, receive application/problem+json for errors. A request whose Accept header matches none of these returns application/problem+json with status 406.",
           schema: { type: "string" },
         },
       },
@@ -449,7 +419,6 @@ export function buildOpenApiDocument() {
       schemas: {
         AgentSkillsIndex: agentSkillsIndexSchema,
         Ard: ardSchema,
-        DiscoveryResource: discoveryResourceSchema,
         Linkset: linksetSchema,
         LinksetReference: linksetReferenceSchema,
         McpServer: mcpServerSchema,
@@ -470,6 +439,12 @@ export function buildOpenApiDocument() {
             .split("-")
             .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
             .join("");
+          const schema = specialPathSchemas[resource.path] ?? mediaTypeSchemas[resource.type];
+          if (!schema) {
+            throw new Error(
+              `No OpenAPI response schema is defined for media type "${resource.type}"`,
+            );
+          }
 
           return [
             resource.path,
@@ -491,12 +466,7 @@ export function buildOpenApiDocument() {
                       Sunset: { $ref: "#/components/headers/Sunset" },
                     },
                     content: {
-                      [resource.type]: { schema: responseSchemaFor(resource) },
-                      "application/json": {
-                        schema: isJsonMediaType(resource.type)
-                          ? responseSchemaFor(resource)
-                          : { $ref: "#/components/schemas/DiscoveryResource" },
-                      },
+                      [resource.type]: { schema },
                     },
                   },
                   "404": {
