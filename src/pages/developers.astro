@@ -12,6 +12,7 @@ import {
   DevelopersTitle,
 } from "@features/developers/developers";
 import { askEnabled } from "@lib/feature-flags";
+import { mcpServerPagePath } from "@lib/page-inventory";
 import { StillLifeBackground } from "@components/still-life-background";
 import { stillLifeScroll } from "@components/still-life-hero";
 import { ScrollCue } from "@components/scroll-cue";
@@ -20,7 +21,7 @@ import { CDN_BASE } from "@lib/cdn";
 ---
 
 <Layout
-  title="m4t.tf developers"
+  title="m4t.tf API for developers"
   description="The machine-readable interface of m4t.tf: retrieval, errors, versioning, rate limits, and the MCP server."
 >
   <div class="relative w-full self-center max-w-480 md:overflow-hidden border-l">
@@ -32,7 +33,7 @@ import { CDN_BASE } from "@lib/cdn";
       />
       <DevelopersHeader>
         <DevelopersTitle>
-          <span class="sr-only">m4t.tf </span>developers
+          <span class="sr-only">m4t.tf API for </span>developers
         </DevelopersTitle>
         <ScrollCue />
         <DevelopersIntro>
@@ -43,7 +44,9 @@ import { CDN_BASE } from "@lib/cdn";
             askEnabled && (
               <>
                 {" "}
-                An MCP server is also published at{" "}
+                An{" "}
+                <Link href={mcpServerPagePath} className="underline underline-offset-2">MCP server</Link>{" "}
+                is also published at{" "}
                 <Link href={mcpPath} className="underline underline-offset-2">/mcp</Link>
                 .
               </>

@@ -55,6 +55,7 @@ for every visitor, whichever way the flag is set.
 ## Applied To
 
 - `src/features/cv/`
+- `src/features/mcp/` (the MCP server page, under `PUBLIC_ASK_ENABLED`)
 - `astro.config.mjs`
 - `scripts/generate-cv-pdf.mts`
 - `package.json`

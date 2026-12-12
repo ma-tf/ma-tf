@@ -3,6 +3,8 @@ import { agentSkillMarkdown } from "@features/discovery/documents/agent-skills";
 import { buildArd } from "@features/discovery/documents/ard";
 import { buildDevelopersLlmsTxt, buildLlmsTxt } from "@features/discovery/documents/llms";
 import { buildOpenApiDocument } from "@features/discovery/documents/openapi";
+import { staticPages } from "@features/discovery/page-entries";
+import { mcpServerPagePath, pageOf } from "@lib/page-inventory";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@lib/feature-flags", async (importOriginal) => ({
@@ -49,5 +51,10 @@ describe("ask disabled", () => {
 
     expect(paths).not.toHaveProperty("/ask");
     expect(paths).not.toHaveProperty("/mcp");
+  });
+
+  it("omits the MCP server page from the page inventory and the sitemap pages", () => {
+    expect(pageOf(mcpServerPagePath)).toBeUndefined();
+    expect(staticPages.some(({ path }) => path === mcpServerPagePath)).toBe(false);
   });
 });

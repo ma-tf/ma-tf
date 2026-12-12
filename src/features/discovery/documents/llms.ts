@@ -8,6 +8,7 @@ import {
 import { staticPages } from "@features/discovery/page-entries";
 import { cvPath, cvPublished } from "@lib/cv";
 import { askEnabled } from "@lib/feature-flags";
+import { mcpServerPagePath } from "@lib/page-inventory";
 import { profile } from "@lib/profile";
 import { askRateLimit } from "@lib/server/rate-limits";
 
@@ -45,6 +46,7 @@ const mcpSectionLines = askEnabled
       "",
       `- [MCP server](${siteUrl}${mcpPath}): Streamable HTTP, pinned to revision \`2026-07-28\`.`,
       `- [MCP server card](${siteUrl}/.well-known/mcp/server-card.json): the card describing this MCP server.`,
+      `- [MCP server documentation](${siteUrl}${mcpServerPagePath}): its tools, resources, rate limit, and client setup.`,
       "",
     ]
   : [];

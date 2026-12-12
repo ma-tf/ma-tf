@@ -44,6 +44,8 @@ const section = (text: string, heading: string) => {
 
 const serverCardUrl = `${siteUrl}/.well-known/mcp/server-card.json`;
 
+const mcpServerPageUrl = `${siteUrl}/developers/mcp`;
+
 describe("section guides", () => {
   it("registers every guide as a discovery resource", () => {
     for (const guide of sectionGuides) {
@@ -86,6 +88,11 @@ describe("buildLlmsTxt", () => {
 
     expect(mcp).toContain(`${siteUrl}/mcp`);
     expect(mcp).toContain(serverCardUrl);
+    expect(mcp).toContain(`(${mcpServerPageUrl})`);
+  });
+
+  it("lists the MCP server page among the pages", () => {
+    expect(section(buildLlmsTxt(), "## Pages")).toContain(`- [MCP server](${mcpServerPageUrl})`);
   });
 });
 
@@ -144,6 +151,7 @@ describe("buildDevelopersLlmsTxt", () => {
 
     expect(mcp).toContain(`${siteUrl}/mcp`);
     expect(mcp).toContain(serverCardUrl);
+    expect(mcp).toContain(`(${mcpServerPageUrl})`);
   });
 });
 

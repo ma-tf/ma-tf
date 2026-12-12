@@ -30,7 +30,7 @@ _Avoid_: subpage
 
 **Supplementary page**:
 A page about the site or its owner, outside the sections: About, CV, Contact,
-Privacy or Developers.
+Privacy, Developers or the MCP server page.
 _Avoid_: side page, sideways page
 
 **Page inventory**:

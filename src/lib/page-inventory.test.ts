@@ -1,6 +1,7 @@
 import { HOME_TITLE_GLYPH_OFFSETS, HOME_TITLE_LETTERS } from "@lib/home-load";
 import {
   exploreLinks,
+  mcpServerPagePath,
   pageAccent,
   pageOf,
   placeOf,
@@ -10,7 +11,12 @@ import {
   sitePages,
   type Place,
 } from "@lib/page-inventory";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("@lib/feature-flags", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lib/feature-flags")>()),
+  askEnabled: true,
+}));
 
 const SECTION_PATHS = ["/blog", "/projects", "/photography", "/vignettes", "/graphics", "/music"];
 const section = (path: string, depth: 0 | 1 = 0): Place => ({
@@ -66,6 +72,10 @@ describe("placeOf", () => {
     expect(placeOf("/developers")).toEqual(row(4));
   });
 
+  it("puts the MCP server page one step past Developers", () => {
+    expect(placeOf(mcpServerPagePath)).toEqual(row(5));
+  });
+
   it("gives a page outside the world no place", () => {
     for (const path of NOWHERE) expect(placeOf(path)).toBeUndefined();
   });
@@ -101,7 +111,7 @@ describe("links", () => {
     for (const { path } of sections) expect(sectionLinks(path)).toHaveLength(sections.length);
   });
 
-  it("keeps Projects out of the site navigation and the explore links", () => {
+  it("keeps Projects and the MCP server page out of the site navigation and the explore links", () => {
     expect(siteNavLinks.map(({ label }) => label)).toEqual([
       "Home",
       "About",
@@ -130,6 +140,13 @@ describe("pageOf", () => {
     expect(pageOf("/blog/design")?.path).toBe("/blog");
     expect(pageOf("/vignettes/first")?.path).toBe("/vignettes");
     expect(pageOf("/posts/hello")?.path).toBe("/blog");
+  });
+
+  it("finds the MCP server page under Developers", () => {
+    expect(pageOf(mcpServerPagePath)).toMatchObject({
+      label: "MCP server",
+      parent: "/developers",
+    });
   });
 
   it("finds nothing for paths outside the inventory", () => {

@@ -1,0 +1,157 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { Link } from "@components/link";
+import { mcpPath, siteUrl } from "@features/discovery/catalog";
+import {
+  Developers,
+  DevelopersCard,
+  DevelopersContent,
+  DevelopersHeader,
+  DevelopersIntro,
+  DevelopersTitle,
+} from "@features/developers/developers";
+import { listResourceMetadata } from "@features/mcp/catalogue";
+import { askToolDescription, askToolName, askToolTitle } from "@features/mcp/identity";
+import { McpServerConnection } from "@features/mcp/mcp-server";
+import { StillLifeBackground } from "@components/still-life-background";
+import { stillLifeScroll } from "@components/still-life-hero";
+import { ScrollCue } from "@components/scroll-cue";
+import { askRateLimit } from "@lib/server/rate-limits";
+import { CDN_BASE } from "@lib/cdn";
+
+const endpoint = `${siteUrl}${mcpPath}`;
+const resources = await listResourceMetadata();
+const guides = resources.filter(({ name }) => name.endsWith("llms.txt"));
+const skills = resources.filter(({ name }) => name.startsWith("agent-skills/"));
+const pageCount = resources.length - guides.length - skills.length;
+const clientConfig = JSON.stringify(
+  { mcpServers: { "m4t-tf": { type: "http", url: endpoint } } },
+  null,
+  2,
+);
+---
+
+<Layout title="m4t.tf MCP server">
+  <div class="relative w-full self-center max-w-480 md:overflow-hidden border-l">
+    <Developers>
+      <StillLifeBackground
+        baseUrl={`${CDN_BASE}/about`}
+        {...stillLifeScroll}
+        className="sticky top-0 col-start-1 row-start-1 h-lvh"
+      />
+      <DevelopersHeader>
+        <DevelopersTitle>
+          <span class="sr-only">m4t.tf </span>MCP server
+        </DevelopersTitle>
+        <ScrollCue />
+        <DevelopersIntro>
+          m4t.tf publishes a Model Context Protocol server at{" "}
+          <Link href={mcpPath} className="underline underline-offset-2">{endpoint}</Link>.
+          It answers questions from the content published on the site and serves its
+          pages as resources, with no API key or sign-in.
+        </DevelopersIntro>
+      </DevelopersHeader>
+
+      <McpServerConnection className="hidden md:block md:col-span-3 md:col-start-7 md:row-start-1 md:self-end animation-delay-2300" />
+
+      <DevelopersContent>
+        <McpServerConnection className="animation-delay-2300 md:hidden" />
+
+        <section
+          data-parallax={40}
+          class="text-base leading-relaxed flex flex-col gap-12 md:flex-row md:items-start md:gap-8 md:text-xs"
+        >
+          <DevelopersCard data-parallax={10} className="animation-delay-2450">
+            <div class="relative flex flex-col px-4 pb-4 pt-6 leading-relaxed md:px-2 md:pb-2 md:pt-4">
+              <h2
+                class="absolute left-4 top-0 -mt-2 text-xs font-semibold tracking-wider uppercase md:left-2 md:animate-fade-up md:animation-delay-3050"
+              >
+                Tools
+              </h2>
+              <p class="md:animate-fade-up md:animation-delay-3650">
+                <code>{askToolName}</code> ({askToolTitle}): {askToolDescription} Send
+                the question as <code>query.text</code>, and{" "}
+                <code>prefer.mode</code> as <code>list</code> or{" "}
+                <code>summarize</code>. It is read-only.
+              </p>
+            </div>
+          </DevelopersCard>
+
+          <DevelopersCard data-parallax={15} className="animation-delay-2600">
+            <div class="relative flex flex-col px-4 pb-4 pt-6 leading-relaxed md:px-2 md:pb-2 md:pt-4">
+              <h2
+                class="absolute left-4 top-0 -mt-2 text-xs font-semibold tracking-wider uppercase md:left-2 md:animate-fade-up md:animation-delay-3200"
+              >
+                Resources
+              </h2>
+              <p class="md:animate-fade-up md:animation-delay-3800">
+                Every published page ({pageCount} in all) as markdown, the
+                agent guides{" "}
+                {
+                  guides.map((guide, index) => (
+                    <>
+                      {index > 0 && ", "}
+                      <code>{guide.name}</code>
+                    </>
+                  ))
+                }
+                , and the Agent Skills{" "}
+                {
+                  skills.map((skill, index) => (
+                    <>
+                      {index > 0 && ", "}
+                      <code>{skill.title}</code>
+                    </>
+                  ))
+                }
+                . Each resource is addressed by its canonical URL.
+              </p>
+            </div>
+          </DevelopersCard>
+
+          <DevelopersCard data-parallax={20} className="animation-delay-2750">
+            <div class="relative flex flex-col px-4 pb-4 pt-6 leading-relaxed md:px-2 md:pb-2 md:pt-4">
+              <h2
+                class="absolute left-4 top-0 -mt-2 text-xs font-semibold tracking-wider uppercase md:left-2 md:animate-fade-up md:animation-delay-3350"
+              >
+                Rate limit
+              </h2>
+              <p class="md:animate-fade-up md:animation-delay-3950">
+                <code>{askToolName}</code> calls are metered at{" "}
+                <code>{askRateLimit.quota}</code> requests per{" "}
+                {askRateLimit.windowSeconds} seconds per client, shared with{" "}
+                <code>POST /ask</code>, and return <code>429 Too Many Requests</code>{" "}
+                with <code>Retry-After</code> once past it. Listing and reading
+                resources is unmetered.
+              </p>
+            </div>
+          </DevelopersCard>
+        </section>
+
+        <DevelopersCard data-parallax={20} className="animation-delay-2900">
+          <div class="relative flex flex-col px-4 pb-4 pt-6 leading-relaxed md:px-2 md:pb-2 md:pt-4">
+            <h2
+              class="absolute left-4 top-0 -mt-2 text-xs font-semibold tracking-wider uppercase md:left-2 md:animate-fade-up md:animation-delay-3500"
+            >
+              Client setup
+            </h2>
+            <pre
+              class="overflow-x-auto text-base leading-relaxed md:text-xs md:animate-fade-up md:animation-delay-4100"><code>{clientConfig}</code></pre>
+          </div>
+        </DevelopersCard>
+
+        <p
+          data-parallax={20}
+          data-typewriter
+          data-typewriter-delay="4100"
+          class="text-base leading-relaxed md:mb-8 md:text-xs md:animate-fade-up md:animation-delay-4100"
+        >
+          The server describes its own tools and resources over the protocol. See{" "}
+          <Link href="/developers" className="underline underline-offset-2">/developers</Link> for the rest of the
+          interface, and{" "}
+          <Link href="/llms.txt" className="underline underline-offset-2">/llms.txt</Link> for everything the site publishes.
+        </p>
+      </DevelopersContent>
+    </Developers>
+  </div>
+</Layout>

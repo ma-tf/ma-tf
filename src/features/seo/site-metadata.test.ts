@@ -6,7 +6,12 @@ import {
   siteIdentity,
   siteJsonLd,
 } from "@features/seo/site-metadata";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("@lib/feature-flags", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lib/feature-flags")>()),
+  askEnabled: true,
+}));
 
 type Node = Record<string, unknown>;
 
@@ -101,7 +106,7 @@ describe("siteJsonLd", () => {
     expect(serviceNode["url"]).toBe(`${siteUrl}${service.contactPath}`);
   });
 
-  it("builds breadcrumbs from parent sections and skips dynamic slugs", () => {
+  it("builds breadcrumbs from parent sections and pages and skips dynamic slugs", () => {
     expect(nodeOfType(graphFor(), "BreadcrumbList")["itemListElement"]).toEqual([
       { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
     ]);
@@ -130,6 +135,12 @@ describe("siteJsonLd", () => {
       { "@type": "ListItem", position: 2, name: "Projects", item: `${siteUrl}/projects` },
     ]);
 
+    expect(nodeOfType(graphFor("/developers/mcp"), "BreadcrumbList")["itemListElement"]).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+      { "@type": "ListItem", position: 2, name: "Developers", item: `${siteUrl}/developers` },
+      { "@type": "ListItem", position: 3, name: "MCP server", item: `${siteUrl}/developers/mcp` },
+    ]);
+
     expect(nodeOfType(graphFor("/nothing-here"), "BreadcrumbList")["itemListElement"]).toEqual([
       { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
     ]);
@@ -144,6 +155,7 @@ const NAMED_PATHS = {
   "/contact": "Contact",
   "/cv": "CV",
   "/developers": "Developers",
+  "/developers/mcp": "MCP server",
   "/graphics": "Graphics",
   "/music": "Music",
   "/photography": "Photography",

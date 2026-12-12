@@ -12,6 +12,7 @@
     "src/features/faq/ask-tool.ts",
     "src/features/cv/cv-page.astro",
     "src/features/cv/cv-guide.ts",
+    "src/features/mcp/mcp-page.astro",
     "src/features/discovery/static-header-inputs.ts"
   ],
   "ignoreDependencies": ["cmdk", "is-agentic"],

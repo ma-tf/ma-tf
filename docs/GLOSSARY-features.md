@@ -51,7 +51,8 @@ _Avoid_: slide, swipe
 
 **Row**:
 The line of supplementary pages' spheres through the homepage's, one step
-apart: CV to its left; About, Contact, Privacy and Developers to its right.
+apart: CV to its left; About, Contact, Privacy, Developers and the MCP server
+page to its right.
 _Avoid_: strip, carousel, track
 
 **Place**:

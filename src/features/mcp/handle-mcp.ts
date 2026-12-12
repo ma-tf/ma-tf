@@ -11,6 +11,7 @@ import { askInputSchema, askOutputSchema, type AskInput } from "@features/mcp/as
 import {
   askToolAnnotations,
   askToolDescription,
+  askToolName,
   askToolTitle,
   serverInstructions,
   serverName,
@@ -35,7 +36,7 @@ const createServer: McpServerFactory = async () => {
   );
 
   server.registerTool(
-    "ask_site",
+    askToolName,
     {
       title: askToolTitle,
       description: askToolDescription,

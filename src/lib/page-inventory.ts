@@ -1,4 +1,5 @@
 import { cvPath, withoutCvPaths } from "@lib/cv";
+import { askEnabled } from "@lib/feature-flags";
 import { ownerName } from "@lib/owner";
 
 type SectionWash = "emerald" | "plum" | "ember" | "blue" | "cyan" | "taupe";
@@ -10,7 +11,7 @@ type PageLink = { label: string; href: string };
 type SitePage = { path: string; label: string; description: string; discoverable: boolean } & (
   | { kind: "homepage" }
   | { kind: "section"; wash: SectionWash; subpagePrefix?: string }
-  | { kind: "supplementary"; slot: number }
+  | { kind: "supplementary"; slot: number; parent?: string }
 );
 
 type Section = Extract<SitePage, { kind: "section" }>;
@@ -74,6 +75,8 @@ const SECTIONS = [
 
 type Each<Items extends readonly unknown[], T> = { readonly [K in keyof Items]: T };
 
+export const mcpServerPagePath = "/developers/mcp";
+
 export type PerSection<T> = Each<typeof SECTIONS, T>;
 
 export const sections: readonly Section[] = SECTIONS;
@@ -119,6 +122,19 @@ const allPages: readonly SitePage[] = [
     kind: "supplementary",
     slot: 4,
   },
+  ...(askEnabled
+    ? [
+        {
+          path: mcpServerPagePath,
+          label: "MCP server",
+          description: "the MCP server: endpoint, tools, resources, rate limit, and client setup",
+          discoverable: true,
+          kind: "supplementary",
+          slot: 5,
+          parent: "/developers",
+        } as const,
+      ]
+    : []),
   {
     path: "/privacy",
     label: "Privacy",
@@ -134,7 +150,7 @@ export const sitePages: readonly SitePage[] = withoutCvPaths(allPages, ({ path }
 const linkTo = ({ label, path }: SitePage): PageLink => ({ label, href: path });
 
 export const siteNavLinks: PageLink[] = sitePages
-  .filter(({ discoverable }) => discoverable)
+  .filter((page) => page.discoverable && !(page.kind === "supplementary" && page.parent))
   .map(linkTo);
 
 export const exploreLinks: PageLink[] = sections

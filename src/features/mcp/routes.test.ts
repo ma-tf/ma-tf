@@ -1,0 +1,49 @@
+import { mcpRoutes, mcpServerPageRoute } from "@features/mcp/routes";
+import { mcpServerPagePath } from "@lib/page-inventory";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+let root: string;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "mcp-routes-"));
+});
+
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await rm(root, { recursive: true, force: true });
+});
+
+function injectedPatterns(): string[] {
+  const injectRoute = vi.fn<(route: { pattern: string; entrypoint: string }) => void>();
+  const setup = mcpRoutes().hooks["astro:config:setup"] as unknown as (options: {
+    command: string;
+    config: { root: URL };
+    injectRoute: typeof injectRoute;
+  }) => void;
+
+  setup({ command: "build", config: { root: pathToFileURL(`${root}/`) }, injectRoute });
+
+  return injectRoute.mock.calls.map(([route]) => route.pattern);
+}
+
+describe("mcpRoutes", () => {
+  it("injects the MCP server page while the ask flag is on", () => {
+    vi.stubEnv("PUBLIC_ASK_ENABLED", "true");
+
+    expect(injectedPatterns()).toEqual([mcpServerPagePath]);
+  });
+
+  it("injects nothing while the ask flag is off", () => {
+    vi.stubEnv("PUBLIC_ASK_ENABLED", "false");
+
+    expect(injectedPatterns()).toEqual([]);
+  });
+
+  it("serves the page at the path the page inventory lists", () => {
+    expect(mcpServerPageRoute).toBe(mcpServerPagePath);
+  });
+});

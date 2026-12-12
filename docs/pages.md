@@ -21,6 +21,10 @@
 
 ## Sections
 
+A page under a supplementary page, such as the MCP server page under Developers,
+names it as `parent`, which keeps the page out of the site navigation and adds
+its parent to the breadcrumbs.
+
 A new section joins the sections in the page inventory
 (`src/lib/page-inventory.ts`); the type check then flags each `PerSection` table
 it must join. An opaque full-page background hides the sphere backdrop at rest.
