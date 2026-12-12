@@ -109,6 +109,23 @@ describe("createCursorLayer", () => {
     layer.dispose();
   });
 
+  it("follows an anchor that keeps moving after the reader's pointer moves", () => {
+    const layer = createCursorLayer(host);
+    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+
+    window.dispatchEvent(new PointerEvent("pointermove"));
+    step();
+    for (let frame = 1; frame <= 5; frame++) {
+      rect = { ...rect, left: 100 + frame * 2, top: 200 - frame };
+      step();
+      expect(at("a1")).toEqual({ x: 300 + frame * 2, y: 250 - frame });
+    }
+
+    for (let frame = 0; frame < 5; frame++) step();
+    expect(frames.size).toBe(0);
+    layer.dispose();
+  });
+
   it("hides a cursor whose anchor is not rendered and shows it again once it is", () => {
     const layer = createCursorLayer(host);
     rect = { left: 0, top: 0, width: 0, height: 0 };

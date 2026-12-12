@@ -8,6 +8,9 @@ const TIME_CONSTANT_MS = 50;
 const SNAP_PX = 0.5;
 const FALLBACK_FRAME_MS = 16;
 const MAX_CURSORS = 20;
+// The reader's pointer parallax starts on the frame after the pointer event, so allow one still
+// frame before deciding the anchors have stopped.
+const QUIET_FRAMES = 2;
 
 type Cursor = { dot: HTMLElement; position: Position; current: Point | null; target: Point | null };
 
@@ -32,38 +35,59 @@ function draw({ dot, current }: Cursor) {
   if (current) dot.style.transform = `translate(${current.x}px, ${current.y}px)`;
 }
 
-function aim(cursor: Cursor, snap: boolean) {
-  cursor.target = project(cursor.position);
-  cursor.dot.hidden = cursor.target === null;
-  if (cursor.target && (snap || !cursor.current)) {
-    cursor.current = { ...cursor.target };
+// "follow" carries the dot along with an anchor that moved under it, keeping any easing in flight.
+function aim(cursor: Cursor, how: "snap" | "ease" | "follow"): boolean {
+  const previous = cursor.target;
+  const next = project(cursor.position);
+  cursor.target = next;
+  cursor.dot.hidden = next === null;
+  const moved = next?.x !== previous?.x || next?.y !== previous?.y;
+  if (!next) return moved;
+  if (how === "snap" || !cursor.current) {
+    cursor.current = { ...next };
+    draw(cursor);
+  } else if (how === "follow" && previous && moved) {
+    cursor.current = {
+      x: cursor.current.x + next.x - previous.x,
+      y: cursor.current.y + next.y - previous.y,
+    };
     draw(cursor);
   }
+  return moved;
 }
 
 export function createCursorLayer(host: HTMLElement): CursorLayer {
   const cursors = new Map<string, Cursor>();
   let frame = 0;
   let last = 0;
+  let quiet = 0;
 
   const tick = (time: number) => {
     const elapsed = last ? time - last : FALLBACK_FRAME_MS;
     last = time;
     frame = 0;
+    let moved = false;
     for (const cursor of cursors.values()) {
+      if (aim(cursor, "follow")) moved = true;
       if (settled(cursor) || !cursor.current || !cursor.target) continue;
       cursor.current = easeToward(cursor.current, cursor.target, elapsed);
       draw(cursor);
     }
-    if ([...cursors.values()].some((cursor) => !settled(cursor))) {
+    quiet = moved ? 0 : quiet + 1;
+    if (quiet < QUIET_FRAMES || [...cursors.values()].some((cursor) => !settled(cursor))) {
       frame = requestAnimationFrame(tick);
     } else {
       last = 0;
     }
   };
 
+  const wake = () => {
+    quiet = 0;
+    if (!frame && cursors.size > 0) frame = requestAnimationFrame(tick);
+  };
+
   const reproject = () => {
-    for (const cursor of cursors.values()) aim(cursor, true);
+    for (const cursor of cursors.values()) aim(cursor, "snap");
   };
 
   const remove = (id: string) => {
@@ -78,6 +102,7 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
 
   window.addEventListener("scroll", reproject, { passive: true });
   window.addEventListener("resize", reproject);
+  window.addEventListener("pointermove", wake, { passive: true });
 
   return {
     show(id, hue, position) {
@@ -92,7 +117,7 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
         cursors.set(id, cursor);
       }
       cursor.position = position;
-      aim(cursor, false);
+      aim(cursor, "ease");
       if (!frame && !settled(cursor)) frame = requestAnimationFrame(tick);
     },
     remove,
@@ -103,6 +128,7 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
       clear();
       window.removeEventListener("scroll", reproject);
       window.removeEventListener("resize", reproject);
+      window.removeEventListener("pointermove", wake);
     },
   };
 }

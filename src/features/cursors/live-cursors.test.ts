@@ -50,6 +50,8 @@ function setVisibility(state: DocumentVisibilityState) {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
+const FRAME_MS = 16;
+
 const dots = () => document.querySelectorAll("[data-live-cursor]");
 
 beforeEach(() => {
@@ -112,6 +114,45 @@ describe("startLiveCursors", () => {
 
     await vi.advanceTimersByTimeAsync(500);
     expect(socket.sent).toHaveLength(2);
+  });
+
+  it("measures a still pointer again while its anchor moves, and stops once it settles", async () => {
+    const prose = document.querySelector("p") as HTMLElement;
+    let left = 100;
+    vi.spyOn(prose, "getBoundingClientRect").mockImplementation(
+      () => ({ left, top: 100, width: 100, height: 100 }) as DOMRect,
+    );
+    document.elementFromPoint = vi.fn(() => prose);
+    start();
+    socket.open();
+
+    move(150, 150);
+    expect(socket.sent).toEqual(["m0,0.5,0.5"]);
+
+    left = 90;
+    await vi.advanceTimersByTimeAsync(100 + FRAME_MS);
+    expect(socket.sent).toEqual(["m0,0.5,0.5", "m0,0.6,0.5"]);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(socket.sent).toHaveLength(2);
+  });
+
+  it("keeps measuring an anchor that drifts too slowly to change one frame", async () => {
+    const prose = document.querySelector("p") as HTMLElement;
+    let left = 100;
+    vi.spyOn(prose, "getBoundingClientRect").mockImplementation(
+      () => ({ left, top: 100, width: 100, height: 100 }) as DOMRect,
+    );
+    document.elementFromPoint = vi.fn(() => prose);
+    start();
+    socket.open();
+
+    move(150, 150);
+    for (let check = 0; check < 5; check++) {
+      left -= 0.04;
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(socket.sent.at(-1)).toBe("m0,0.502,0.5");
   });
 
   it("tells the relay when the pointer leaves the window", () => {

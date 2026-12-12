@@ -5,6 +5,7 @@ import {
   encodePage,
   GONE_FRAME,
   parseServerFrame,
+  type Position,
   RELAY_PARTY,
   RELAY_ROOM,
   relayUrl,
@@ -55,8 +56,11 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   let ready = false;
   let pointer: { x: number; y: number } | null = null;
   let dirty = false;
+  let lastFrame: string | null = null;
+  let measured: Position | null = null;
   let lastSent = -Infinity;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let frame = 0;
 
   const send = (text: string) => {
     if (socket.readyState === WebSocket.OPEN) socket.send(text);
@@ -64,16 +68,36 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
 
   const flush = () => {
     timer = undefined;
-    if (!pointer || !dirty) return;
+    frame = 0;
     dirty = false;
-    lastSent = Date.now();
-    send(encodeMove(positionAt(pointer.x, pointer.y)));
+    if (!pointer || socket.readyState !== WebSocket.OPEN) return;
+    const position = positionAt(pointer.x, pointer.y);
+    const moving =
+      position.anchor !== measured?.anchor ||
+      position.x !== measured.x ||
+      position.y !== measured.y;
+    measured = position;
+    const move = encodeMove(position);
+    if (move !== lastFrame) {
+      lastFrame = move;
+      lastSent = Date.now();
+      socket.send(move);
+    }
+    // Parallax keeps easing an anchor under a pointer that has stopped, so measure until it
+    // settles. Measuring in a frame means a still anchor is not just a slow renderer's skipped one.
+    if (moving) timer = setTimeout(followUp, SEND_INTERVAL_MS);
+  };
+
+  const followUp = () => {
+    timer = undefined;
+    if (dirty) flush();
+    else frame = requestAnimationFrame(flush);
   };
 
   const schedule = () => {
     if (!pointer) return;
     dirty = true;
-    if (timer !== undefined) return;
+    if (timer !== undefined || frame) return;
     const wait = lastSent + SEND_INTERVAL_MS - Date.now();
     if (wait <= 0) flush();
     else timer = setTimeout(flush, wait);
@@ -81,6 +105,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
 
   const forget = () => {
     ready = false;
+    lastFrame = null;
     layer?.clear();
   };
 
@@ -100,6 +125,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   };
 
   const onOpen = () => {
+    lastFrame = null;
     lastSent = -Infinity;
     schedule();
   };
@@ -126,6 +152,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   const onPointerOut = (event: PointerEvent) => {
     if (event.relatedTarget) return;
     pointer = null;
+    lastFrame = null;
     send(GONE_FRAME);
   };
 
@@ -146,6 +173,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   return () => {
     stopPages();
     clearTimeout(timer);
+    cancelAnimationFrame(frame);
     socket.removeEventListener("message", onMessage);
     socket.removeEventListener("open", onOpen);
     socket.removeEventListener("close", onClose);

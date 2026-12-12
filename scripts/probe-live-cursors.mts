@@ -6,6 +6,8 @@ const DEV_RELAY_PORT = "8799";
 const SENDER = { width: 1440, height: 900 };
 const RECEIVER = { width: 800, height: 900 };
 const FRACTION = { x: 0.25, y: 0.5 };
+// Pointer parallax eases an anchor for a second or two after the pointer stops.
+const SETTLE_MS = 3000;
 
 const [base = "http://127.0.0.1:4321", ...flags] = process.argv.slice(2);
 const flag = (name: string) =>
@@ -44,10 +46,20 @@ async function dot(page: Page) {
   return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-async function pointAt(page: Page, fraction: typeof FRACTION) {
+async function anchorBox(page: Page) {
   const box = await page.locator("[data-cursor-anchor]").first().boundingBox();
   if (!box) throw new Error("No cursor anchor on the page");
+  return box;
+}
+
+async function pointAt(page: Page, fraction: typeof FRACTION) {
+  const box = await anchorBox(page);
   return { x: box.x + fraction.x * box.width, y: box.y + fraction.y * box.height };
+}
+
+async function fractionAt(page: Page, point: typeof FRACTION) {
+  const box = await anchorBox(page);
+  return { x: (point.x - box.x) / box.width, y: (point.y - box.y) / box.height };
 }
 
 const browser = await chromium.launch();
@@ -59,13 +71,14 @@ try {
   const target = await pointAt(sender.page, FRACTION);
   await sender.page.mouse.move(target.x - 40, target.y - 40);
   await sender.page.mouse.move(target.x, target.y, { steps: 5 });
-  await receiver.page.waitForTimeout(800);
-  const expected = await pointAt(receiver.page, FRACTION);
+  await receiver.page.waitForTimeout(SETTLE_MS);
+  const settled = await fractionAt(sender.page, target);
+  const expected = await pointAt(receiver.page, settled);
   const landed = await dot(receiver.page);
 
   await receiver.page.mouse.wheel(0, 120);
   await receiver.page.waitForTimeout(400);
-  const expectedAfterScroll = await pointAt(receiver.page, FRACTION);
+  const expectedAfterScroll = await pointAt(receiver.page, await fractionAt(sender.page, target));
   const afterScroll = await dot(receiver.page);
 
   await sender.page.locator(`a[href="${nextPath}"]:visible`).first().click();
@@ -74,6 +87,7 @@ try {
   const afterSenderLeft = await dot(receiver.page);
 
   const report = {
+    senderFraction: settled,
     landed,
     expected,
     offPx: landed && Math.hypot(landed.x - expected.x, landed.y - expected.y),
