@@ -920,7 +920,6 @@ describe("PhotographyGridIsland step crossfade", () => {
 
     await press("ArrowRight");
     show(2000, 3000);
-    preferReducedMotion(false);
     act(() => {
       for (const listener of reducedMotionChanged) listener();
     });
@@ -1213,6 +1212,47 @@ describe("PhotographyGridIsland swipe follow", () => {
     expect(carried()).toBe(0);
   });
 
+  it("peeks the photograph it is dragged towards in beside the frame, and only that one", async () => {
+    await openWhole();
+
+    await drag(-40);
+    expect(peeking()).toEqual(["https://cdn.example/Passage.webp"]);
+    await drag(40, { from: -40 });
+    expect(peeking()).toEqual(["https://cdn.example/Underground_1.webp"]);
+
+    await lift(10);
+    await settle();
+    expect(peeking()).toEqual([]);
+  });
+
+  it("peeks at nothing for a mouse, a step button, a zoomed page or reduced motion", async () => {
+    const viewport = Object.assign(new EventTarget(), { scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    await openWhole();
+
+    await drag(-40, { pointerType: "mouse" });
+    expect(peeking()).toEqual([]);
+    await lift(-40, { pointerType: "mouse" });
+    await drag(-40, { target: button("Next photograph") });
+    expect(peeking()).toEqual([]);
+    await lift(-40, { target: button("Next photograph") });
+    act(() => {
+      viewport.scale = 2;
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await drag(-40);
+    expect(peeking()).toEqual([]);
+  });
+
+  it("peeks at nothing under reduced motion", async () => {
+    preferReducedMotion();
+    await openWhole();
+
+    await drag(-40);
+
+    expect(peeking()).toEqual([]);
+  });
+
   it("still closes on a tap and returns focus to the last-shown thumbnail after a swipe", async () => {
     await openWhole();
     await swipe({ dx: -80 });
@@ -1314,7 +1354,15 @@ function frameWidth() {
 }
 
 function photographs() {
-  return Array.from(dialog().querySelectorAll<HTMLImageElement>("[data-bracket-aperture] img"));
+  return Array.from(
+    dialog().querySelectorAll<HTMLImageElement>("[data-bracket-aperture-image] img"),
+  );
+}
+
+function peeking() {
+  return Array.from(
+    dialog().querySelectorAll<HTMLImageElement>("[data-bracket-aperture-neighbour] img"),
+  ).map((image) => image.getAttribute("src"));
 }
 
 function phase() {

@@ -2,6 +2,7 @@ import {
   bracketApertureFrame,
   bracketAperturePhase,
   fitBracketAperture,
+  placeBracketApertureNeighbour,
 } from "@features/photography/bracket-aperture-layout";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -103,5 +104,28 @@ describe("bracketAperturePhase", () => {
 
   it("stays whole once open while a stepped-to photo loads", () => {
     expect(bracketAperturePhase({ ...settled, fitted: false, opened: true })).toBe("whole");
+  });
+});
+
+describe("placeBracketApertureNeighbour", () => {
+  const stage = { width: 390, height: 700 };
+  const frame = { left: 14, top: 84, width: 362, height: 533 };
+
+  it("places the next photograph past the frame's right edge, fitted to its own shape", () => {
+    expect(placeBracketApertureNeighbour(stage, frame, { width: 3000, height: 2000 }, 1)).toEqual({
+      left: 392,
+      top: 236,
+      width: 342,
+      height: 228,
+    });
+  });
+
+  it("places the previous photograph before the frame's left edge", () => {
+    expect(placeBracketApertureNeighbour(stage, frame, { width: 2000, height: 3000 }, -1)).toEqual({
+      left: -344,
+      top: 94,
+      width: 342,
+      height: 513,
+    });
   });
 });

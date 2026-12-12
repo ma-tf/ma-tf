@@ -65,11 +65,13 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
   const [position, setPosition] = useState(0);
   const triggers = useRef<(HTMLButtonElement | null)[]>([]);
   const shown = ordered[position];
+  const [previous, next] = STEP_DELTAS.map(
+    (delta) => ordered[stepPosition(position, delta, ordered.length)],
+  );
   const neighbours = new Set(
-    STEP_DELTAS.flatMap((delta) => {
-      const photograph = ordered[stepPosition(position, delta, ordered.length)];
-      return photograph && photograph !== shown ? [photograph.src] : [];
-    }),
+    [previous, next].flatMap((photograph) =>
+      photograph && photograph !== shown ? [photograph.src] : [],
+    ),
   );
 
   return (
@@ -121,6 +123,11 @@ export function PhotographyGridIsland({ photographs }: { photographs: readonly P
       {shown && (
         <PhotographyDialog
           photograph={shown}
+          neighbours={
+            previous && next && previous !== shown
+              ? { previous: previous.src, next: next.src }
+              : undefined
+          }
           place={{ position, count: ordered.length }}
           onStep={(delta) => setPosition((current) => stepPosition(current, delta, ordered.length))}
           open={open}

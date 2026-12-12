@@ -7,6 +7,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vite-
 
 const SRC = "https://cdn.example/photo.webp";
 const NEXT = "https://cdn.example/next.webp";
+const PREVIOUS = "https://cdn.example/previous.webp";
+const NEIGHBOURS = { previous: PREVIOUS, next: NEXT };
 const ALT = "Underground 1";
 const STAGE = { width: 1440, height: 700 };
 const elementAnimate = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
@@ -328,13 +330,112 @@ describe("BracketAperture", () => {
     expect(host.querySelector("[data-bracket-aperture-leaving]")).toBeNull();
     expect(frameLeft()).toBe(509);
   });
+
+  it("peeks the next photograph in past the frame's right edge on a drag left", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(20);
+    expect(neighbour()?.style.getPropertyValue("--left")).toBe("");
+
+    loadNeighbour(2000, 3000);
+
+    const peek = neighbour();
+    expect(peek?.querySelector("img")?.getAttribute("src")).toBe(NEXT);
+    expect(peek?.parentElement).toBe(host.querySelector("[data-bracket-aperture-drag]"));
+    expect(peek?.closest("[data-bracket-aperture-frame]")).toBeNull();
+    expect(peek?.style.getPropertyValue("--left")).toBe("1199px");
+    expect(peek?.style.getPropertyValue("--width")).toBe("403px");
+    expect(offset()).toBe(-60);
+    expect(brackets()).toHaveLength(4);
+  });
+
+  it("peeks the previous photograph in before the frame's left edge on a drag right", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: 60, outcome: "follow" });
+    loadNeighbour(3000, 2000);
+
+    expect(neighbour()?.querySelector("img")?.getAttribute("src")).toBe(PREVIOUS);
+    expect(neighbour()?.style.getPropertyValue("--left")).toBe("-665px");
+  });
+
+  it("takes the neighbour back off-stage with the spring-back, then lets it go", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(20);
+    loadNeighbour(2000, 3000);
+
+    drag(SWIPE_REST);
+    await elapse(100);
+    expect(neighbour()).not.toBeNull();
+    expect(offset()).toBeLessThan(0);
+
+    await elapse(600);
+    expect(offset()).toBe(0);
+    expect(neighbour()).toBeNull();
+  });
+
+  it("fades the neighbour out with the carry-off while the next crossfades in at the centre", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -80, outcome: "follow" });
+    loadNeighbour(2000, 3000);
+
+    drag({ offset: -80, outcome: "step" }, NEXT);
+    expect(neighbour()).toBeNull();
+    const peek = host.querySelector<HTMLElement>('[data-bracket-aperture-leaving="neighbour"]');
+    expect(peek?.querySelector("img")?.getAttribute("src")).toBe(NEXT);
+    load(2000, 3000);
+    await elapse(75);
+    expect(translateX(peek?.firstElementChild)).toBeLessThan(-80);
+    expect(photo().getAttribute("src")).toBe(NEXT);
+
+    await elapse(85);
+    expect(host.querySelector("[data-bracket-aperture-leaving]")).toBeNull();
+    expect(frameLeft()).toBe(509);
+  });
+
+  it("peeks at nothing while the photo opens or under reduced motion", async () => {
+    render();
+    load(3000, 2000);
+    drag({ offset: -60, outcome: "follow" });
+    expect(neighbour()).toBeNull();
+
+    act(() => root.unmount());
+    root = createRoot(host);
+    setReduced(true);
+    render();
+    load(3000, 2000);
+    drag({ offset: -60, outcome: "follow" });
+    expect(neighbour()).toBeNull();
+  });
 });
+
+function neighbour() {
+  return host.querySelector<HTMLElement>("[data-bracket-aperture-neighbour]");
+}
+
+function loadNeighbour(width: number, height: number) {
+  const image = neighbour()?.querySelector("img");
+  if (!image) throw new Error("no neighbour");
+  Object.defineProperty(image, "naturalWidth", { value: width });
+  Object.defineProperty(image, "naturalHeight", { value: height });
+  act(() => {
+    image.dispatchEvent(new Event("load"));
+  });
+}
 
 function drag(state: SwipeDrag, src = SRC) {
   act(() =>
     root.render(
       <div>
-        <BracketAperture src={src} alt={ALT} active drag={state} />
+        <BracketAperture src={src} alt={ALT} active drag={state} neighbours={NEIGHBOURS} />
       </div>,
     ),
   );

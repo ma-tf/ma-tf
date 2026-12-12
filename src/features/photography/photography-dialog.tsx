@@ -19,6 +19,7 @@ const STEP_KEYS: Partial<Record<string, StepDelta>> = { ArrowLeft: -1, ArrowRigh
 
 export function PhotographyDialog({
   photograph: { title, camera, film, src },
+  neighbours,
   place: { position, count },
   onStep,
   open,
@@ -27,6 +28,7 @@ export function PhotographyDialog({
   onClose,
 }: {
   photograph: Photograph;
+  neighbours?: { previous: string; next: string } | undefined;
   place: { position: number; count: number };
   onStep: (delta: StepDelta) => void;
   open: boolean;
@@ -89,7 +91,14 @@ export function PhotographyDialog({
           className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom data-zoomed:touch-auto"
           {...swipe.stage}
         >
-          <BracketAperture key={openCount} src={src} alt={title} active={open} drag={swipe.drag} />
+          <BracketAperture
+            key={openCount}
+            src={src}
+            alt={title}
+            active={open}
+            drag={swipe.drag}
+            neighbours={neighbours}
+          />
           <div className="absolute top-1/2 left-2 flex -translate-y-1/2 md:left-6">
             <Button variant="ghost" size="icon" onClick={() => swipe.step(-1)}>
               <CaretLeftIcon />

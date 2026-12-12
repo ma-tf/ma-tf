@@ -3,6 +3,7 @@ export type Rect = { left: number; top: number; width: number; height: number };
 export type BracketAperturePhase = "loading" | "failed" | "revealing" | "whole";
 
 const BRACKET_APERTURE_GAP = 10;
+const NEIGHBOUR_GAP = 16;
 
 const NARROW_STAGE = 768;
 const NARROW_INSET = 24;
@@ -30,6 +31,18 @@ export function bracketApertureFrame(image: Rect): Rect {
     width: image.width + BRACKET_APERTURE_GAP * 2,
     height: image.height + BRACKET_APERTURE_GAP * 2,
   };
+}
+
+export function placeBracketApertureNeighbour(
+  stage: Size,
+  frame: Rect,
+  image: Size,
+  side: -1 | 1,
+): Rect {
+  const fit = fitBracketAperture(stage, image);
+  const left =
+    side > 0 ? frame.left + frame.width + NEIGHBOUR_GAP : frame.left - NEIGHBOUR_GAP - fit.width;
+  return { ...fit, left };
 }
 
 export function bracketAperturePhase({
