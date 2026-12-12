@@ -9,10 +9,11 @@ crawlers land on, and leave the homepage unloaded until Enter.
 ## Decision
 
 The homepage renders the **greeting overlay** in its own HTML and shows it on
-the first arrival at `/`, however it is reached, while the homepage hydrates
-behind it. The first-visit decision is a **greeted** mark in `localStorage`,
-made before paint and again on client navigations, and automated browsers are
-never greeted. The overlay is excluded from the homepage's Markdown twin and the
+a first visit that lands on `/`, while the homepage hydrates behind it. A
+first visit that lands on any other page sets the **greeted** mark at once, so
+going home afterwards skips the greeting. The first-visit decision is that mark
+in `localStorage`, read before paint and again on client navigations, and
+automated browsers are never greeted. The overlay is excluded from the homepage's Markdown twin and the
 ask corpus. `/greeting` remains as a page of its own.
 
 ## Considered Options

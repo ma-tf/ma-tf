@@ -18,6 +18,11 @@ export const VISIT_SCRIPT = `(() => {
     try {
       if (!localStorage.getItem(${JSON.stringify(GREETED_KEY)})) document.documentElement.dataset.greeting = "";
     } catch {}
+  } else if (path !== ${JSON.stringify(GREETED_PATH)}) {
+    // Arriving anywhere but the homepage is a visit: going home afterwards skips the greeting.
+    try {
+      localStorage.setItem(${JSON.stringify(GREETED_KEY)}, "1");
+    } catch {}
   }
   let visited = [];
   try {

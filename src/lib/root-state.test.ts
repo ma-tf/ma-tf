@@ -162,6 +162,17 @@ describe("the greeting", () => {
     expect(greeting()).toBeUndefined();
   });
 
+  it("skips the greeting at home after a first landing elsewhere", () => {
+    runVisitScript("/about");
+    const home = nextDocument();
+    carryRootState(home, new URL("https://m4t.tf/"));
+    expect(greeting(home)).toBeUndefined();
+
+    sessionStorage.clear();
+    runVisitScript("/");
+    expect(greeting()).toBeUndefined();
+  });
+
   it("stops greeting once greeted, even in a new session", () => {
     markGreeted();
     sessionStorage.clear();
