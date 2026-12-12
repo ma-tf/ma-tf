@@ -1,12 +1,20 @@
 import { representationMap } from "@features/discovery/representations";
 import { cvGuidePath, withoutCvPaths } from "@lib/cv";
-import { askEnabled, sameOriginApi } from "@lib/feature-flags";
+import { apiOrigin, askEnabled, sameOriginApi } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
 import { siteUrl } from "@lib/site";
 
 export { siteUrl };
 
 export const mcpPath = "/mcp";
+
+export const askPath = "/ask";
+
+export const apiUrl = apiOrigin || siteUrl;
+
+export function apiHref(path: string): string {
+  return `${apiOrigin ?? ""}${path}`;
+}
 
 export const mcpServerCardPath = "/.well-known/mcp/server-card.json";
 
@@ -281,7 +289,7 @@ export function resourceByRel(rel: string): DiscoveryResource {
 }
 
 const serviceDocLink = `<${siteUrl}/developers>; rel="service-doc"; type="text/html"`;
-const mcpLink = `<${mcpPath}>; rel="mcp"`;
+const mcpLink = `<${apiHref(mcpPath)}>; rel="mcp"`;
 
 export const linkHeader = [
   serviceDocLink,

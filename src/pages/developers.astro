@@ -1,7 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { Link } from "@components/link";
-import { mcpPath } from "@features/discovery/catalog";
+import { apiHref, askPath, mcpPath } from "@features/discovery/catalog";
 import {
   Developers,
   DevelopersCard,
@@ -47,7 +47,7 @@ import { CDN_BASE } from "@lib/cdn";
                 An{" "}
                 <Link href={mcpServerPagePath} className="underline underline-offset-2">MCP</Link>{" "}
                 server is also published at{" "}
-                <Link href={mcpPath} className="underline underline-offset-2">/mcp</Link>
+                <Link href={apiHref(mcpPath)} className="underline underline-offset-2">{apiHref(mcpPath)}</Link>
                 .
               </>
             )
@@ -77,8 +77,8 @@ import { CDN_BASE } from "@lib/cdn";
                   askEnabled && (
                     <>
                       {" "}
-                      <code>POST /ask</code> and the <code>ask</code> tool on{" "}
-                      <code>POST /mcp</code> are metered at{" "}
+                      <code>POST {apiHref(askPath)}</code> and the <code>ask</code> tool on{" "}
+                      <code>POST {apiHref(mcpPath)}</code> are metered at{" "}
                       <code>{askRateLimit.quota}</code> requests per minute per
                       client and return <code>429 Too Many Requests</code> with{" "}
                       <code>Retry-After</code> once past it. Metered responses

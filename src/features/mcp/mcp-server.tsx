@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { Link } from "@components/link";
 import { DevelopersCard } from "@features/developers/developers";
-import { mcpPath, mcpServerCardPath, siteUrl } from "@features/discovery/catalog";
+import { apiHref, apiUrl, mcpPath, mcpServerCardPath } from "@features/discovery/catalog";
 import { buildMcpServerCard } from "@features/discovery/documents/mcp-server-card";
 
 export function McpServerConnection({ className, ...props }: ComponentProps<"div">) {
@@ -10,7 +10,7 @@ export function McpServerConnection({ className, ...props }: ComponentProps<"div
   const rows = [
     {
       key: "endpoint",
-      value: <Link href={mcpPath}>{`${siteUrl}${mcpPath}`}</Link>,
+      value: <Link href={apiHref(mcpPath)}>{`${apiUrl}${mcpPath}`}</Link>,
       note: "endpoint, POST only",
     },
     {

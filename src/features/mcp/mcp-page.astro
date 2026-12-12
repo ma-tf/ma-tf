@@ -1,7 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { Link } from "@components/link";
-import { mcpPath, siteUrl } from "@features/discovery/catalog";
+import { apiHref, apiUrl, askPath, mcpPath } from "@features/discovery/catalog";
 import {
   Developers,
   DevelopersCard,
@@ -19,7 +19,7 @@ import { ScrollCue } from "@components/scroll-cue";
 import { askRateLimit, askToolName } from "@lib/server/rate-limits";
 import { CDN_BASE } from "@lib/cdn";
 
-const endpoint = `${siteUrl}${mcpPath}`;
+const endpoint = `${apiUrl}${mcpPath}`;
 const { pages, guides, skills } = await listResourceGroups();
 const clientConfig = JSON.stringify(
   { mcpServers: { "m4t-tf": { type: "http", url: endpoint } } },
@@ -43,7 +43,7 @@ const clientConfig = JSON.stringify(
         <ScrollCue />
         <DevelopersIntro>
           m4t.tf publishes a Model Context Protocol server at{" "}
-          <Link href={mcpPath} className="underline underline-offset-2">{endpoint}</Link>.
+          <Link href={apiHref(mcpPath)} className="underline underline-offset-2">{endpoint}</Link>.
           It answers questions from the content published on the site and serves its
           pages as resources, with no API key or sign-in.
         </DevelopersIntro>
@@ -117,7 +117,7 @@ const clientConfig = JSON.stringify(
                 <code>{askToolName}</code> calls are metered at{" "}
                 <code>{askRateLimit.quota}</code> requests per{" "}
                 {askRateLimit.windowSeconds} seconds per client, shared with{" "}
-                <code>POST /ask</code>, and return <code>429 Too Many Requests</code>{" "}
+                <code>POST {apiHref(askPath)}</code>, and return <code>429 Too Many Requests</code>{" "}
                 with <code>Retry-After</code> once past it. Listing and reading
                 resources is unmetered.
               </p>

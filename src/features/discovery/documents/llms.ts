@@ -1,4 +1,7 @@
 import {
+  apiHref,
+  apiUrl,
+  askPath,
   isSectionGuide,
   mcpPath,
   mcpServerCardPath,
@@ -34,7 +37,7 @@ const machineReadableFiles = resources
 
 const rateLimitLines = askEnabled
   ? [
-      `\`POST /ask\` and the \`ask_site\` tool on \`POST /mcp\` are metered at ${askRateLimit.quota} requests`,
+      `\`POST ${apiHref(askPath)}\` and the \`ask_site\` tool on \`POST ${apiHref(mcpPath)}\` are metered at ${askRateLimit.quota} requests`,
       "per minute per client, sharing one budget, and return `429 Too Many Requests`",
       "with `Retry-After` past it. Metered responses carry `RateLimit`, `RateLimit-Policy`,",
       "`RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` headers.",
@@ -45,7 +48,7 @@ const mcpSectionLines = askEnabled
   ? [
       "## MCP",
       "",
-      `- [MCP server](${siteUrl}${mcpPath}): Streamable HTTP, pinned to revision \`2026-07-28\`.`,
+      `- [MCP server](${apiUrl}${mcpPath}): Streamable HTTP, pinned to revision \`2026-07-28\`.`,
       `- [MCP server card](${siteUrl}${mcpServerCardPath}): the card describing this MCP server.`,
       `- [MCP server documentation](${siteUrl}${mcpServerPagePath}): its tools, resources, rate limit, and client setup.`,
       "",

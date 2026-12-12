@@ -9,6 +9,16 @@ describe("metaPolicy", () => {
     expect(policy).not.toContain("frame-ancestors");
     expect(policy).toContain("default-src 'self'");
   });
+
+  it("adds the API origin to connect-src and nowhere else", async () => {
+    const policy = metaPolicy(await policyForPages([]), ["https://m4t.tf"]);
+    const connect = policy.split("; ").find((entry) => entry.startsWith("connect-src "));
+
+    expect(connect?.split(" ")).toContain("https://m4t.tf");
+    expect(policy.split(" ").filter((source) => source.startsWith("https://m4t.tf"))).toHaveLength(
+      1,
+    );
+  });
 });
 
 describe("withPagePolicy", () => {

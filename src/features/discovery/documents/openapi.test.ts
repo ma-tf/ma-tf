@@ -62,6 +62,11 @@ describe("buildOpenApiDocument", () => {
     );
   });
 
+  it("serves the ask and mcp endpoints from the document's own origin", () => {
+    expect(document.paths[ASK_PATH]).not.toHaveProperty("servers");
+    expect(document.paths[MCP_PATH]).not.toHaveProperty("servers");
+  });
+
   it("documents the ask endpoint with its rate limit", () => {
     const post = paths[ASK_PATH]?.post;
 

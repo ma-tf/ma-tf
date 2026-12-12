@@ -1,4 +1,4 @@
-import { resources, siteUrl } from "@features/discovery/catalog";
+import { apiUrl, mcpPath, resources, siteUrl } from "@features/discovery/catalog";
 import { askEnabled } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
 
@@ -6,7 +6,7 @@ const mcpServerEntry = {
   identifier: "urn:air:m4t.tf:server:mcp",
   displayName: "m4t.tf MCP server",
   type: "application/mcp-server-card+json",
-  url: `${siteUrl}/mcp`,
+  url: `${apiUrl}${mcpPath}`,
   description: "Ask questions answered from the content published on m4t.tf.",
   tags: ["ask", "site-content"],
   capabilities: ["ask"],

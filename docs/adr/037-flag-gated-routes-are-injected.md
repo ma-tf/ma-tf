@@ -31,7 +31,9 @@ for every visitor, whichever way the flag is set.
   `/.well-known/mcp`) live in their feature folders too. `serverRoutes` in
   `src/lib/server/server-routes.ts` injects them only when the API is
   same-origin; the static target (`astro.config.neocities.mjs`) has no adapter
-  and no such routes. `/mcp-catalogue.json` is injected only under `astro dev`.
+  and no such routes, and calls them on `https://m4t.tf` instead, so its
+  discovery documents name them by absolute URL. `/mcp-catalogue.json` is
+  injected only under `astro dev`.
 - Code that links to the route takes its absence from the page inventory or the
   discovery catalogue where it can, and from `src/lib/cv.ts` otherwise.
 

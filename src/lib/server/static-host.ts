@@ -15,10 +15,13 @@ export const frameBuster =
 
 const frameBusterTag = `<script>${frameBuster}</script>`;
 
-export function metaPolicy(headerPolicy: string): string {
+export function metaPolicy(headerPolicy: string, connectSources: readonly string[] = []): string {
   return headerPolicy
     .split("; ")
     .filter((directive) => !directive.startsWith("frame-ancestors"))
+    .map((directive) =>
+      directive.startsWith("connect-src ") ? [directive, ...connectSources].join(" ") : directive,
+    )
     .join("; ");
 }
 
@@ -28,7 +31,10 @@ export function withPagePolicy(html: string, policy: string): string {
   return `${doctype}<meta http-equiv="Content-Security-Policy" content="${policy}">${frameBusterTag}${html.slice(doctype.length)}`;
 }
 
-export function staticHost(policyForPages: PolicyForPages): AstroIntegration {
+export function staticHost(
+  policyForPages: PolicyForPages,
+  { connectSources = [] }: { connectSources?: readonly string[] } = {},
+): AstroIntegration {
   return {
     name: "static-host",
     hooks: {
@@ -52,6 +58,7 @@ export function staticHost(policyForPages: PolicyForPages): AstroIntegration {
         );
         const policy = metaPolicy(
           await policyForPages([...pages.map(({ html }) => html), frameBusterTag]),
+          connectSources,
         );
 
         await Promise.all(

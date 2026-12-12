@@ -1,4 +1,4 @@
-import { mcpPath, siteUrl } from "@features/discovery/catalog";
+import { apiUrl, mcpPath, siteUrl } from "@features/discovery/catalog";
 import { serverInstructions, serverVersion } from "@features/mcp/identity";
 
 const serverCardName = "tf.m4t/mcp";
@@ -11,11 +11,11 @@ export function buildMcpServerCard() {
     kind: "docs",
     description: "Answers questions from the content published on m4t.tf.",
     icon: `${siteUrl}/favicon.png`,
-    url: `${siteUrl}${mcpPath}`,
-    serverUrl: `${siteUrl}${mcpPath}`,
+    url: `${apiUrl}${mcpPath}`,
+    serverUrl: `${apiUrl}${mcpPath}`,
     transport: "streamable-http",
     protocolVersion: "2026-07-28",
-    remotes: [{ type: "streamable-http", url: `${siteUrl}${mcpPath}` }],
+    remotes: [{ type: "streamable-http", url: `${apiUrl}${mcpPath}` }],
     instructions: serverInstructions,
     capabilities: { tools: true, resources: true },
   };

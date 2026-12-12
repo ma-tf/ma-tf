@@ -1,4 +1,4 @@
-import { mcpPath, siteUrl } from "@features/discovery/catalog";
+import { apiUrl, mcpPath, siteUrl } from "@features/discovery/catalog";
 import { serverVersion } from "@features/mcp/identity";
 
 export function buildMcpRegistryServer() {
@@ -9,6 +9,6 @@ export function buildMcpRegistryServer() {
     description: "Answers questions from the content published on m4t.tf.",
     version: serverVersion,
     websiteUrl: `${siteUrl}/developers`,
-    remotes: [{ type: "streamable-http", url: `${siteUrl}${mcpPath}` }],
+    remotes: [{ type: "streamable-http", url: `${apiUrl}${mcpPath}` }],
   };
 }

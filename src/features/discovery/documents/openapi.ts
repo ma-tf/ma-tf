@@ -1,12 +1,14 @@
 import {
   aiCatalogPath,
+  apiHref,
+  askPath,
   mcpPath,
   registryServerPath,
   resources,
   siteUrl,
 } from "@features/discovery/catalog";
 import { problemSchema } from "@features/discovery/problems";
-import { askEnabled } from "@lib/feature-flags";
+import { apiOrigin, askEnabled } from "@lib/feature-flags";
 import { askRateLimit, rateLimitPolicyValue } from "@lib/server/rate-limits";
 
 const linksetReferenceSchema = {
@@ -435,6 +437,8 @@ const jsonRpcResponseSchema = {
   ],
 };
 
+const apiServers = apiOrigin ? { servers: [{ url: apiOrigin }] } : {};
+
 export function buildOpenApiDocument() {
   return {
     openapi: "3.1.0",
@@ -443,7 +447,7 @@ export function buildOpenApiDocument() {
       version: "0.1.0",
       description: `Machine-readable resources published by m4t.tf. Clients may send the API-Version header to declare the API compatibility version they expect. The current API version is 1. Deprecated resources return RFC 9745 Deprecation and RFC 8594 Sunset response headers and stay available for at least six months after the deprecation date. ${
         askEnabled
-          ? `Requests are not metered, except POST /ask and the ask_site tool on POST /mcp, which share one budget of ${askRateLimit.quota} requests per minute per client. Metered responses return the RateLimit, RateLimit-Policy, RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset headers, and a 429 adds Retry-After.`
+          ? `Requests are not metered, except POST ${apiHref(askPath)} and the ask_site tool on POST ${apiHref(mcpPath)}, which share one budget of ${askRateLimit.quota} requests per minute per client. Metered responses return the RateLimit, RateLimit-Policy, RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset headers, and a 429 adds Retry-After.`
           : "Requests are not metered."
       }`,
     },
@@ -588,7 +592,12 @@ export function buildOpenApiDocument() {
           ];
         }),
       ),
-      ...(askEnabled ? { "/ask": { post: askOperation }, [mcpPath]: { post: mcpOperation } } : {}),
+      ...(askEnabled
+        ? {
+            [askPath]: { ...apiServers, post: askOperation },
+            [mcpPath]: { ...apiServers, post: mcpOperation },
+          }
+        : {}),
     },
   };
 }

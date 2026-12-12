@@ -7,7 +7,7 @@ import { getCollection } from "astro:content";
 import { ClientRouter } from "astro:transitions";
 import { CDN_BASE } from "@lib/cdn";
 import { SphereBackdrop } from "@features/home/sphere";
-import { mcpPath, resourceByRel } from "@features/discovery/catalog";
+import { apiHref, mcpPath, resourceByRel } from "@features/discovery/catalog";
 import { askEnabled, liveCursors } from "@lib/feature-flags";
 import { pageAccent, type PageAccent } from "@lib/page-inventory";
 import { VISIT_SCRIPT } from "@lib/root-state";
@@ -161,7 +161,7 @@ const pageDescription =
 		<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
 		<link rel="ard" href={ard.path} type={ard.type} />
 		<link rel="agent-skills" href={agentSkills.path} type={agentSkills.type} />
-		{askEnabled && <link rel="mcp" href={mcpPath} />}
+		{askEnabled && <link rel="mcp" href={apiHref(mcpPath)} />}
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content={pageTitle} />
 		<meta property="og:description" content={pageDescription} />

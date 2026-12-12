@@ -79,7 +79,10 @@ export function siteConfig({ apiOrigin, outDir = "./dist" }) {
             serverRoutes(),
             staticOutput(htmlToMarkdown, { headerName: cspHeaderName, policyForPages }),
           ]
-        : [staticOutput(htmlToMarkdown), staticHost(policyForPages)]),
+        : [
+            staticOutput(htmlToMarkdown),
+            staticHost(policyForPages, { connectSources: apiOrigin ? [apiOrigin] : [] }),
+          ]),
     ],
     vite: {
       define: {

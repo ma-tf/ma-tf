@@ -1,3 +1,4 @@
+import { apiHref, apiUrl, askPath, mcpPath } from "@features/discovery/catalog";
 import { cvGuidePath, cvPath, cvPublished } from "@lib/cv";
 import { askEnabled, sameOriginApi } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
@@ -58,7 +59,7 @@ const skills: readonly AgentSkill[] = [
       "m4t.tf is machine-readable. Every resource is an unauthenticated GET.",
       ...(askEnabled
         ? [
-            `Requests are not metered, except \`POST /ask\` and the \`ask_site\` tool on \`POST /mcp\`, which`,
+            `Requests are not metered, except \`POST ${apiHref(askPath)}\` and the \`ask_site\` tool on \`POST ${apiHref(mcpPath)}\`, which`,
             `share one budget of ${askRateLimit.quota} requests per minute per client.`,
           ]
         : ["Requests are not metered."]),
@@ -79,7 +80,7 @@ const skills: readonly AgentSkill[] = [
         ? [
             "## MCP",
             "",
-            "An MCP server speaks Streamable HTTP at https://m4t.tf/mcp, pinned to revision",
+            `An MCP server speaks Streamable HTTP at ${apiUrl}${mcpPath}, pinned to revision`,
             "`2026-07-28`. It exposes the `ask_site` tool and the site's content, and is advertised",
             "as the ARD entry `urn:air:m4t.tf:server:mcp`.",
             "",
