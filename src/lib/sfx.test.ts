@@ -187,7 +187,7 @@ describe("playSfx", () => {
   it("starts the sound once", async () => {
     const { playSfx } = await setup("");
 
-    playSfx();
+    playSfx("up");
 
     expect(starts).toHaveBeenCalledTimes(1);
   });
@@ -196,12 +196,12 @@ describe("playSfx", () => {
     const { playSfx, setSfxMuted } = await setup("");
 
     setSfxMuted(true);
-    playSfx();
+    playSfx("up");
 
     expect(starts).not.toHaveBeenCalled();
 
     setSfxMuted(false);
-    playSfx();
+    playSfx("up");
 
     expect(starts).toHaveBeenCalledTimes(1);
   });
@@ -210,7 +210,7 @@ describe("playSfx", () => {
     setActivation(false);
     const { playSfx } = await setup("");
 
-    playSfx();
+    playSfx("up");
 
     expect(starts).not.toHaveBeenCalled();
   });
@@ -219,7 +219,7 @@ describe("playSfx", () => {
     state = "suspended";
     const { playSfx } = await setup("");
 
-    playSfx();
+    playSfx("up");
     await Promise.resolve();
 
     expect(resume).toHaveBeenCalledTimes(1);
@@ -254,7 +254,7 @@ describe("playSfx", () => {
 
     expect(sampleRates.toSorted((a, b) => a - b)).toEqual([
       16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000, 16_000,
-      16_000, 24_000, 24_000, 48_000,
+      24_000, 24_000, 48_000,
     ]);
   });
 
@@ -273,7 +273,7 @@ describe("playSfx", () => {
   it("fades out the oldest voice when a fifth sound starts", async () => {
     const { playSfx } = await setup("");
 
-    for (const name of ["up", "down", "hover", "default"] as const) {
+    for (const name of ["up", "down", "hover", "pill"] as const) {
       playSfx(name);
       wait(100);
     }
@@ -282,7 +282,7 @@ describe("playSfx", () => {
 
     playSfx("up");
 
-    expect(played).toEqual([2, 3, 4, 1, 2]);
+    expect(played).toEqual([2, 3, 4, 9, 2]);
     expect(stops).toHaveBeenCalledTimes(1);
     expect(stops).toHaveBeenCalledWith(2, 0.04);
   });
@@ -290,11 +290,11 @@ describe("playSfx", () => {
   it("collapses triggers inside the minimum interval", async () => {
     const { playSfx } = await setup("");
 
-    playSfx();
+    playSfx("up");
     wait(20);
-    playSfx();
+    playSfx("up");
     wait(100);
-    playSfx();
+    playSfx("up");
 
     expect(starts).toHaveBeenCalledTimes(2);
   });
@@ -306,7 +306,7 @@ describe("playSfx", () => {
     );
     const { playSfx } = await setup("");
 
-    playSfx();
+    playSfx("up");
 
     expect(starts).not.toHaveBeenCalled();
   });
@@ -315,7 +315,7 @@ describe("playSfx", () => {
     window.AudioContext = undefined as unknown as typeof AudioContext;
     const { playSfx } = await setup("");
 
-    expect(() => playSfx()).not.toThrow();
+    expect(() => playSfx("up")).not.toThrow();
     expect(starts).not.toHaveBeenCalled();
   });
 });
@@ -325,7 +325,7 @@ describe("volume", () => {
     const { playSfx, sfxClip, SFX_VOLUME } = await setup("");
     const clips = spyClips();
 
-    playSfx();
+    playSfx("up");
     sfxClip("/bird.ogg").play();
 
     expect(gains[0]?.gain.value).toBeCloseTo(0.2 * SFX_VOLUME);
@@ -398,7 +398,7 @@ describe("detune", () => {
   it("leaves interaction sounds at their pitch", async () => {
     const { playSfx } = await setup("");
 
-    playSfx();
+    playSfx("up");
 
     expect(sources[0]?.detune.value).toBe(0);
   });
@@ -626,7 +626,7 @@ describe("holdLoop", () => {
     const { holdLoop, playSfx } = await setup("");
 
     const release = holdLoop("resolve");
-    for (const name of ["up", "down", "hover", "default"] as const) {
+    for (const name of ["up", "down", "hover", "pill"] as const) {
       playSfx(name);
       wait(100);
     }
@@ -771,7 +771,8 @@ describe("sfxClip", () => {
 });
 
 describe("startSfx hover", () => {
-  const markup = '<div id="host" data-sfx="hover"><span id="child">a</span></div>';
+  const markup =
+    '<div id="host" data-sfx="hover" data-sfx-enter="hover"><span id="child">a</span></div>';
 
   it("plays once per entry and ignores moves between descendants", async () => {
     const { find } = await setup(markup);
@@ -819,7 +820,7 @@ describe("startSfx hover", () => {
 describe("startSfx focus and click", () => {
   it("plays on focus only for focus-visible targets with the focus token", async () => {
     const { find } = await setup(
-      '<button id="both" data-sfx="hover focus"></button><button id="hover" data-sfx="hover"></button>',
+      '<button id="both" data-sfx="hover focus" data-sfx-enter="hover"></button><button id="hover" data-sfx="hover" data-sfx-enter="hover"></button>',
     );
 
     focus(find("both"), false);
@@ -834,7 +835,7 @@ describe("startSfx focus and click", () => {
 
   it("plays on a click inside a click host only", async () => {
     const { find } = await setup(
-      '<button data-sfx="click"><span id="inside">a</span></button><button id="other" data-sfx="hover"></button>',
+      '<button data-sfx="click"><span id="inside">a</span></button><button id="other" data-sfx="hover" data-sfx-enter="hover"></button>',
     );
 
     find("other").click();
@@ -852,7 +853,9 @@ describe("startSfx focus and click", () => {
   });
 
   it("plays one of the four clicks at random on a click inside a press host", async () => {
-    const { find } = await setup('<a data-sfx="hover press"><span id="inside">a</span></a>');
+    const { find } = await setup(
+      '<a data-sfx="hover press" data-sfx-enter="hover"><span id="inside">a</span></a>',
+    );
     const random = vi.spyOn(Math, "random");
 
     random.mockReturnValue(0);
@@ -890,7 +893,7 @@ function blur(target: HTMLElement, to: Element | null = null) {
 
 describe("startSfx named sounds and leave", () => {
   const markup =
-    '<div id="host" data-sfx="hover focus leave" data-sfx-enter="up" data-sfx-leave="down"><span id="child">a</span></div><div id="plain" data-sfx="hover"></div>';
+    '<div id="host" data-sfx="hover focus leave" data-sfx-enter="up" data-sfx-leave="down"><span id="child">a</span></div><div id="plain" data-sfx="hover focus leave"></div><div id="next" data-sfx="hover" data-sfx-enter="hover"></div>';
 
   it("plays the up sound on hover and the down sound on leaving", async () => {
     const { find } = await setup(markup);
@@ -923,24 +926,37 @@ describe("startSfx named sounds and leave", () => {
     expect(played).toEqual([2, 3]);
   });
 
-  it("keeps an unmarked hover on the default sound and ignores touch leaves", async () => {
+  it("stays silent on a host with no enter or leave sound", async () => {
     const { find } = await setup(markup);
 
     over(find("plain"));
+    wait();
+    out(find("plain"), document.body);
+    wait();
+    focus(find("plain"), true);
+    wait();
+    blur(find("plain"), document.body);
+
+    expect(starts).not.toHaveBeenCalled();
+  });
+
+  it("ignores touch enters and leaves", async () => {
+    const { find } = await setup(markup);
+
     over(find("host"), null, "touch");
     out(find("host"), document.body, "touch");
 
-    expect(played).toEqual([1]);
+    expect(starts).not.toHaveBeenCalled();
   });
 
   it("plays a leave and an enter within the interval on adjacent hosts", async () => {
     const { find } = await setup(markup);
 
     over(find("host"));
-    out(find("host"), find("plain"));
-    over(find("plain"), find("host"));
+    out(find("host"), find("next"));
+    over(find("next"), find("host"));
 
-    expect(played).toEqual([2, 3, 1]);
+    expect(played).toEqual([2, 3, 4]);
   });
 });
 
@@ -969,7 +985,7 @@ describe("startSfx hover sound", () => {
 describe("startSfx max duration", () => {
   it("stops a capped host's sounds at the cap and leaves others whole", async () => {
     const { find } = await setup(
-      '<div id="host" data-sfx="hover leave" data-sfx-enter="up" data-sfx-max="500"></div><div id="plain" data-sfx="hover"></div>',
+      '<div id="host" data-sfx="hover leave" data-sfx-enter="up" data-sfx-max="500"></div><div id="plain" data-sfx="hover" data-sfx-enter="hover"></div>',
     );
 
     over(find("host"));
@@ -980,14 +996,14 @@ describe("startSfx max duration", () => {
     wait();
     over(find("plain"), document.body);
 
-    expect(played).toEqual([2, 1]);
+    expect(played).toEqual([2, 4]);
     expect(stops).not.toHaveBeenCalled();
   });
 });
 
 describe("startSfx settle delay", () => {
   const markup =
-    '<div id="host" data-sfx="hover leave" data-sfx-enter="up" data-sfx-settle></div><div id="plain" data-sfx="hover"></div>';
+    '<div id="host" data-sfx="hover leave" data-sfx-enter="up" data-sfx-settle></div><div id="plain" data-sfx="hover" data-sfx-enter="hover"></div>';
 
   afterEach(() => {
     vi.useRealTimers();
@@ -1035,7 +1051,7 @@ describe("startSfx settle delay", () => {
     expect(played).not.toContain(2);
   });
 
-  it("plays at once without a delay, and never defers an unmarked host", async () => {
+  it("plays at once without a delay, and never defers a host without the settle mark", async () => {
     const { find } = await setup(markup);
 
     over(find("host"));
@@ -1043,6 +1059,6 @@ describe("startSfx settle delay", () => {
     document.documentElement.style.setProperty("--open-delay", "150ms");
     over(find("plain"));
 
-    expect(played).toEqual([2, 1]);
+    expect(played).toEqual([2, 4]);
   });
 });

@@ -2,7 +2,6 @@ import { CDN_BASE } from "@lib/cdn";
 
 type SfxToken = "hover" | "focus" | "click" | "press" | "leave";
 export type SfxName =
-  | "default"
   | "up"
   | "down"
   | "hover"
@@ -21,7 +20,6 @@ export type SfxName =
   | "clickAlt";
 
 const SOUND_URLS: Record<SfxName, string> = {
-  default: `${CDN_BASE}/misc/menu2.ogg`,
   up: `${CDN_BASE}/misc/menu3up.ogg`,
   down: `${CDN_BASE}/misc/menu3down.ogg`,
   hover: `${CDN_BASE}/misc/hover.ogg`,
@@ -219,7 +217,7 @@ function startVoice(
 
 type PlayOptions = { maxMs?: number | undefined; fadeMs?: number; cents?: number };
 
-export function playSfx(name: SfxName = "default", { maxMs, fadeMs, cents }: PlayOptions = {}) {
+export function playSfx(name: SfxName, { maxMs, fadeMs, cents }: PlayOptions = {}) {
   if (SILENCED.has(name)) return;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? Number.NEGATIVE_INFINITY) < MIN_INTERVAL_MS) return;
@@ -382,9 +380,9 @@ function enteredHost(event: PointerEvent | FocusEvent, token: SfxToken): Element
 
 const HOST_SOUNDS: ReadonlySet<string> = new Set<SfxName>(["up", "down", "hover", "pill"]);
 
-function soundOf(host: Element, direction: "enter" | "leave"): SfxName {
+function soundOf(host: Element, direction: "enter" | "leave"): SfxName | null {
   const name = host.getAttribute(`data-sfx-${direction}`);
-  return name !== null && HOST_SOUNDS.has(name) ? (name as SfxName) : "default";
+  return name !== null && HOST_SOUNDS.has(name) ? (name as SfxName) : null;
 }
 
 function leftHost(event: PointerEvent | FocusEvent): Element | null {
@@ -399,8 +397,14 @@ function maxDuration(host: Element): number | undefined {
   return Number.isFinite(max) && max > 0 ? max : undefined;
 }
 
+function playLeaving(host: Element) {
+  const name = soundOf(host, "leave");
+  if (name) playSfx(name, { maxMs: maxDuration(host) });
+}
+
 function playEntering(host: Element) {
   const name = soundOf(host, "enter");
+  if (!name) return;
   const max = maxDuration(host);
   let delay = 0;
   // `html[data-switching]` sets --open-delay around a home title opening; waiting for it lands
@@ -442,7 +446,7 @@ function onPointerOut(event: Event) {
   if (pointer.pointerType === "touch") return;
   const host = leftHost(pointer);
   if (!host || !hovered.delete(host)) return;
-  playSfx(soundOf(host, "leave"), { maxMs: maxDuration(host) });
+  playLeaving(host);
 }
 
 function onFocusIn(event: Event) {
@@ -456,7 +460,7 @@ function onFocusIn(event: Event) {
 function onFocusOut(event: Event) {
   const host = leftHost(event as FocusEvent);
   if (!host || !focused.delete(host)) return;
-  playSfx(soundOf(host, "leave"), { maxMs: maxDuration(host) });
+  playLeaving(host);
 }
 
 function onClick(event: Event) {
