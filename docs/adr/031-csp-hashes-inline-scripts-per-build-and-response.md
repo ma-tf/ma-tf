@@ -21,7 +21,7 @@ It has no Astro or alias imports, so `astro.config.mjs` can load it. Each
 executable inline script is hashed (`sha256`) and allowed by its hash; data
 blocks such as JSON-LD and scripts loaded by `src` are skipped.
 
-- **Prerendered pages.** In `astro:build:done` the `static-homepage`
+- **Prerendered pages.** In `astro:build:done` the `static-output`
   integration reads every built `.html` file, unions their hashes and adds the
   policy to the `/*` block of the built `_headers` file. One site-wide policy
   covers every page, so a client-router swap never meets a script the policy
@@ -69,5 +69,5 @@ live site logged no violations; `cspHeaderName` now enforces it as
 
 - `src/lib/server/content-security-policy.ts`
 - `src/lib/server/request-pipeline.ts`
-- `src/features/discovery/static-homepage.ts`
+- `src/features/discovery/static-output.ts`
 - `astro.config.mjs`

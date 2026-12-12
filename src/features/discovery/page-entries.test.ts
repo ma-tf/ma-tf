@@ -47,6 +47,10 @@ describe("buildPageEntries", () => {
     }
   });
 
+  it("leaves out /vignettes, which only redirects", () => {
+    expect(staticPages.map(({ path }) => path)).not.toContain("/vignettes");
+  });
+
   it("adds posts with their publication date as lastmod", () => {
     expect(inventory).toContainEqual({
       path: "/posts/newer-post",

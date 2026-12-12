@@ -5,19 +5,15 @@ import { Vignettes, VignettesContent } from "@features/vignettes/vignettes";
 import { VignettesInteractive } from "@features/vignettes/vignettes-interactive";
 import { VignettesIndex } from "@features/vignettes/vignettes-index";
 import { VignettesMenuTitle } from "@features/vignettes/vignettes-menu";
+import { enabledVignettes } from "@features/vignettes/vignettes-redirect";
 
 export async function getStaticPaths() {
-  const vignettes = await getCollection("vignettes");
+  const vignettes = (await getCollection("vignettes")).map(({ data }) => data);
 
-  return vignettes
-    .filter(({ data }) => data.enabled)
-    .map(({ data }) => ({ params: { slug: data.slug } }));
+  return enabledVignettes(vignettes).map(({ slug }) => ({ params: { slug } }));
 }
 
-const vignettes = (await getCollection("vignettes"))
-  .filter(({ data }) => data.enabled)
-  .sort((a, b) => a.data.order - b.data.order)
-  .map(({ data }) => data);
+const vignettes = enabledVignettes((await getCollection("vignettes")).map(({ data }) => data));
 const activeVignette = vignettes.find(({ slug }) => slug === Astro.params.slug);
 
 if (!activeVignette) return new Response(null, { status: 404 });

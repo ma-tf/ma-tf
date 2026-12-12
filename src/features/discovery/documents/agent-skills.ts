@@ -62,8 +62,8 @@ const skills: readonly AgentSkill[] = [
             `share one budget of ${askRateLimit.quota} requests per minute per client.`,
           ]
         : ["Requests are not metered."]),
-      "Send `Accept: application/json` to any resource to receive it as JSON: the canonical",
-      "document for JSON resources, and a typed descriptor for the others.",
+      "Each resource is served in the media type it is published as; append `.md` for its",
+      "markdown twin.",
       "",
       "- `https://m4t.tf/openapi.json` - the OpenAPI 3.1 description of the interface.",
       "- `https://m4t.tf/.well-known/api-catalog` - the RFC 9727 API catalogue.",

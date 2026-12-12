@@ -14,17 +14,39 @@ its own opt-in, and the flags duplicated what the default could state once.
 The default is flipped: `output: "static"`, so prerendering is the default and
 every per-page `prerender = true` flag is removed. A route opts back out with
 `export const prerender = false` only when its response cannot be fixed at build
-time: it handles POST or per-request validation, belongs to the `/api/*` surface
-that bypasses the discovery middleware (see ADR 013), renders from the requested
-URL or a failure, issues a redirect, would collide with another static path, or answers differently
-per environment. The Netlify adapter stays to serve those on-demand routes.
+time: it handles POST or per-request validation, is an endpoint in the bypass set
+of ADR 013, renders from the requested URL or a failure, would collide with
+another static path, or answers differently per environment. The Netlify adapter
+stays to serve those on-demand routes.
+
+A path prefix alone is no reason to opt out: a fixed-text document such as
+`/api/llms.txt` prerenders like the other section guides. A redirect whose target
+is known at build time, such as `/vignettes`, is an entry in the `redirects`
+config rather than a page: the adapter writes it to `_redirects` as a real 301
+and emits no HTML. A prerendered redirect page would be a meta refresh, and
+Netlify serves a static file before an unforced `_redirects` rule.
 
 The homepage is prerendered although it answers `Accept: text/markdown`. It
 briefly opted out so the middleware could negotiate, which made a first visit
 with no cached copy wait for the function to start; one such request took 8.8 s
-to its first byte. Instead the build writes the homepage's Markdown as a static
-file and its `Link` and `Vary` headers into `_headers`, and a Netlify edge
-function rewrites `/` to that file only for requests that name `text/markdown`.
+to its first byte. Instead the build writes the markdown twin of every
+prerendered page beside its HTML (`about.html` gives `about.md`), and declares
+each page's `Link` and `Vary` headers and each twin's media type in `_headers`.
+A Netlify edge function rewrites a page path to its twin only for requests that
+prefer `text/markdown`.
+
+The function cannot serve these twins itself: its bundle holds no prerendered
+page, so rewriting a `.md` request to one throws, which gave a 500. A `.md`
+request that reaches the function for such a page gets a 404; any other error
+from the rewrite gives a 500.
+
+Discovery resources no longer answer `Accept: application/json` with their JSON
+document or a typed descriptor. Every discovery resource is prerendered, so the
+middleware branches that did so never ran in production, nothing consumed them,
+and the `is-agentic` agent-readiness audit ([ADR 008](008-single-discovery-module.md))
+scores none of them; the guides and OpenAPI stopped promising them. Each resource
+keeps its own media type and its markdown twin, and errors still negotiate
+`application/problem+json` and markdown.
 
 ## Consequences
 
@@ -40,10 +62,8 @@ function rewrites `/` to that file only for requests that name `text/markdown`.
 
 ### Negative
 
-- Prerendered output bypasses the discovery middleware's negotiation, so the
-  markdown and JSON representations of static pages are unavailable from the
-  static copy. This ADR records the gap without fixing it, except for the
-  homepage's Markdown, handled above.
+- Prerendered output bypasses the discovery middleware's negotiation; the
+  markdown twins, handled above, close that gap for markdown.
 - The homepage no longer returns a 406 problem for an unsupported `Accept`.
 - Neither the edge function nor the `_headers` file takes effect under the dev
   or preview servers; check them on a Netlify deploy.

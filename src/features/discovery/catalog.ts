@@ -13,7 +13,7 @@ export const registryServerPath = "/server.json";
 
 export const aiCatalogPath = "/.well-known/ai-catalog.json";
 
-export type DiscoveryResource = {
+type DiscoveryResource = {
   path: string;
   type: string;
   title: string;
@@ -260,12 +260,6 @@ export function isResourcePath(pathname: string): boolean {
   return (
     pathname.startsWith("/.well-known/") || resources.some((resource) => resource.path === pathname)
   );
-}
-
-export function isJsonMediaType(type: string): boolean {
-  const mediaType = type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-
-  return mediaType === "application/json" || mediaType.endsWith("+json");
 }
 
 export function resourceByPath(pathname: string): DiscoveryResource | undefined {

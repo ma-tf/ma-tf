@@ -8,8 +8,10 @@ hands every other path to `discoveryMiddleware`
 ## Headers off the function path
 
 - Prerendered files skip the middleware's `Link` header, negotiation and
-  problem wrapping, so the built `_headers` file declares `Link` for `/` and
-  `/index.md` ([ADR 026](adr/026-static-output-with-server-opt-outs.md)).
+  problem wrapping, so the build writes each page's markdown twin and the
+  built `_headers` file declares `Link` and `Vary` for every page and twin
+  ([ADR 026](adr/026-static-output-with-server-opt-outs.md)). The
+  `markdown-twin` edge function does the `Accept` negotiation for pages.
 - Prerendered files get `securityHeaders` from the `/*` block of the built
   `_headers` file, which `static-headers.ts` generates from the same constant
   the middleware uses, so change the constant, not `_headers`.
@@ -17,7 +19,7 @@ hands every other path to `discoveryMiddleware`
 ## Caching
 
 `Netlify-Vary: query=none` makes every query variant of a path share one cache
-object while `Vary: Accept` keeps the HTML, markdown and JSON representations
+object while `Vary: Accept` keeps the HTML and markdown representations
 apart ([ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md)).
 
 ## Ordering and gotchas
@@ -27,7 +29,10 @@ apart ([ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md)).
   agent skill bypass sits after preflight but before negotiation, so it is
   problem-wrapped.
 - `isResourcePath` matches any `/.well-known/*` path, not only catalogued ones,
-  so 405 and 406 apply more widely than descriptor negotiation does.
+  so 405 and 406 apply to uncatalogued well-known paths too.
+- A discovery resource is served only in its own media type or as its markdown
+  twin; there is no JSON form of a non-JSON resource
+  ([ADR 026](adr/026-static-output-with-server-opt-outs.md)).
 - `prefersHtml` requires an explicit `text/html` or `text/*`;
   `acceptsSupportedRepresentation` still counts `*/*`. A wildcard client is
   therefore never rejected with a 406, and its errors get problem+json rather

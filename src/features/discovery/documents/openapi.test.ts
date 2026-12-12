@@ -1,4 +1,4 @@
-import { isJsonMediaType, resources } from "@features/discovery/catalog";
+import { resources } from "@features/discovery/catalog";
 import { buildOpenApiDocument } from "@features/discovery/documents/openapi";
 import { validate } from "@readme/openapi-parser";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -10,8 +10,6 @@ vi.mock("@lib/feature-flags", async (importOriginal) => ({
 
 const ERROR_STATUSES = ["404", "405", "406", "500"] as const;
 const PROBLEM_REF = "#/components/schemas/Problem";
-const DESCRIPTOR_REF = "#/components/schemas/DiscoveryResource";
-const JSON_MEDIA_TYPE = "application/json";
 const ASK_PATH = "/ask";
 const MCP_PATH = "/mcp";
 
@@ -32,14 +30,6 @@ const schemaAt = (content: unknown, mediaType: string) =>
   (content as Record<string, { schema: unknown }> | undefined)?.[mediaType]?.schema as
     | Record<string, unknown>
     | undefined;
-
-const schemaRefAt = (content: unknown, mediaType: string) => schemaAt(content, mediaType)?.$ref;
-
-const isTypedSchema = (content: unknown, mediaType: string) => {
-  const schema = schemaAt(content, mediaType);
-
-  return Boolean(schema?.type ?? schema?.$ref);
-};
 
 describe("buildOpenApiDocument", () => {
   it("validates as OpenAPI 3.1", async () => {
@@ -102,39 +92,35 @@ describe("buildOpenApiDocument", () => {
     );
   });
 
-  it("documents typed canonical and JSON schemas for every 200 response", () => {
+  it("documents only the canonical typed schema for every 200 response", () => {
     const table = resources.map((resource) => {
       const content = operationFor(resource.path)?.responses["200"]?.content as
         | Record<string, unknown>
         | undefined;
 
-      return [
-        resource.path,
-        Object.keys(content ?? {}).sort(),
-        isTypedSchema(content, resource.type),
-        isTypedSchema(content, JSON_MEDIA_TYPE),
-      ];
+      const schema = schemaAt(content, resource.type);
+
+      return [resource.path, Object.keys(content ?? {}), Boolean(schema?.type ?? schema?.$ref)];
     });
 
-    expect(table).toEqual(
-      resources.map((resource) => [
-        resource.path,
-        [...new Set([resource.type, JSON_MEDIA_TYPE])].sort(),
-        true,
-        true,
-      ]),
-    );
+    expect(table).toEqual(resources.map((resource) => [resource.path, [resource.type], true]));
   });
 
-  it("points the JSON response of non-JSON resources at the descriptor schema", () => {
-    const descriptorResources = resources.filter((resource) => !isJsonMediaType(resource.type));
-
-    const table = descriptorResources.map((resource) => [
+  it("offers application/json for no discovery resource that is not JSON", () => {
+    const nonJson = resources.filter(
+      (resource) => !/^application\/(?:[^;]*\+)?json\b/.test(resource.type),
+    );
+    const table = nonJson.map((resource) => [
       resource.path,
-      schemaRefAt(operationFor(resource.path)?.responses["200"]?.content, JSON_MEDIA_TYPE),
+      Object.entries(operationFor(resource.path)?.responses ?? {})
+        .filter(([, response]) => Object.hasOwn(response.content ?? {}, "application/json"))
+        .map(([status]) => status),
     ]);
+    const schemas = document.components.schemas as Record<string, unknown>;
 
-    expect(table).toEqual(descriptorResources.map((resource) => [resource.path, DESCRIPTOR_REF]));
+    expect(nonJson.length).toBeGreaterThan(0);
+    expect(table).toEqual(nonJson.map((resource) => [resource.path, []]));
+    expect(schemas.DiscoveryResource).toBeUndefined();
   });
 
   it("types every 4xx and 5xx response with the Problem schema", () => {
@@ -142,10 +128,10 @@ describe("buildOpenApiDocument", () => {
       ERROR_STATUSES.map((status) => [
         resource.path,
         status,
-        schemaRefAt(
+        schemaAt(
           operationFor(resource.path)?.responses[status]?.content,
           "application/problem+json",
-        ),
+        )?.$ref,
       ]),
     );
 

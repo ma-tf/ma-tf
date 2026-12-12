@@ -30,8 +30,8 @@ Around it:
 
 - A successful `GET` or `HEAD` carries `Cache-Control: public, max-age=0, must-revalidate` for the
   browser and `Netlify-CDN-Cache-Control: public, durable, s-maxage=3600,
-  stale-while-revalidate=86400` for the CDN, and appends `Vary: Accept`, so the negotiated HTML,
-  markdown and JSON forms are distinct objects.
+  stale-while-revalidate=86400` for the CDN, and appends `Vary: Accept`, so the negotiated HTML
+  and markdown forms are distinct objects.
 - Any other response carries `Cache-Control: no-store`.
 
 The browser always revalidates, so a deploy cannot leave stale markup in a visitor's cache.
