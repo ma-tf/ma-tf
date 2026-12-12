@@ -2,7 +2,7 @@ import type { AstroIntegration } from "astro";
 
 import { flagAtSetup } from "../../lib/server/node-flags.ts";
 
-export const mcpServerPageRoute = "/developers/mcp";
+const mcpServerPageRoute = "/developers/mcp";
 
 export function mcpRoutes(): AstroIntegration {
   return {

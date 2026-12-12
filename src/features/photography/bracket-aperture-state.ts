@@ -23,7 +23,7 @@ export type Placement = { src: string; rect: Rect };
 type HeldPeek = { src: string; side: StepDelta };
 type ImageLoad = SyntheticEvent<HTMLImageElement>;
 
-export function naturalSize(image: Pick<HTMLImageElement, "naturalWidth" | "naturalHeight">): Size {
+function naturalSize(image: Pick<HTMLImageElement, "naturalWidth" | "naturalHeight">): Size {
   return { width: image.naturalWidth, height: image.naturalHeight };
 }
 

@@ -1,7 +1,7 @@
 import { mcpPath, siteUrl } from "@features/discovery/catalog";
 import { serverInstructions, serverVersion } from "@features/mcp/identity";
 
-export const serverCardName = "tf.m4t/mcp";
+const serverCardName = "tf.m4t/mcp";
 
 export function buildMcpServerCard() {
   return {

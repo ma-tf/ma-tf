@@ -3,7 +3,7 @@ import { askEnabled } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
 import { askRateLimit } from "@lib/server/rate-limits";
 
-export const agentSkillsSchemaUrl = "https://schemas.agentskills.io/discovery/0.2.0/schema.json";
+const agentSkillsSchemaUrl = "https://schemas.agentskills.io/discovery/0.2.0/schema.json";
 
 export const agentSkillsBasePath = "/.well-known/agent-skills";
 

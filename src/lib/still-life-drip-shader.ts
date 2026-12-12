@@ -320,6 +320,7 @@ let started = false;
  * `prefers-reduced-motion` to a single static frame of the hanging drop. No
  * WebGL means no drip.
  */
+// fallow-ignore-next-line unused-export complexity -- disabled in Layout.astro; its tests went for suite speed
 export function startStillLifeDripShader() {
   if (started) return;
   started = true;
