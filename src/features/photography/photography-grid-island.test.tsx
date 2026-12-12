@@ -1212,6 +1212,27 @@ describe("PhotographyGridIsland swipe follow", () => {
     expect(carried()).toBe(0);
   });
 
+  it("never nudges the photograph sideways on a drag that sets off vertically", async () => {
+    await openWhole();
+
+    await drag(-10, { dy: 30 });
+    await drag(-60, { dy: 40, from: -10 });
+
+    expect(offset()).toBe(0);
+    expect(peeking()).toEqual([]);
+  });
+
+  it("follows only once a drag has left the tap slop sideways", async () => {
+    await openWhole();
+
+    await drag(-10);
+    expect(offset()).toBe(0);
+    await drag(-30, { dy: 20, from: -10 });
+    expect(offset()).toBe(-30);
+    await drag(-40, { dy: 60, from: -30 });
+    expect(offset()).toBe(-40);
+  });
+
   it("peeks the photograph it is dragged towards in beside the frame, and only that one", async () => {
     await openWhole();
 
