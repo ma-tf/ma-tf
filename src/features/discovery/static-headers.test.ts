@@ -19,6 +19,10 @@ describe("static headers", () => {
         "  X-Frame-Options: DENY",
         "  Content-Security-Policy: default-src 'self'",
         "",
+        "/_astro/*",
+        "  Cache-Control: public, max-age=31536000, immutable",
+        "  Netlify-CDN-Cache-Control: public, s-maxage=31536000, immutable",
+        "",
         "/",
         '  Link: </llms.txt>; rel="describedby"',
         "  Vary: Accept",
@@ -42,6 +46,17 @@ describe("static headers", () => {
         "",
         "/llms.txt",
         "  Content-Type: text/plain; charset=utf-8",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("caches the hashed build assets for a year at the browser and the CDN", () => {
+    expect(staticHeaders({ ...inputs, pages: [] })).toContain(
+      [
+        "/_astro/*",
+        "  Cache-Control: public, max-age=31536000, immutable",
+        "  Netlify-CDN-Cache-Control: public, s-maxage=31536000, immutable",
         "",
       ].join("\n"),
     );

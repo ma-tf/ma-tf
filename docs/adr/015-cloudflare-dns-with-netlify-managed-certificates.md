@@ -39,6 +39,14 @@ intervention.
 Cloudflare's SSL/TLS mode is Full (strict) and Always Use HTTPS is on. No
 certificate is installed or rotated by hand, and no custom certificate is used.
 
+## Amendment (2026-12-12): alias redirects at the Cloudflare edge
+
+The emoji aliases now `301` at the Cloudflare edge through the Bulk Redirect
+list `m4t_emoji_aliases` and an account-level `http_request_redirect` rule, so
+Netlify never sees them, and the redirects in `netlify.toml` are gone with the
+file. Still pending: swapping the alias `CNAME`s for proxied `AAAA 100::` and
+removing the aliases from Netlify.
+
 ## Consequences
 
 ### Positive

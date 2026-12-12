@@ -26,6 +26,8 @@ binds it to the resource catalogue.
   `Link` value that depends on `askEnabled`, and `securityHeaders` reach it from
   the prerendered `static-header-inputs.ts` route as JSON, which the hook then
   deletes. Change the constants, not `_headers`.
+- `_headers` also caches `/_astro/*`, the hashed build assets, as immutable for a
+  year at the browser and the CDN. There is no `netlify.toml`.
 
 ## Caching
 

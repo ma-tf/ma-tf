@@ -13,6 +13,11 @@ type StaticHeaders = StaticHeaderInputs & {
 
 export const staticHeaderInputsPath = "/_static-header-inputs.json";
 
+const buildAssetCache = {
+  "Cache-Control": "public, max-age=31536000, immutable",
+  "Netlify-CDN-Cache-Control": "public, s-maxage=31536000, immutable",
+};
+
 function block(path: string, headers: Readonly<Record<string, string>>): string {
   return [path, ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ""].join(
     "\n",
@@ -53,6 +58,7 @@ export function staticHeaders({
 
   return [
     block("/*", { ...security, [csp.name]: csp.value }),
+    block("/_astro/*", buildAssetCache),
     ...pageBlocks,
     ...resourceBlocks,
   ].join("\n");
