@@ -25,24 +25,24 @@ describe("easeToward", () => {
   });
 });
 
-class FakeStyle {
-  transform = "";
-  private values = new Map<string, string>();
-
-  setProperty(name: string, value: string) {
-    this.values.set(name, value);
-  }
-
-  getPropertyValue(name: string) {
-    return this.values.get(name) ?? "";
-  }
-}
+type FakeAnimation = {
+  keyframes: Keyframe[];
+  options: KeyframeAnimationOptions;
+  onfinish: (() => void) | null;
+};
 
 class FakeDot {
   dataset: Record<string, string> = {};
-  style = new FakeStyle();
+  style = { transform: "" };
   hidden = false;
   host: FakeHost | null = null;
+  animations: FakeAnimation[] = [];
+
+  animate(keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+    const animation: FakeAnimation = { keyframes, options, onfinish: null };
+    this.animations.push(animation);
+    return animation;
+  }
 
   remove() {
     if (!this.host) return;
@@ -83,6 +83,10 @@ function dot(id: string) {
   return host.querySelector(`[data-live-cursor="${id}"]`);
 }
 
+function fades(id: string) {
+  return (dot(id)?.animations ?? []).map(({ keyframes }) => keyframes.map((key) => key.opacity));
+}
+
 function at(id: string) {
   const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(dot(id)?.style.transform ?? "");
   return match ? { x: Number(match[1]), y: Number(match[2]) } : null;
@@ -97,6 +101,9 @@ beforeEach(() => {
     return next;
   });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+  vi.stubGlobal("getComputedStyle", () => ({
+    getPropertyValue: () => " cubic-bezier(0, 1, 0, 1)",
+  }));
   vi.stubGlobal("window", Object.assign(new EventTarget(), { innerWidth: 1000, innerHeight: 800 }));
   rect = { left: 100, top: 200, width: 400, height: 100 };
   anchor = {
@@ -115,18 +122,63 @@ afterEach(() => {
 });
 
 describe("createCursorLayer", () => {
-  it("draws a tinted dot where its anchor puts it on first sight", () => {
+  it("draws a dot where its anchor puts it on first sight", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
-    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
     expect(at("a1")).toEqual({ x: 300, y: 250 });
-    expect(dot("a1")?.style.getPropertyValue("--live-cursor-hue")).toBe("200");
+    layer.dispose();
+  });
+
+  it("fades in a cursor that arrives, once, with the theme's ease-out", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
+    layer.show("a1", { anchor: 0, x: 0.6, y: 0.5 });
+    expect(fades("a1")).toEqual([[0, 1]]);
+    const options = dot("a1")?.animations[0]?.options;
+    expect(options?.easing).toBe("cubic-bezier(0, 1, 0, 1)");
+    expect(options?.duration).toBeLessThanOrEqual(200);
+    layer.dispose();
+  });
+
+  it("places a cursor from a snapshot without a fade", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
+    layer.show("a1", { anchor: 0, x: 0.6, y: 0.5 });
+    expect(fades("a1")).toEqual([]);
+    layer.dispose();
+  });
+
+  it("fades out a cursor that leaves and takes it out of the DOM once faded", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
+    const leaving = dot("a1");
+    layer.remove("a1");
+
+    expect(leaving?.animations.map(({ keyframes }) => keyframes.map((key) => key.opacity))).toEqual(
+      [[1, 0]],
+    );
+    expect(leaving?.animations[0]?.options.duration).toBeLessThanOrEqual(250);
+    expect(host.children).toEqual([leaving]);
+
+    leaving?.animations[0]?.onfinish?.();
+    expect(host.children).toHaveLength(0);
+    layer.dispose();
+  });
+
+  it("clears a fading cursor at once rather than waiting for its fade", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
+    layer.show("b2", { anchor: 0, x: 0.2, y: 0.5 });
+    layer.remove("a1");
+    layer.clear();
+    expect(host.children).toHaveLength(0);
     layer.dispose();
   });
 
   it("eases to each new point and stops its frame loop once there", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
-    layer.show("a1", 200, { anchor: 0, x: 0, y: 0 });
-    layer.show("a1", 200, { anchor: 0, x: 1, y: 1 });
+    layer.show("a1", { anchor: 0, x: 0, y: 0 });
+    layer.show("a1", { anchor: 0, x: 1, y: 1 });
 
     step();
     const first = at("a1");
@@ -141,7 +193,7 @@ describe("createCursorLayer", () => {
 
   it("re-projects every cursor when the page scrolls", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
-    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
 
     rect = { ...rect, top: -100 };
     window.dispatchEvent(new Event("scroll"));
@@ -152,7 +204,7 @@ describe("createCursorLayer", () => {
 
   it("follows an anchor that keeps moving after the reader's pointer moves", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
-    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
 
     window.dispatchEvent(new Event("pointermove"));
     step();
@@ -170,7 +222,7 @@ describe("createCursorLayer", () => {
   it("hides a cursor whose anchor is not rendered and shows it again once it is", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
     rect = { left: 0, top: 0, width: 0, height: 0 };
-    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
     expect(dot("a1")?.hidden).toBe(true);
 
     rect = { left: 100, top: 200, width: 400, height: 100 };
@@ -182,13 +234,14 @@ describe("createCursorLayer", () => {
 
   it("removes one cursor, clears them all, and leaves no frame loop after dispose", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
-    layer.show("a1", 10, { anchor: 0, x: 0, y: 0 });
-    layer.show("b2", 20, { anchor: -1, x: 0.5, y: 0.5 });
+    layer.show("a1", { anchor: 0, x: 0, y: 0 });
+    layer.show("b2", { anchor: -1, x: 0.5, y: 0.5 });
     layer.remove("a1");
+    dot("a1")?.animations.at(-1)?.onfinish?.();
     expect(dot("a1")).toBeNull();
     expect(at("b2")).toEqual({ x: 500, y: 400 });
 
-    layer.show("b2", 20, { anchor: -1, x: 0, y: 0 });
+    layer.show("b2", { anchor: -1, x: 0, y: 0 });
     layer.dispose();
     expect(host.children).toHaveLength(0);
     expect(frames.size).toBe(0);
@@ -200,7 +253,7 @@ describe("createCursorLayer", () => {
   it("caps how many cursors it draws", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
     for (let index = 0; index < 40; index++) {
-      layer.show(`p${index}`, index, { anchor: -1, x: 0.5, y: 0.5 });
+      layer.show(`p${index}`, { anchor: -1, x: 0.5, y: 0.5 });
     }
     expect(host.children.length).toBeLessThanOrEqual(20);
     layer.clear();

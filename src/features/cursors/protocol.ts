@@ -12,7 +12,7 @@ type ClientFrame =
   | { kind: "move"; position: Position }
   | { kind: "gone" };
 
-export type PeerEntry = [id: string, hue: number, anchor: number, x: number, y: number];
+export type PeerEntry = [id: string, anchor: number, x: number, y: number];
 
 export type ServerFrame = ["s", string, PeerEntry[]] | ["m", ...PeerEntry] | ["l", string];
 
@@ -59,7 +59,7 @@ export function parseClientFrame(raw: unknown): ClientFrame | null {
 
 const isEntry = (value: unknown): value is PeerEntry =>
   Array.isArray(value) &&
-  value.length === 5 &&
+  value.length === 4 &&
   typeof value[0] === "string" &&
   value.slice(1).every((item) => typeof item === "number");
 

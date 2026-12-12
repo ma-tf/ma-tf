@@ -76,17 +76,25 @@ describe("encoding", () => {
 
 describe("parseServerFrame", () => {
   it("reads a snapshot, a move and a leave", () => {
-    expect(parseServerFrame('["s","/",[["a1",40,2,0.5,0.5]]]')).toEqual([
+    expect(parseServerFrame('["s","/",[["a1",2,0.5,0.5]]]')).toEqual([
       "s",
       "/",
-      [["a1", 40, 2, 0.5, 0.5]],
+      [["a1", 2, 0.5, 0.5]],
     ]);
-    expect(parseServerFrame('["m","a1",40,-1,0.1,0.2]')).toEqual(["m", "a1", 40, -1, 0.1, 0.2]);
+    expect(parseServerFrame('["m","a1",-1,0.1,0.2]')).toEqual(["m", "a1", -1, 0.1, 0.2]);
     expect(parseServerFrame('["l","a1"]')).toEqual(["l", "a1"]);
   });
 
   it("ignores anything else", () => {
-    for (const raw of ["", "{", '{"m":1}', '["m","a1",40]', '["x"]', '["l",4]']) {
+    for (const raw of [
+      "",
+      "{",
+      '{"m":1}',
+      '["m","a1",40]',
+      '["m","a1",40,-1,0.1,0.2]',
+      '["x"]',
+      '["l",4]',
+    ]) {
       expect(parseServerFrame(raw)).toBeNull();
     }
   });

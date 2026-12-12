@@ -17,8 +17,8 @@ disabled.
 _Avoid_: custom cursor, cursor follower, mouse follower
 
 **Live cursor**:
-Another reader's pointer, drawn as a small tinted dot on the same page; the
-ring cursor is the visitor's own.
+Another reader's pointer, drawn as a small neutral dot on the same page, alike
+for every reader; the ring cursor is the visitor's own.
 _Avoid_: ghost cursor, multiplayer cursor, remote pointer
 
 **Cursor relay**:
