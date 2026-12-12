@@ -9,7 +9,7 @@ const domTests = globSync("**/*.test.{ts,tsx,mts}", {
 }).filter((file) => readFileSync(file, "utf8").includes("@vitest-environment happy-dom"));
 
 export default defineConfig({
-  define: { __API_ORIGIN__: JSON.stringify("") },
+  define: { __API_ORIGIN__: JSON.stringify(""), __SITE_HOST__: JSON.stringify("m4t.tf") },
   fmt: {
     ignorePatterns: [".agents", ".astro", ".claude", ".opencode"],
     sortTailwindcss: {

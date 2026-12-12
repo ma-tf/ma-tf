@@ -36,7 +36,7 @@ const siteVersion =
   git("git rev-parse --short HEAD") ??
   "dev";
 
-export function siteConfig({ apiOrigin, outDir = "./dist" }) {
+export function siteConfig({ apiOrigin, siteHost = "m4t.tf", outDir = "./dist" }) {
   const server = apiOrigin === "";
 
   return defineConfig({
@@ -88,6 +88,7 @@ export function siteConfig({ apiOrigin, outDir = "./dist" }) {
       define: {
         __SITE_VERSION__: JSON.stringify(siteVersion),
         __API_ORIGIN__: JSON.stringify(apiOrigin),
+        __SITE_HOST__: JSON.stringify(siteHost),
       },
       plugins: [tailwindcss()],
       server: {

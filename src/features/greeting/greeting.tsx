@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { homeFragmentCopy } from "@features/home/home-fragments";
 import { CDN_BASE } from "@lib/cdn";
 import { ownerName } from "@lib/owner";
+import { siteHost } from "@lib/site-host";
 import { ArrowElbowRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
@@ -142,7 +143,7 @@ function GreetingTitle({
         </h1>
         <div className="flex items-center justify-between">
           <p data-parallax={25} className="text-2xs">
-            m4t.tf
+            {siteHost}
           </p>
           <span data-parallax={25}>{children}</span>
         </div>
