@@ -1,20 +1,59 @@
-import type { APIRoute } from "astro";
+import { markdownMediaType, representationMap } from "../discovery/representations.ts";
 
-import { linkHeader } from "@features/discovery/catalog";
-import { securityHeaders } from "@lib/server/request-pipeline";
-
-const homepageHeaders = [`Link: ${linkHeader}`, "Vary: Accept"];
-
-const headersByPath = {
-  "/*": Object.entries(securityHeaders).map(([name, value]) => `${name}: ${value}`),
-  "/": homepageHeaders,
-  "/index.md": ["Content-Type: text/markdown; charset=utf-8", ...homepageHeaders],
+export type StaticHeaderInputs = {
+  security: Readonly<Record<string, string>>;
+  linkHeader: string;
+  resources: readonly { path: string; type: string }[];
 };
 
-export function buildStaticHeaders(): string {
-  return Object.entries(headersByPath)
-    .map(([path, headers]) => [path, ...headers.map((header) => `  ${header}`), ""].join("\n"))
-    .join("\n");
+type StaticHeaders = StaticHeaderInputs & {
+  pages: readonly string[];
+  csp: { name: string; value: string };
+};
+
+export const staticHeaderInputsPath = "/_static-header-inputs.json";
+
+function block(path: string, headers: Readonly<Record<string, string>>): string {
+  return [path, ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ""].join(
+    "\n",
+  );
 }
 
-export const GET = (() => new Response(buildStaticHeaders())) satisfies APIRoute;
+export function staticHeaders({
+  security,
+  linkHeader,
+  resources,
+  pages,
+  csp,
+}: StaticHeaders): string {
+  const representationsOf = representationMap(resources);
+  const discovery = { Link: linkHeader, Vary: "Accept" };
+
+  const pageBlocks = pages.flatMap((path) => {
+    const representations = representationsOf(path);
+    if (representations.kind !== "page") {
+      throw new Error(
+        `The built page ${path} is not a page in the representation map but a ${representations.kind}`,
+      );
+    }
+
+    return [
+      block(path, discovery),
+      block(representations.twin, { "Content-Type": markdownMediaType, ...discovery }),
+    ];
+  });
+
+  const resourceBlocks = resources.flatMap(({ path }) => {
+    const representations = representationsOf(path);
+
+    return representations.kind === "resource" && representations.mediaType
+      ? [block(path, { "Content-Type": representations.mediaType })]
+      : [];
+  });
+
+  return [
+    block("/*", { ...security, [csp.name]: csp.value }),
+    ...pageBlocks,
+    ...resourceBlocks,
+  ].join("\n");
+}

@@ -31,7 +31,8 @@ briefly opted out so the middleware could negotiate, which made a first visit
 with no cached copy wait for the function to start; one such request took 8.8 s
 to its first byte. Instead the build writes the markdown twin of every
 prerendered page beside its HTML (`about.html` gives `about.md`), and declares
-each page's `Link` and `Vary` headers and each twin's media type in `_headers`.
+each page's `Link` and `Vary` headers, each twin's media type and each
+discovery resource's catalogue media type in `_headers`.
 A Netlify edge function rewrites a page path to its twin only for requests that
 prefer `text/markdown`. Which paths are pages, and so which the edge skips, is
 read from the representation map rather than restated per tier.

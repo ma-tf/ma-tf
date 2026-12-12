@@ -21,9 +21,11 @@ binds it to the resource catalogue.
   built `_headers` file declares `Link` and `Vary` for every page and twin
   ([ADR 026](adr/026-static-output-with-server-opt-outs.md)). The
   `markdown-twin` edge function does the `Accept` negotiation for pages.
-- Prerendered files get `securityHeaders` from the `/*` block of the built
-  `_headers` file, which `static-headers.ts` generates from the same constant
-  the middleware uses, so change the constant, not `_headers`.
+- `astro:build:done` writes `_headers` once with `staticHeaders`
+  (`static-headers.ts`). Values that need Vite's `import.meta.env`, such as the
+  `Link` value that depends on `askEnabled`, and `securityHeaders` reach it from
+  the prerendered `static-header-inputs.ts` route as JSON, which the hook then
+  deletes. Change the constants, not `_headers`.
 
 ## Caching
 

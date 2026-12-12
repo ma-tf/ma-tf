@@ -1,8 +1,11 @@
 import type { AstroIntegration, IntegrationResolvedRoute } from "astro";
 
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+
+import type { StaticHeaderInputs } from "../discovery/static-headers.ts";
 
 import { representationMap } from "../discovery/representations.ts";
+import { staticHeaderInputsPath, staticHeaders } from "../discovery/static-headers.ts";
 
 type Convert = (html: string) => Promise<string>;
 
@@ -17,33 +20,6 @@ const errorPagePatterns = new Set(["/404", "/500"]);
 
 const representationsOf = representationMap([]);
 
-function headerBlockIndex(blocks: readonly string[], path: string): number {
-  const index = blocks.findIndex((block) => block.startsWith(`${path}\n`));
-  if (index === -1) throw new Error(`The built _headers file has no ${path} block`);
-
-  return index;
-}
-
-export async function writeStaticContentSecurityPolicy(
-  outDir: URL,
-  { headerName, policyForPages }: PagePolicy,
-): Promise<void> {
-  const headersUrl = new URL("_headers", outDir);
-  const blocks = (await readFile(headersUrl, "utf8")).split("\n\n");
-  const index = headerBlockIndex(blocks, "/*");
-
-  const entries = await readdir(outDir, { recursive: true });
-  const pages = await Promise.all(
-    entries
-      .filter((entry) => entry.endsWith(".html"))
-      .map((page) => readFile(new URL(page, outDir), "utf8")),
-  );
-  const policy = await policyForPages(pages);
-  blocks[index] = `${blocks[index]?.trimEnd()}\n  ${headerName}: ${policy}`;
-
-  await writeFile(headersUrl, blocks.join("\n\n"));
-}
-
 export function markdownTwinSources(
   routes: readonly BuiltRoute[],
   assets: ReadonlyMap<string, URL[]>,
@@ -57,44 +33,29 @@ export function markdownTwinSources(
     .filter(({ pathname }) => pathname.endsWith(".html"));
 }
 
-function headerLines(blocks: readonly string[], path: string): string[] {
-  return (blocks[headerBlockIndex(blocks, path)] ?? "").trimEnd().split("\n").slice(1);
-}
-
 export async function writeMarkdownTwins(
   outDir: URL,
   pages: readonly URL[],
   convert: Convert,
-): Promise<void> {
+): Promise<string[]> {
   const written = await Promise.all(
     pages.map(async (page) => {
       const stem = page.href.slice(outDir.href.length, -".html".length);
       const pagePath = `/${stem.replace(/(^|\/)index$/, "")}`;
       const representations = representationsOf(pagePath);
       if (representations.kind !== "page") {
-        throw new Error(`The built page ${pagePath} maps to a ${representations.kind}, not a page`);
+        throw new Error(
+          `The built page ${pagePath} is not a page in the representation map but a ${representations.kind}`,
+        );
       }
-      const twinPath = representations.twin;
-      await writeFile(new URL(`.${twinPath}`, outDir), await convert(await readFile(page, "utf8")));
+      const twin = new URL(`.${representations.twin}`, outDir);
+      await writeFile(twin, await convert(await readFile(page, "utf8")));
 
-      return { pagePath, twinPath };
+      return pagePath;
     }),
   );
 
-  const headersUrl = new URL("_headers", outDir);
-  const headers = await readFile(headersUrl, "utf8");
-  const blocks = headers.split("\n\n");
-  const pageHeaders = headerLines(blocks, "/");
-  const twinHeaders = headerLines(blocks, "/index.md");
-  const added = written
-    .filter(({ pagePath }) => pagePath !== "/")
-    .flatMap(({ pagePath, twinPath }) => [
-      [pagePath, ...pageHeaders],
-      [twinPath, ...twinHeaders],
-    ])
-    .map((lines) => `${lines.join("\n")}\n`);
-
-  await writeFile(headersUrl, [headers.trimEnd() + "\n", ...added].join("\n"));
+  return written.toSorted((a, b) => a.localeCompare(b));
 }
 
 export function staticOutput(convert: Convert, pagePolicy: PagePolicy): AstroIntegration {
@@ -105,8 +66,8 @@ export function staticOutput(convert: Convert, pagePolicy: PagePolicy): AstroInt
     hooks: {
       "astro:config:setup": ({ injectRoute }) => {
         injectRoute({
-          pattern: "/_headers",
-          entrypoint: "./src/features/discovery/static-headers.ts",
+          pattern: staticHeaderInputsPath,
+          entrypoint: "./src/features/discovery/static-header-inputs.ts",
           prerender: true,
         });
       },
@@ -114,8 +75,20 @@ export function staticOutput(convert: Convert, pagePolicy: PagePolicy): AstroInt
         routes = resolved.routes;
       },
       "astro:build:done": async ({ dir, assets }) => {
-        await writeMarkdownTwins(dir, markdownTwinSources(routes, assets), convert);
-        await writeStaticContentSecurityPolicy(dir, pagePolicy);
+        const pages = await writeMarkdownTwins(dir, markdownTwinSources(routes, assets), convert);
+        const inputsUrl = new URL(`.${staticHeaderInputsPath}`, dir);
+        const inputs = JSON.parse(await readFile(inputsUrl, "utf8")) as StaticHeaderInputs;
+        await rm(inputsUrl);
+
+        const entries = await readdir(dir, { recursive: true });
+        const html = await Promise.all(
+          entries
+            .filter((entry) => entry.endsWith(".html"))
+            .map((entry) => readFile(new URL(entry, dir), "utf8")),
+        );
+        const csp = { name: pagePolicy.headerName, value: await pagePolicy.policyForPages(html) };
+
+        await writeFile(new URL("_headers", dir), staticHeaders({ ...inputs, pages, csp }));
       },
     },
   };

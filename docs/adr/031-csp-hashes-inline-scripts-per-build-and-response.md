@@ -22,10 +22,10 @@ executable inline script is hashed (`sha256`) and allowed by its hash; data
 blocks such as JSON-LD and scripts loaded by `src` are skipped.
 
 - **Prerendered pages.** In `astro:build:done` the `static-output`
-  integration reads every built `.html` file, unions their hashes and adds the
-  policy to the `/*` block of the built `_headers` file. One site-wide policy
-  covers every page, so a client-router swap never meets a script the policy
-  does not name. The build fails if `_headers` has no `/*` block.
+  integration reads every built `.html` file, unions their hashes and passes
+  the policy to `staticHeaders`, which renders it into the `/*` block when it
+  writes `_headers`. One site-wide policy covers every page, so a
+  client-router swap never meets a script the policy does not name.
 - **On-demand pages.** `securityMiddleware` hashes the inline scripts of each
   `text/html` response it serves and sets the policy from them. Other
   responses, including streams, are passed through unread. Such a policy names
@@ -70,4 +70,5 @@ live site logged no violations; `cspHeaderName` now enforces it as
 - `src/lib/server/content-security-policy.ts`
 - `src/lib/server/request-pipeline.ts`
 - `src/features/discovery/static-output.ts`
+- `src/features/discovery/static-headers.ts`
 - `astro.config.mjs`
