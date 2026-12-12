@@ -260,7 +260,7 @@ export function isSectionGuide(resource: DiscoveryResource): boolean {
 export const representationsOf = representationMap(resources);
 
 export function isResourcePath(pathname: string): boolean {
-  return representationsOf(pathname).kind === "resource";
+  return pathname.startsWith("/.well-known/") || representationsOf(pathname).kind === "resource";
 }
 
 export function resourceByPath(pathname: string): DiscoveryResource | undefined {

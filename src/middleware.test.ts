@@ -208,6 +208,16 @@ describe("onRequest", () => {
     expect(problem.code).toBe("METHOD_NOT_ALLOWED");
   });
 
+  it.each(["/.well-known/api-catalog.md", "/.well-known/unknown.md"])(
+    "rejects a non-GET request to the well-known path %s with a problem",
+    async (path) => {
+      const response = await onRequest(buildContext(path, { method: "POST" }), next);
+
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("GET, HEAD");
+    },
+  );
+
   it("wraps an error response as a problem document for JSON clients", async () => {
     const notFound: MiddlewareNext = async () => htmlResponse(404);
     const response = await onRequest(
