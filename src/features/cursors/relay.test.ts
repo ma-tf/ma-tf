@@ -47,14 +47,32 @@ function room() {
 
 const idOf = (connection: Fake) => connection.state?.peer ?? "";
 
+const OBSERVERS = [
+  "/",
+  "/about",
+  "/privacy",
+  "/cv",
+  "/blog",
+  "/blog/design",
+  "/posts/hello",
+  "/projects",
+  "/photography",
+];
+const BLOG = ["/blog", "/blog/design", "/posts/hello", "/posts/other"];
+const RIGHT_OF_ROW = ["/about", "/contact", "/privacy", "/developers"];
+
+const seenBy = (observer: string, pages: string[]) =>
+  new Set(pages.map((page) => JSON.stringify(passageBetween(observer, page) ?? null)));
+
 describe("passageBetween", () => {
-  it("names a depth passage by its vanishing point, as seen from the first page", () => {
+  it("names a depth passage by the section's ring point, as seen from the first page", () => {
     expect(passageBetween("/", "/blog")).toEqual(["deeper", 0, 0.243]);
     expect(passageBetween("/", "/projects")).toEqual(["deeper", 0.21, 0.121]);
     expect(passageBetween("/", "/photography")).toEqual(["deeper", 0.21, -0.121]);
-    expect(passageBetween("/", "/posts/hello")).toEqual(["deeper", 0, 0.121]);
+    expect(passageBetween("/", "/posts/hello")).toEqual(["deeper", 0, 0.243]);
     expect(passageBetween("/blog", "/posts/hello")).toEqual(["deeper", 0, 0]);
     expect(passageBetween("/projects", "/")).toEqual(["back", 0.21, 0.121]);
+    expect(passageBetween("/posts/hello", "/")).toEqual(["back", 0, 0.243]);
     expect(passageBetween("/posts/hello", "/blog")).toEqual(["back", 0, 0]);
   });
 
@@ -66,9 +84,31 @@ describe("passageBetween", () => {
     expect(passageBetween("/blog", "/cv")).toEqual(["sideways", -1, 0]);
   });
 
-  it("has no passage between pages at the same place", () => {
+  it("has no passage between pages at the same place or on the same side of the row", () => {
     expect(passageBetween("/posts/one", "/posts/two")).toBeUndefined();
     expect(passageBetween("/blog", "/blog")).toBeUndefined();
+    expect(passageBetween("/blog", "/blog/design")).toBeUndefined();
+    expect(passageBetween("/contact", "/about")).toBeUndefined();
+    expect(passageBetween("/contact", "/privacy")).toBeUndefined();
+  });
+
+  it("gives an observer outside a section one passage for all its pages", () => {
+    for (const observer of OBSERVERS.filter((page) => !BLOG.includes(page))) {
+      expect(seenBy(observer, BLOG).size, observer).toBe(1);
+    }
+  });
+
+  it("gives an observer inside a section one passage per level, section page or subpage", () => {
+    for (const observer of BLOG) {
+      expect(seenBy(observer, ["/blog", "/blog/design", "/blog/tools"]).size, observer).toBe(1);
+      expect(seenBy(observer, ["/posts/hello", "/posts/other"]).size, observer).toBe(1);
+    }
+  });
+
+  it("gives every observer one passage for all row pages on the same side", () => {
+    for (const observer of OBSERVERS) {
+      expect(seenBy(observer, RIGHT_OF_ROW).size, observer).toBe(1);
+    }
   });
 });
 

@@ -6,8 +6,8 @@ import {
   RELAY_ROOM,
   type ServerFrame,
 } from "@features/cursors/protocol";
-import { planFlight } from "@features/home/runtime/flight-plan";
-import { pageOf } from "@lib/page-inventory";
+import { planBetween } from "@features/home/runtime/flight-plan";
+import { pageOf, type Place, placeOf } from "@lib/page-inventory";
 
 export const SOCKETS_PER_IP = 4;
 export const BUCKET_SIZE = 20;
@@ -42,8 +42,26 @@ const REFERENCE_VIEWPORT = { width: 1920, height: 1080 };
 
 const round = (value: number) => Math.round(value * 1000) / 1000 || 0;
 
-export function passageBetween(from: string, to: string): Passage | undefined {
-  const route = planFlight(from, to, REFERENCE_VIEWPORT);
+const regionOf = (place: Place): Place => {
+  switch (place.kind) {
+    case "homepage":
+      return place;
+    case "section":
+      return { ...place, depth: 0 };
+    case "row":
+      return { kind: "row", slot: Math.sign(place.slot) };
+  }
+};
+
+export function passageBetween(observer: string, other: string): Passage | undefined {
+  const here = placeOf(observer);
+  const there = placeOf(other);
+  if (!here || !there) return undefined;
+  const sameSection =
+    here.kind === "section" && there.kind === "section" && here.turn === there.turn;
+  const route = sameSection
+    ? planBetween(here, there, REFERENCE_VIEWPORT)
+    : planBetween(regionOf(here), regionOf(there), REFERENCE_VIEWPORT);
   if (!route) return undefined;
   const [x, y, z] = route.offset;
   switch (route.direction) {
