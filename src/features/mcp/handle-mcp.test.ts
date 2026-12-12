@@ -3,9 +3,8 @@ import { failureResponses } from "@features/ask/response";
 import { agentSkillMarkdown } from "@features/discovery/documents/agent-skills";
 import { buildLlmsTxt } from "@features/discovery/documents/llms";
 import { handleMcp } from "@features/mcp/handle-mcp";
+import { ALL } from "@features/mcp/mcp-endpoint";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-
-import { ALL } from "@/src/pages/mcp";
 
 const generated = vi.hoisted(() => {
   const staticPages = [

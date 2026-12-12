@@ -1,4 +1,4 @@
-import { GET, POST } from "@pages/api/hits";
+import { GET, POST } from "@features/hits/hits-route";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const hits = vi.hoisted(() => ({

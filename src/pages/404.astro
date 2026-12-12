@@ -18,11 +18,8 @@ import { siteNavLinks } from "@lib/page-inventory";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 const pathname = Astro.url.pathname;
-const suggestions = suggestPaths(
-  pathname,
-  siteNavLinks.map(({ href }) => href),
-);
-const [firstSuggestion, secondSuggestion] = suggestions;
+const knownPaths = siteNavLinks.map(({ href }) => href);
+const [firstSuggestion, secondSuggestion] = suggestPaths(pathname, knownPaths);
 ---
 
 <Layout
@@ -54,23 +51,26 @@ const [firstSuggestion, secondSuggestion] = suggestions;
       </ErrorPageHeader>
       <ErrorPageDescription className="animate-fade-up animation-delay-1000">
         Nothing is published at{" "}
-        <code class="font-semibold break-all text-foreground">{pathname}</code>.
+        <code data-not-found-path class="font-semibold break-all text-foreground"
+          >{pathname}</code
+        >.
         The page may have moved, or the link may be mistyped.
       </ErrorPageDescription>
 
       <ErrorPageContent>
-        {firstSuggestion && (
-          <p class="animate-fade-up text-base animation-delay-1150">
-            Did you mean <Link href={firstSuggestion}>{firstSuggestion}</Link>
-            {secondSuggestion && (
-              <span>
-                {" "}
-                or <Link href={secondSuggestion}>{secondSuggestion}</Link>
-              </span>
-            )}
-            ?
-          </p>
-        )}
+        <p
+          data-not-found-suggestions={JSON.stringify(knownPaths)}
+          hidden={!firstSuggestion}
+          class="animate-fade-up text-base animation-delay-1150"
+        >
+          Did you mean <Link href={firstSuggestion} data-not-found-suggestion
+            >{firstSuggestion}</Link
+          ><span hidden={!secondSuggestion}>
+            {" "}or <Link href={secondSuggestion} data-not-found-suggestion
+              >{secondSuggestion}</Link
+            ></span
+          >?
+        </p>
 
         <button
           type="button"
@@ -103,9 +103,31 @@ const [firstSuggestion, secondSuggestion] = suggestions;
 </Layout>
 
 <script>
+  import { suggestPaths } from "@features/not-found/suggest-paths";
   import { openCommandMenu } from "@lib/command-menu";
   import { onEveryPage } from "@lib/page-lifecycle";
 
+  function showRequestedPath(): void {
+    const path = document.querySelector("[data-not-found-path]");
+    const suggestions = document.querySelector<HTMLElement>("[data-not-found-suggestions]");
+    if (!path || !suggestions || path.textContent === location.pathname) return;
+
+    path.textContent = location.pathname;
+    const knownPaths = JSON.parse(suggestions.dataset.notFoundSuggestions ?? "[]") as string[];
+    const found = suggestPaths(location.pathname, knownPaths);
+    const links = suggestions.querySelectorAll("a[data-not-found-suggestion]");
+    suggestions.hidden = found.length === 0;
+    links.forEach((link, index) => {
+      const href = found[index];
+      if (link.parentElement && link.parentElement !== suggestions) {
+        link.parentElement.hidden = href === undefined;
+      }
+      link.setAttribute("href", href ?? "/");
+      link.textContent = href ?? "";
+    });
+  }
+
+  onEveryPage(showRequestedPath);
   onEveryPage(() => {
     document
       .querySelector("[data-command-menu-open]")

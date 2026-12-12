@@ -11,6 +11,7 @@
     "dev": "doppler run -- sh -c 'vpr generate --mode development && astro dev'",
     "dev:cursors": "wrangler dev --config workers/cursors/wrangler.jsonc --var 'ALLOWED_ORIGINS:http://127.0.0.1:*,http://localhost:*' --var IP_HASH_SALT:dev",
     "build": "vpr generate && astro check && astro build",
+    "build:neocities": "vpr generate && astro check && astro build --config astro.config.neocities.mjs",
     "check:ask-corpus": "node --import ./scripts/alias-loader.mjs scripts/generate-ask-corpus.mts --check",
     "generate": "node --import ./scripts/alias-loader.mjs scripts/generate-ask-corpus.mts && node --import ./scripts/alias-loader.mjs scripts/generate-cv-pdf.mts",
     "generate:ask-corpus": "node --import ./scripts/alias-loader.mjs scripts/generate-ask-corpus.mts",

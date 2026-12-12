@@ -14,6 +14,8 @@ import { mcpRoutes } from "./src/features/mcp/routes.ts";
 import { remarkPostBirdBreak } from "./src/features/posts/remark-post-bird-break.ts";
 import { vignettesRedirect } from "./src/features/vignettes/vignettes-redirect.ts";
 import { cspHeaderName, policyForPages } from "./src/lib/server/content-security-policy.ts";
+import { serverRoutes } from "./src/lib/server/server-routes.ts";
+import { staticHost } from "./src/lib/server/static-host.ts";
 import { remarkReadingTime } from "./src/remark-reading-time.mjs";
 
 function git(command) {
@@ -34,59 +36,74 @@ const siteVersion =
   git("git rev-parse --short HEAD") ??
   "dev";
 
-export default defineConfig({
-  site: "https://m4t.tf",
-  output: "static",
-  trailingSlash: "never",
-  build: {
-    format: "file",
-  },
-  redirects: vignettesRedirect(vignettes),
-  adapter: netlify({
-    devFeatures: {
-      environmentVariables: false,
-      edgeFunctions: false,
-    },
-  }),
-  env: {
-    schema: {
-      TYPESAFE_API_KEY: envField.string({ context: "server", access: "secret" }),
-      OPENAI_API_KEY: envField.string({ context: "server", access: "secret" }),
-    },
-  },
-  markdown: {
-    processor: unified({ remarkPlugins: [remarkReadingTime, remarkPostBirdBreak] }),
-    shikiConfig: {
-      themes: { light: "github-light", dark: "github-dark" },
-      defaultColor: false,
-    },
-  },
-  integrations: [
-    react(),
-    mdx(),
-    cvRoutes(),
-    mcpRoutes(),
-    staticOutput(htmlToMarkdown, { headerName: cspHeaderName, policyForPages }),
-  ],
-  vite: {
-    define: {
-      __SITE_VERSION__: JSON.stringify(siteVersion),
-    },
-    plugins: [tailwindcss()],
-    server: {
-      allowedHosts: [".ts.net"],
-      // The cursor relay's local Durable Object state is written here and would reload open pages.
-      watch: { ignored: ["**/.wrangler/**"] },
-    },
+export function siteConfig({ apiOrigin, outDir = "./dist" }) {
+  const server = apiOrigin === "";
+
+  return defineConfig({
+    site: "https://m4t.tf",
+    output: "static",
+    trailingSlash: "never",
+    outDir,
     build: {
-      chunkSizeWarningLimit: 570,
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [{ name: "hls", test: /node_modules\/hls\.js/ }],
+      format: "file",
+    },
+    redirects: vignettesRedirect(vignettes),
+    adapter: server
+      ? netlify({
+          devFeatures: {
+            environmentVariables: false,
+            edgeFunctions: false,
+          },
+        })
+      : undefined,
+    env: {
+      schema: {
+        TYPESAFE_API_KEY: envField.string({ context: "server", access: "secret" }),
+        OPENAI_API_KEY: envField.string({ context: "server", access: "secret" }),
+      },
+    },
+    markdown: {
+      processor: unified({ remarkPlugins: [remarkReadingTime, remarkPostBirdBreak] }),
+      shikiConfig: {
+        themes: { light: "github-light", dark: "github-dark" },
+        defaultColor: false,
+      },
+    },
+    integrations: [
+      react(),
+      mdx(),
+      cvRoutes(),
+      mcpRoutes({ api: apiOrigin !== null }),
+      ...(server
+        ? [
+            serverRoutes(),
+            staticOutput(htmlToMarkdown, { headerName: cspHeaderName, policyForPages }),
+          ]
+        : [staticOutput(htmlToMarkdown), staticHost(policyForPages)]),
+    ],
+    vite: {
+      define: {
+        __SITE_VERSION__: JSON.stringify(siteVersion),
+        __API_ORIGIN__: JSON.stringify(apiOrigin),
+      },
+      plugins: [tailwindcss()],
+      server: {
+        allowedHosts: [".ts.net"],
+        // The cursor relay's local Durable Object state is written here and would reload open pages.
+        watch: { ignored: ["**/.wrangler/**"] },
+      },
+      build: {
+        chunkSizeWarningLimit: 570,
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [{ name: "hls", test: /node_modules\/hls\.js/ }],
+            },
           },
         },
       },
     },
-  },
-});
+  });
+}
+
+export default siteConfig({ apiOrigin: "" });

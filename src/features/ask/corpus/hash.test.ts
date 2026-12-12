@@ -19,7 +19,7 @@ describe("hashInputPaths", () => {
   });
 
   it("includes the route wrappers the generator fetches", () => {
-    expect(paths).toContain("src/pages/mcp-catalogue.json.ts");
+    expect(paths).toContain("src/features/mcp/catalogue-route.ts");
     expect(paths).toContain("src/pages/llms.txt.ts");
     expect(paths).toContain("src/pages/blog/llms.txt.ts");
     expect(paths).toContain("src/pages/developers/llms.txt.ts");
