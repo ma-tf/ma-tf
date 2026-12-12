@@ -21,9 +21,12 @@ for every visitor, whichever way the flag is set.
   privacy mode is on. Without the route, a request falls through to the
   on-demand 404 page.
 - The integration runs in Node before Vite resolves `import.meta.env`, so it
-  reads the flag through `privacyModeIn`, which applies Vite's `loadEnv` for the
-  command's mode. The CV PDF script uses the same function, given the mode by
-  the package script that runs it.
+  reads its flag through `flagAtSetup` in `src/lib/server/node-flags.ts`, which
+  applies Vite's `loadEnv` for the command's mode. The CV PDF script uses
+  `flagIn` from the same module, given the mode by the package script that runs
+  it.
+- The MCP server page is injected the same way, by `mcpRoutes` in
+  `src/features/mcp/routes.ts`, while `PUBLIC_ASK_ENABLED` is on.
 - Code that links to the route takes its absence from the page inventory or the
   discovery catalogue where it can, and from `src/lib/cv.ts` otherwise.
 
@@ -48,14 +51,16 @@ for every visitor, whichever way the flag is set.
 
 - Page modules outside `src/pages` break the page-structure rule in
   [pages](../pages.md); a reader has to know to look in the integration.
-- The flag is read in two places: `src/lib/feature-flags.ts` for bundled code
-  and `privacyModeIn` for Node. Both must keep the same rule, `=== "true"`.
+- Each flag is read in two places: `src/lib/feature-flags.ts` for bundled code
+  and `src/lib/server/node-flags.ts` for Node. Both must keep the same rule,
+  `=== "true"`.
 - `astro dev` must be restarted for a flag change to add or remove the route.
 
 ## Applied To
 
 - `src/features/cv/`
-- `src/features/mcp/` (the MCP server page, under `PUBLIC_ASK_ENABLED`)
+- `src/features/mcp/`
+- `src/lib/server/node-flags.ts`
 - `astro.config.mjs`
 - `scripts/generate-cv-pdf.mts`
 - `package.json`

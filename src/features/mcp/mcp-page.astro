@@ -10,20 +10,17 @@ import {
   DevelopersIntro,
   DevelopersTitle,
 } from "@features/developers/developers";
-import { listResourceMetadata } from "@features/mcp/catalogue";
-import { askToolDescription, askToolName, askToolTitle } from "@features/mcp/identity";
+import { listResourceGroups } from "@features/mcp/catalogue";
+import { askToolDescription, askToolTitle } from "@features/mcp/identity";
 import { McpServerConnection } from "@features/mcp/mcp-server";
 import { StillLifeBackground } from "@components/still-life-background";
 import { stillLifeScroll } from "@components/still-life-hero";
 import { ScrollCue } from "@components/scroll-cue";
-import { askRateLimit } from "@lib/server/rate-limits";
+import { askRateLimit, askToolName } from "@lib/server/rate-limits";
 import { CDN_BASE } from "@lib/cdn";
 
 const endpoint = `${siteUrl}${mcpPath}`;
-const resources = await listResourceMetadata();
-const guides = resources.filter(({ name }) => name.endsWith("llms.txt"));
-const skills = resources.filter(({ name }) => name.startsWith("agent-skills/"));
-const pageCount = resources.length - guides.length - skills.length;
+const { pages, guides, skills } = await listResourceGroups();
 const clientConfig = JSON.stringify(
   { mcpServers: { "m4t-tf": { type: "http", url: endpoint } } },
   null,
@@ -85,7 +82,7 @@ const clientConfig = JSON.stringify(
                 Resources
               </h2>
               <p class="md:animate-fade-up md:animation-delay-3800">
-                Every published page ({pageCount} in all) as markdown, the
+                Every published page ({pages.length} in all) as markdown, the
                 agent guides{" "}
                 {
                   guides.map((guide, index) => (

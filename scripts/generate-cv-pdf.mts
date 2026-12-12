@@ -1,4 +1,4 @@
-import { privacyModeIn } from "@features/cv/routes";
+import { flagIn } from "@lib/server/node-flags";
 import { existsSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -25,7 +25,8 @@ const { mode } = parseArgs({
   strict: false,
 }).values;
 const privacyMode =
-  runAsScript && privacyModeIn(String(mode), fileURLToPath(new URL("../", import.meta.url)));
+  runAsScript &&
+  flagIn("PUBLIC_PRIVACY_MODE", String(mode), fileURLToPath(new URL("../", import.meta.url)));
 const reuseCachedPdf =
   runAsScript && !privacyMode && process.env.CV_PDF_CACHE_HIT === "true" && existsSync(outputPath);
 

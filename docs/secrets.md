@@ -30,11 +30,8 @@ any other command, `doppler run -- <command>`.
 ## Flags
 
 A flag is on only when its value is exactly `true`. Vite code reads flags from
-`src/lib/feature-flags.ts`; Node code that runs before Vite, the CV route
-integration and the CV PDF script, uses `privacyModeIn` in
-`src/features/cv/routes.ts` instead, and the MCP server page's route
-integration in `src/features/mcp/routes.ts` reads `PUBLIC_ASK_ENABLED` the same
-way.
+`src/lib/feature-flags.ts`; Node code that runs before Vite, the route
+integrations and the CV PDF script, uses `src/lib/server/node-flags.ts` instead.
 
 `PUBLIC_PRIVACY_MODE` traps:
 

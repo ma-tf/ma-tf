@@ -4,6 +4,7 @@ import {
   mcpServerPagePath,
   pageAccent,
   pageOf,
+  parentOf,
   placeOf,
   sectionLinks,
   sections,
@@ -128,6 +129,25 @@ describe("links", () => {
     expect(exploreLinks.map(({ href }) => href)).toEqual(
       SECTION_PATHS.filter((path) => path !== "/projects"),
     );
+    expect(pageOf(mcpServerPagePath)?.discoverable).toBe(true);
+    expect(siteNavLinks.map(({ href }) => href)).not.toContain(mcpServerPagePath);
+    expect(exploreLinks.map(({ href }) => href)).not.toContain(mcpServerPagePath);
+  });
+});
+
+describe("parentOf", () => {
+  it("names a page in the inventory as each parent", () => {
+    for (const page of sitePages) {
+      const parent = parentOf(page);
+      if (parent) expect(sitePages).toContain(parent);
+    }
+  });
+
+  it("gives top-level pages and sections no parent", () => {
+    for (const path of ["/", "/developers", ...SECTION_PATHS]) {
+      const page = pageOf(path);
+      expect(page && parentOf(page)).toBeUndefined();
+    }
   });
 });
 
@@ -143,10 +163,10 @@ describe("pageOf", () => {
   });
 
   it("finds the MCP server page under Developers", () => {
-    expect(pageOf(mcpServerPagePath)).toMatchObject({
-      label: "MCP server",
-      parent: "/developers",
-    });
+    const page = pageOf(mcpServerPagePath);
+
+    expect(page?.label).toBe("MCP server");
+    expect(page && parentOf(page)).toBe(pageOf("/developers"));
   });
 
   it("finds nothing for paths outside the inventory", () => {

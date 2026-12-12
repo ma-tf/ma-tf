@@ -11,7 +11,7 @@ type PageLink = { label: string; href: string };
 type SitePage = { path: string; label: string; description: string; discoverable: boolean } & (
   | { kind: "homepage" }
   | { kind: "section"; wash: SectionWash; subpagePrefix?: string }
-  | { kind: "supplementary"; slot: number; parent?: string }
+  | { kind: "supplementary"; slot: number; parent?: SitePage }
 );
 
 type Section = Extract<SitePage, { kind: "section" }>;
@@ -75,11 +75,20 @@ const SECTIONS = [
 
 type Each<Items extends readonly unknown[], T> = { readonly [K in keyof Items]: T };
 
-export const mcpServerPagePath = "/developers/mcp";
-
 export type PerSection<T> = Each<typeof SECTIONS, T>;
 
 export const sections: readonly Section[] = SECTIONS;
+
+export const mcpServerPagePath = "/developers/mcp";
+
+const developersPage: SitePage = {
+  path: "/developers",
+  label: "Developers",
+  description: "machine-readable endpoints, retrieval quickstart, and error shape",
+  discoverable: true,
+  kind: "supplementary",
+  slot: 4,
+};
 
 const allPages: readonly SitePage[] = [
   {
@@ -114,14 +123,7 @@ const allPages: readonly SitePage[] = [
     kind: "supplementary",
     slot: 2,
   },
-  {
-    path: "/developers",
-    label: "Developers",
-    description: "machine-readable endpoints, retrieval quickstart, and error shape",
-    discoverable: true,
-    kind: "supplementary",
-    slot: 4,
-  },
+  developersPage,
   ...(askEnabled
     ? [
         {
@@ -131,7 +133,7 @@ const allPages: readonly SitePage[] = [
           discoverable: true,
           kind: "supplementary",
           slot: 5,
-          parent: "/developers",
+          parent: developersPage,
         } as const,
       ]
     : []),
@@ -147,10 +149,14 @@ const allPages: readonly SitePage[] = [
 
 export const sitePages: readonly SitePage[] = withoutCvPaths(allPages, ({ path }) => path);
 
+export function parentOf(page: SitePage): SitePage | undefined {
+  return page.kind === "supplementary" ? page.parent : undefined;
+}
+
 const linkTo = ({ label, path }: SitePage): PageLink => ({ label, href: path });
 
 export const siteNavLinks: PageLink[] = sitePages
-  .filter((page) => page.discoverable && !(page.kind === "supplementary" && page.parent))
+  .filter((page) => page.discoverable && !parentOf(page))
   .map(linkTo);
 
 export const exploreLinks: PageLink[] = sections

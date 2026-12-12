@@ -2,10 +2,8 @@ import type { ComponentProps } from "react";
 
 import { Link } from "@components/link";
 import { DevelopersCard } from "@features/developers/developers";
-import { mcpPath, siteUrl } from "@features/discovery/catalog";
+import { mcpPath, mcpServerCardPath, siteUrl } from "@features/discovery/catalog";
 import { buildMcpServerCard } from "@features/discovery/documents/mcp-server-card";
-
-const mcpServerCardPath = "/.well-known/mcp/server-card.json";
 
 export function McpServerConnection({ className, ...props }: ComponentProps<"div">) {
   const card = buildMcpServerCard();

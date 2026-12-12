@@ -11,13 +11,13 @@ import { askInputSchema, askOutputSchema, type AskInput } from "@features/mcp/as
 import {
   askToolAnnotations,
   askToolDescription,
-  askToolName,
   askToolTitle,
   serverInstructions,
   serverName,
   serverVersion,
 } from "@features/mcp/identity";
 import { listResources, readResource } from "@features/mcp/read";
+import { askToolName } from "@lib/server/rate-limits";
 import { McpServer, ResourceNotFoundError, createMcpHandler } from "@modelcontextprotocol/server";
 
 const createServer: McpServerFactory = async () => {

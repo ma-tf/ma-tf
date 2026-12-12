@@ -4,6 +4,8 @@ export type RateLimit = {
   windowSeconds: number;
 };
 
+export const askToolName = "ask_site";
+
 export const askRateLimit: RateLimit = {
   name: "ask",
   quota: 20,

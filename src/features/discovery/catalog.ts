@@ -8,6 +8,8 @@ export { siteUrl };
 
 export const mcpPath = "/mcp";
 
+export const mcpServerCardPath = "/.well-known/mcp/server-card.json";
+
 export const schemaMapPath = "/schemamap.xml";
 
 export const registryServerPath = "/server.json";

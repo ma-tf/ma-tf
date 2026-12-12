@@ -1,4 +1,4 @@
-import { mcpPath, siteUrl } from "@features/discovery/catalog";
+import { mcpPath, mcpServerCardPath, siteUrl } from "@features/discovery/catalog";
 
 export function buildMcpManifest() {
   return {
@@ -10,6 +10,6 @@ export function buildMcpManifest() {
         capabilities: ["tools", "resources"],
       },
     ],
-    serverCard: `${siteUrl}/.well-known/mcp/server-card.json`,
+    serverCard: `${siteUrl}${mcpServerCardPath}`,
   };
 }

@@ -1,6 +1,6 @@
 import type { RateLimit } from "@lib/server/rate-limits";
 
-import { askRateLimit } from "@lib/server/rate-limits";
+import { askRateLimit, askToolName } from "@lib/server/rate-limits";
 
 const apiPathLimits = new Map<string, RateLimit>([["/ask", askRateLimit]]);
 
@@ -39,7 +39,7 @@ function isLegacyAskCall(message: unknown): boolean {
   if (method !== "tools/call") return false;
   if (typeof params !== "object" || params === null || Array.isArray(params)) return false;
 
-  return (params as { name?: unknown }).name === "ask_site";
+  return (params as { name?: unknown }).name === askToolName;
 }
 
 export async function apiRateLimitForRequest(
@@ -50,7 +50,7 @@ export async function apiRateLimitForRequest(
 
   if (
     request.headers.get("Mcp-Method") === "tools/call" &&
-    decodeMcpName(request.headers.get("Mcp-Name")) === "ask_site"
+    decodeMcpName(request.headers.get("Mcp-Name")) === askToolName
   ) {
     return askRateLimit;
   }

@@ -6,6 +6,7 @@ import {
   siteIdentity,
   siteJsonLd,
 } from "@features/seo/site-metadata";
+import { askToolName } from "@lib/server/rate-limits";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@lib/feature-flags", async (importOriginal) => ({
@@ -187,6 +188,7 @@ describe("pageDescriptionFor", () => {
   it("describes the mapped sections, including dynamic children", () => {
     expect(pageDescriptionFor("/about")).toContain("Matt Fehrenbach");
     expect(pageDescriptionFor("/developers")).toContain("machine-readable");
+    expect(pageDescriptionFor("/developers/mcp")).toContain(`the ${askToolName} tool`);
     expect(pageDescriptionFor("/vignettes/bolex")).toBeDefined();
     expect(pageDescriptionFor("/posts/20260908-1-llms-are-tactical-programmers")).toBe(
       pageDescriptionFor("/blog"),

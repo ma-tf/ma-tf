@@ -1,7 +1,6 @@
 import type { AstroIntegration } from "astro";
 
-import { fileURLToPath } from "node:url";
-import { loadEnv } from "vite";
+import { flagAtSetup } from "../../lib/server/node-flags.ts";
 
 export const mcpServerPageRoute = "/developers/mcp";
 
@@ -9,12 +8,10 @@ export function mcpRoutes(): AstroIntegration {
   return {
     name: "mcp-routes",
     hooks: {
-      "astro:config:setup": ({ command, config, injectRoute }) => {
-        const mode = command === "dev" ? "development" : "production";
-        const env = loadEnv(mode, fileURLToPath(config.root), "PUBLIC_");
-        if (env.PUBLIC_ASK_ENABLED !== "true") return;
+      "astro:config:setup": (options) => {
+        if (!flagAtSetup("PUBLIC_ASK_ENABLED", options)) return;
 
-        injectRoute({
+        options.injectRoute({
           pattern: mcpServerPageRoute,
           entrypoint: "./src/features/mcp/mcp-page.astro",
         });

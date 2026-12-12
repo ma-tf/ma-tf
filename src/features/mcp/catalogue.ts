@@ -52,12 +52,20 @@ function skillResource(skill: { name: string; description: string }): McpResourc
   };
 }
 
-export async function listResourceMetadata(): Promise<McpResource[]> {
+type McpResourceGroups = { pages: McpResource[]; guides: McpResource[]; skills: McpResource[] };
+
+export async function listResourceGroups(): Promise<McpResourceGroups> {
   const inventory = await getPageEntries();
 
-  return [
-    ...routableEntries(inventory).map(pageResource),
-    ...guidePaths.flatMap(guideResources),
-    ...agentSkillSummaries().map(skillResource),
-  ];
+  return {
+    pages: routableEntries(inventory).map(pageResource),
+    guides: guidePaths.flatMap(guideResources),
+    skills: agentSkillSummaries().map(skillResource),
+  };
+}
+
+export async function listResourceMetadata(): Promise<McpResource[]> {
+  const { pages, guides, skills } = await listResourceGroups();
+
+  return [...pages, ...guides, ...skills];
 }

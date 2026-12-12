@@ -1,4 +1,4 @@
-import { listResourceMetadata } from "@features/mcp/catalogue";
+import { listResourceGroups, listResourceMetadata } from "@features/mcp/catalogue";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const collections = vi.hoisted(() => ({
@@ -104,5 +104,21 @@ describe("listResourceMetadata", () => {
     ]) {
       expect(uris).not.toContain(excluded);
     }
+  });
+});
+
+describe("listResourceGroups", () => {
+  it("splits the listed resources into pages, guides and Agent Skills", async () => {
+    const { pages, guides, skills } = await listResourceGroups();
+
+    expect(pages).toHaveLength(10 + 2 + 2);
+    expect(guides.map(({ name }) => name)).toEqual([
+      "llms.txt",
+      "blog/llms.txt",
+      "developers/llms.txt",
+      "cv/llms.txt",
+    ]);
+    expect(skills.every(({ name }) => name.startsWith("agent-skills/"))).toBe(true);
+    expect([...pages, ...guides, ...skills]).toEqual(await listResourceMetadata());
   });
 });

@@ -1,5 +1,12 @@
-import { linkHeader, mcpPath, resources, siteUrl } from "@features/discovery/catalog";
+import {
+  linkHeader,
+  mcpPath,
+  mcpServerCardPath,
+  resources,
+  siteUrl,
+} from "@features/discovery/catalog";
 import { buildApiCatalog } from "@features/discovery/documents/api-catalog";
+import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@lib/feature-flags", async (importOriginal) => ({
@@ -10,6 +17,12 @@ vi.mock("@lib/feature-flags", async (importOriginal) => ({
 describe("linkHeader", () => {
   it("advertises the MCP capability with rel=mcp and no type", () => {
     expect(linkHeader.endsWith(`<${mcpPath}>; rel="mcp"`)).toBe(true);
+  });
+});
+
+describe("mcpServerCardPath", () => {
+  it("names the path the server card route serves", () => {
+    expect(existsSync(`src/pages${mcpServerCardPath}.ts`)).toBe(true);
   });
 });
 

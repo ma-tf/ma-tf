@@ -1,8 +1,9 @@
 import { siteUrl } from "@features/discovery/catalog";
 import { cvPath, cvPublished } from "@lib/cv";
 import { withOwnerName } from "@lib/owner";
-import { mcpServerPagePath, pageOf } from "@lib/page-inventory";
+import { mcpServerPagePath, pageOf, parentOf } from "@lib/page-inventory";
 import { profile } from "@lib/profile";
+import { askToolName } from "@lib/server/rate-limits";
 
 export const siteIdentity = {
   name: profile.name,
@@ -34,8 +35,7 @@ const pageDescriptions: Record<string, string> = {
   }),
   "/developers":
     "The machine-readable interface of m4t.tf: its discovery resources, API behaviour, errors, and versioning for developers and agents.",
-  [mcpServerPagePath]:
-    "The m4t.tf MCP server: its Streamable HTTP endpoint, the ask_site tool, the resources it serves, its rate limit, and how to connect a client.",
+  [mcpServerPagePath]: `The m4t.tf MCP server: its Streamable HTTP endpoint, the ${askToolName} tool, the resources it serves, its rate limit, and how to connect a client.`,
   "/graphics": `Graphic design and visual work by ${profile.name}.`,
   "/music": `Music by ${profile.name}, including DJ recordings and released tracks, with notes on how they were made.`,
   "/photography": `Photography by ${profile.name} of quiet, overlooked places, shot on film and digital cameras.`,
@@ -71,8 +71,7 @@ export function siteJsonLd(
   ];
 
   const page = pageOf(pathname);
-  const parent = page?.kind === "supplementary" && page.parent ? pageOf(page.parent) : undefined;
-  for (const crumb of [parent, page]) {
+  for (const crumb of [page && parentOf(page), page]) {
     if (!crumb || crumb.kind === "homepage") continue;
     breadcrumbs.push({
       "@type": "ListItem",
