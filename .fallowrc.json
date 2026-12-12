@@ -3,6 +3,7 @@
   "entry": [
     "scripts/preview-server.mts",
     "scripts/probe.mts",
+    "scripts/probe-live-cursors.mts",
     "scripts/linter-rules/docs.mjs",
     "scripts/linter-rules/icons.mjs",
     "scripts/linter-rules/modules.mjs",

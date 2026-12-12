@@ -35,7 +35,8 @@ reason no longer holds.
 `data-motion` gates only entrances and reveals: the control governs what a page
 plays on its own, and skipping an entrance does not decline motion the visitor
 sets off. Not gated, each with its own reduced-motion handling: the parallax
-drivers, page transitions and the theme sweep, the ring cursor, animated icons,
+drivers, page transitions and the theme sweep, the ring cursor, live cursors
+(hidden under reduced motion, though the pointer is still sent), animated icons,
 the fragment loop, the cut-line drift, the still-life drip, `animate-paginate`,
 the bracket aperture and shadcn's `shimmer`. The CSS reduced-motion
 off-switches stay, so an OS preference works without JavaScript.

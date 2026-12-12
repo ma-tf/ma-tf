@@ -40,3 +40,6 @@ public/cv.pdf
 # Local Netlify folder
 .netlify
 .vitest/
+
+# Wrangler dev state for the cursor relay
+.wrangler/

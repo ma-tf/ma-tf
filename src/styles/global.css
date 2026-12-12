@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./brand.css";
 @import "./ring-cursor.css";
+@import "./live-cursors.css";
 @custom-variant dark (&:is(.dark *));
 /*
  * Gated in CSS so reduced motion, a revisit and a skip show readable titles without waiting

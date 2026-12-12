@@ -16,6 +16,21 @@ size and fill show whether the pointer is over a control, text or something
 disabled.
 _Avoid_: custom cursor, cursor follower, mouse follower
 
+**Live cursor**:
+Another reader's pointer, drawn as a small tinted dot on the same page; the
+ring cursor is the visitor's own.
+_Avoid_: ghost cursor, multiplayer cursor, remote pointer
+
+**Cursor relay**:
+The service at `cursors.m4t.tf` that passes each reader's pointer position to
+the other readers on the same page, storing none.
+_Avoid_: socket server, presence server
+
+**Cursor anchor**:
+The element a live cursor's position is measured against, so the cursor lands on
+the same element at any width.
+_Avoid_: target, landmark
+
 ## Sphere flight
 
 **Sphere flight**:

@@ -8,7 +8,7 @@ import { ClientRouter } from "astro:transitions";
 import { CDN_BASE } from "@lib/cdn";
 import { SphereBackdrop } from "@features/home/sphere";
 import { mcpPath, resourceByRel } from "@features/discovery/catalog";
-import { askEnabled } from "@lib/feature-flags";
+import { askEnabled, liveCursors } from "@lib/feature-flags";
 import { pageAccent, type PageAccent } from "@lib/page-inventory";
 import { VISIT_SCRIPT } from "@lib/root-state";
 import {
@@ -203,6 +203,17 @@ const pageDescription =
 		</div>
 		<PageScrollbar />
 		<RingCursor />
+		{
+			liveCursors && (
+				<Fragment>
+					<div data-live-cursors transition:persist="live-cursors" aria-hidden="true" />
+					<script>
+						import {startLiveCursors} from "@features/cursors/live-cursors";
+						startLiveCursors();
+					</script>
+				</Fragment>
+			)
+		}
 		{showHeader && <Header currentPath={pathname} />}
 		<main class="flex flex-1 flex-col pr-(--page-scrollbar-gutter)">
 			<slot />

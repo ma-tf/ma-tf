@@ -44,6 +44,16 @@ integration and the CV PDF script, uses `privacyModeIn` in
 - The CV routes are injected only when the flag is off
   ([ADR 037](adr/037-flag-gated-routes-are-injected.md)).
 
+## Cursor relay
+
+`PUBLIC_LIVE_CURSORS` turns on live cursors. The relay Worker reads no flag;
+its `ALLOWED_ORIGINS` is a var in `workers/cursors/wrangler.jsonc`. Its one
+secret, `IP_HASH_SALT`, salts the address hash that caps sockets; without it
+the relay refuses every upgrade. Doppler holds it in `prd` as
+`CURSORS_IP_HASH_SALT`, and nothing syncs it: push it after a change with
+`doppler run -c prd -- sh -c 'printf %s "$CURSORS_IP_HASH_SALT" | vpx wrangler secret put IP_HASH_SALT --config workers/cursors/wrangler.jsonc'`.
+`vp run dev:cursors` passes dev values for both.
+
 ## CI
 
 `DOPPLER_TOKEN` is a read-only service token. The repository-level token reads

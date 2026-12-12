@@ -53,7 +53,11 @@ export function StillLifeContent({ children, className, ...props }: ComponentPro
 
 export function StillLifeCard({ children, className, ...props }: ComponentProps<"div">) {
   return (
-    <div className={cn("relative w-full max-w-none md:w-auto md:max-w-card", className)} {...props}>
+    <div
+      className={cn("relative w-full max-w-none md:w-auto md:max-w-card", className)}
+      data-cursor-anchor
+      {...props}
+    >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 corner-brackets-8 corner-thickness-1 md:corner-brackets-4"

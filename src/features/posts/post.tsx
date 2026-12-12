@@ -11,7 +11,7 @@ import { useRef } from "react";
 
 function PostHeader({ children, className, ...props }: ComponentProps<"header">) {
   return (
-    <header className={cn("mb-8", className)} {...props}>
+    <header className={cn("mb-8", className)} data-cursor-anchor {...props}>
       {children}
     </header>
   );

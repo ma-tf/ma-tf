@@ -64,4 +64,8 @@ describe("policyForPages", () => {
     expect(await directive([], "object-src")).toBe("object-src 'none'");
     expect(await directive([], "base-uri")).toBe("base-uri 'self'");
   });
+
+  it("lets every page reach the cursor relay, since prerendered pages share one policy", async () => {
+    expect((await directive([], "connect-src"))?.split(" ")).toContain("wss://cursors.m4t.tf");
+  });
 });

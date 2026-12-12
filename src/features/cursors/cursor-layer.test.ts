@@ -1,0 +1,152 @@
+// @vitest-environment happy-dom
+import { createCursorLayer, easeToward } from "@features/cursors/cursor-layer";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+describe("easeToward", () => {
+  it("moves part of the way on one frame", () => {
+    const next = easeToward({ x: 0, y: 0 }, { x: 100, y: 50 }, 16);
+    expect(next.x).toBeGreaterThan(0);
+    expect(next.x).toBeLessThan(100);
+    expect(next.y / next.x).toBeCloseTo(0.5);
+  });
+
+  it("lands exactly on the target rather than stopping short", () => {
+    let point = { x: 0, y: 0 };
+    for (let frame = 0; frame < 30; frame++) point = easeToward(point, { x: 240, y: -80 }, 16);
+    expect(point).toEqual({ x: 240, y: -80 });
+  });
+
+  it("covers the same ground whatever the frame rate", () => {
+    const target = { x: 100, y: 0 };
+    let fast = { x: 0, y: 0 };
+    for (let frame = 0; frame < 4; frame++) fast = easeToward(fast, target, 8);
+    let slow = { x: 0, y: 0 };
+    for (let frame = 0; frame < 2; frame++) slow = easeToward(slow, target, 16);
+    expect(fast.x).toBeCloseTo(slow.x, 6);
+  });
+});
+
+let frames: Map<number, FrameRequestCallback>;
+let now: number;
+let anchor: HTMLElement;
+let host: HTMLElement;
+let rect: { left: number; top: number; width: number; height: number };
+
+function step(ms = 16) {
+  now += ms;
+  const pending = [...frames.values()];
+  frames.clear();
+  for (const callback of pending) callback(now);
+}
+
+function dot(id: string) {
+  return host.querySelector<HTMLElement>(`[data-live-cursor="${id}"]`);
+}
+
+function at(id: string) {
+  const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(dot(id)?.style.transform ?? "");
+  return match ? { x: Number(match[1]), y: Number(match[2]) } : null;
+}
+
+beforeEach(() => {
+  frames = new Map();
+  now = 0;
+  let next = 0;
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    frames.set(++next, callback);
+    return next;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+  vi.stubGlobal("innerWidth", 1000);
+  vi.stubGlobal("innerHeight", 800);
+  document.body.innerHTML = `<p data-cursor-anchor>Prose</p><div id="layer"></div>`;
+  anchor = document.querySelector("p") as HTMLElement;
+  host = document.querySelector("#layer") as HTMLElement;
+  rect = { left: 100, top: 200, width: 400, height: 100 };
+  vi.spyOn(anchor, "getBoundingClientRect").mockImplementation(
+    () => ({ ...rect, x: rect.left, y: rect.top }) as DOMRect,
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("createCursorLayer", () => {
+  it("draws a tinted dot where its anchor puts it on first sight", () => {
+    const layer = createCursorLayer(host);
+    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+    expect(at("a1")).toEqual({ x: 300, y: 250 });
+    expect(dot("a1")?.style.getPropertyValue("--live-cursor-hue")).toBe("200");
+    layer.dispose();
+  });
+
+  it("eases to each new point and stops its frame loop once there", () => {
+    const layer = createCursorLayer(host);
+    layer.show("a1", 200, { anchor: 0, x: 0, y: 0 });
+    layer.show("a1", 200, { anchor: 0, x: 1, y: 1 });
+
+    step();
+    const first = at("a1");
+    expect(first?.x).toBeGreaterThan(100);
+    expect(first?.x).toBeLessThan(500);
+
+    for (let frame = 0; frame < 40; frame++) step();
+    expect(at("a1")).toEqual({ x: 500, y: 300 });
+    expect(frames.size).toBe(0);
+    layer.dispose();
+  });
+
+  it("re-projects every cursor when the page scrolls", () => {
+    const layer = createCursorLayer(host);
+    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+
+    rect = { ...rect, top: -100 };
+    window.dispatchEvent(new Event("scroll"));
+
+    expect(at("a1")).toEqual({ x: 300, y: -50 });
+    layer.dispose();
+  });
+
+  it("hides a cursor whose anchor is not rendered and shows it again once it is", () => {
+    const layer = createCursorLayer(host);
+    rect = { left: 0, top: 0, width: 0, height: 0 };
+    layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
+    expect(dot("a1")?.hidden).toBe(true);
+
+    rect = { left: 100, top: 200, width: 400, height: 100 };
+    window.dispatchEvent(new Event("resize"));
+    expect(dot("a1")?.hidden).toBe(false);
+    expect(at("a1")).toEqual({ x: 300, y: 250 });
+    layer.dispose();
+  });
+
+  it("removes one cursor, clears them all, and leaves no frame loop after dispose", () => {
+    const layer = createCursorLayer(host);
+    layer.show("a1", 10, { anchor: 0, x: 0, y: 0 });
+    layer.show("b2", 20, { anchor: -1, x: 0.5, y: 0.5 });
+    layer.remove("a1");
+    expect(dot("a1")).toBeNull();
+    expect(at("b2")).toEqual({ x: 500, y: 400 });
+
+    layer.show("b2", 20, { anchor: -1, x: 0, y: 0 });
+    layer.dispose();
+    expect(host.children).toHaveLength(0);
+    expect(frames.size).toBe(0);
+
+    window.dispatchEvent(new Event("scroll"));
+    expect(host.children).toHaveLength(0);
+  });
+
+  it("caps how many cursors it draws", () => {
+    const layer = createCursorLayer(host);
+    for (let index = 0; index < 40; index++) {
+      layer.show(`p${index}`, index, { anchor: -1, x: 0.5, y: 0.5 });
+    }
+    expect(host.children.length).toBeLessThanOrEqual(20);
+    layer.clear();
+    expect(host.children).toHaveLength(0);
+    layer.dispose();
+  });
+});

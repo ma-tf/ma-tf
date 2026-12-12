@@ -6,7 +6,7 @@ import { cn } from "cn";
 
 function Paragraph({ children, className, ...props }: ComponentProps<"p">) {
   return (
-    <p className={cn("leading-relaxed", className)} {...props}>
+    <p className={cn("leading-relaxed", className)} data-cursor-anchor {...props}>
       {children}
     </p>
   );

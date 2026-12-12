@@ -4,6 +4,7 @@ allowBuilds:
   netlify: true
   sharp: true
   unix-dgram: false
+  workerd: true
 permissions:
   fallow:
     skills: false

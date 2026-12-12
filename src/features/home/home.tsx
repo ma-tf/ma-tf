@@ -45,6 +45,7 @@ function HomeSectionRow({ children, className, ...props }: ComponentProps<"div">
         "section group pointer-events-none flex items-center gap-8 transition-opacity duration-150 focus-within:z-10 hover:z-10 motion-reduce:transition-none",
         className,
       )}
+      data-cursor-anchor
       {...props}
     >
       {children}

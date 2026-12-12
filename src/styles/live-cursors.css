@@ -1,0 +1,31 @@
+[data-live-cursors] {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--ring-cursor-layer) - 1);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Each reader's hue is chosen by the relay per session, so no theme token can name it. */
+[data-live-cursor] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 9999px;
+  background: oklch(0.72 0.17 var(--live-cursor-hue));
+  box-shadow: 0 0 0 2px var(--background);
+  will-change: transform;
+}
+
+[data-live-cursor][hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-live-cursors] {
+    display: none;
+  }
+}

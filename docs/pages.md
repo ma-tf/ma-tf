@@ -37,3 +37,18 @@ a link, button or interactive role `cursor-pointer`, mark an inert control with
 `aria-disabled="true"` or `cursor-not-allowed`, and opt decorative text out with
 `cursor-default` or `user-select: none`; otherwise text under the pointer shows
 the text cursor.
+
+## Live cursors
+
+A [live cursor](GLOSSARY-features.md) is placed against a cursor anchor: an
+element marked `data-cursor-anchor`, by its index among the page's anchors and a
+fraction of its box. Off any anchor it falls back to viewport fractions. Mark
+blocks that are the same element at every width (a paragraph, a card, a post
+header), never inline text. An anchor shown only at some widths stays in the
+DOM, hidden by CSS, so the indices still line up; a cursor on a hidden anchor is
+hidden.
+
+The relay rules live in `src/features/cursors/relay.ts` and the Worker in
+`workers/cursors/` ([ADR 040](adr/040-live-cursors-relay-through-a-cloudflare-durable-object.md)).
+To try it locally, run `vp run dev:cursors` beside `vp run dev` with
+`PUBLIC_LIVE_CURSORS=true`.

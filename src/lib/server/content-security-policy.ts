@@ -60,6 +60,7 @@ export async function policyForPages(pages: readonly string[]): Promise<string> 
       "https://*.mux.com",
       "https://*.litix.io",
       "https://cloudflareinsights.com",
+      "wss://cursors.m4t.tf",
     ],
     ["media-src", "'self'", "blob:", "https://cdn.m4t.tf", "https://*.mux.com"],
     ["worker-src", "'self'", "blob:"],

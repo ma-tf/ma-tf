@@ -70,6 +70,8 @@ export default defineConfig({
     plugins: [tailwindcss()],
     server: {
       allowedHosts: [".ts.net"],
+      // The cursor relay's local Durable Object state is written here and would reload open pages.
+      watch: { ignored: ["**/.wrangler/**"] },
     },
     build: {
       chunkSizeWarningLimit: 570,

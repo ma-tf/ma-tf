@@ -1,0 +1,82 @@
+export const MAX_FRAME_BYTES = 64;
+export const MAX_ANCHOR = 999;
+export const VIEWPORT_ANCHOR = -1;
+export const GONE_FRAME = "g";
+export const RELAY_PARTY = "cursor-room";
+export const RELAY_ROOM = "site";
+
+export type Position = { anchor: number; x: number; y: number };
+
+type ClientFrame =
+  | { kind: "page"; page: string }
+  | { kind: "move"; position: Position }
+  | { kind: "gone" };
+
+export type PeerEntry = [id: string, hue: number, anchor: number, x: number, y: number];
+
+export type ServerFrame = ["s", string, PeerEntry[]] | ["m", ...PeerEntry] | ["l", string];
+
+const encoder = new TextEncoder();
+
+export function relayUrl(dev: boolean): string {
+  // wrangler dev listens on IPv4 only, so `localhost` tries ::1 first and burns a reconnect.
+  return dev ? "ws://127.0.0.1:8799" : "wss://cursors.m4t.tf";
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const round = (value: number) => Math.round(value * 1000) / 1000;
+
+export function encodeMove({ anchor, x, y }: Position): string {
+  return `m${anchor},${round(x)},${round(y)}`;
+}
+
+// A page frame is the bare path: the longest post path fills the 64-byte cap on its own.
+export function encodePage(path: string): string {
+  return path;
+}
+
+export function parseClientFrame(raw: unknown): ClientFrame | null {
+  if (typeof raw !== "string" || raw === "") return null;
+  if (encoder.encode(raw).length > MAX_FRAME_BYTES) return null;
+  if (raw.startsWith("/")) return { kind: "page", page: raw };
+  if (raw === GONE_FRAME) return { kind: "gone" };
+  if (!raw.startsWith("m")) return null;
+
+  const parts = raw.slice(1).split(",");
+  if (parts.length !== 3 || parts.some((part) => part.trim() === "")) return null;
+  const [anchor = NaN, x = NaN, y = NaN] = parts.map(Number);
+  if (![anchor, x, y].every(Number.isFinite)) return null;
+  return {
+    kind: "move",
+    position: {
+      anchor: Math.trunc(clamp(anchor, VIEWPORT_ANCHOR, MAX_ANCHOR)),
+      x: round(clamp(x, 0, 1)),
+      y: round(clamp(y, 0, 1)),
+    },
+  };
+}
+
+const isEntry = (value: unknown): value is PeerEntry =>
+  Array.isArray(value) &&
+  value.length === 5 &&
+  typeof value[0] === "string" &&
+  value.slice(1).every((item) => typeof item === "number");
+
+export function parseServerFrame(raw: unknown): ServerFrame | null {
+  if (typeof raw !== "string") return null;
+  let frame: unknown;
+  try {
+    frame = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(frame)) return null;
+  const [tag, ...rest] = frame as unknown[];
+  if (tag === "s" && typeof rest[0] === "string" && Array.isArray(rest[1])) {
+    return rest[1].every(isEntry) ? ["s", rest[0], rest[1]] : null;
+  }
+  if (tag === "m" && isEntry(rest)) return ["m", ...rest];
+  if (tag === "l" && rest.length === 1 && typeof rest[0] === "string") return ["l", rest[0]];
+  return null;
+}
