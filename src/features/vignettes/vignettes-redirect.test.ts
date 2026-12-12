@@ -1,5 +1,11 @@
-import { enabledVignettes, vignettesRedirect } from "@features/vignettes/vignettes-redirect";
+import {
+  enabledVignettes,
+  linkTarget,
+  vignettesRedirect,
+} from "@features/vignettes/vignettes-redirect";
 import { describe, expect, it } from "vite-plus/test";
+
+import vignettes from "@/src/content/vignettes.json";
 
 const listing = (slug: string, order: number, enabled = true) => ({ slug, order, enabled });
 
@@ -22,5 +28,17 @@ describe("vignettesRedirect", () => {
 
   it("fails when no vignette is enabled", () => {
     expect(() => vignettesRedirect([listing("hidden", 1, false)])).toThrow(/No enabled vignette/);
+  });
+});
+
+describe("linkTarget", () => {
+  it("links /vignettes straight to its redirect's destination", () => {
+    expect(linkTarget("/vignettes")).toBe(vignettesRedirect(vignettes)["/vignettes"].destination);
+  });
+
+  it("leaves every other path alone", () => {
+    for (const path of ["/", "/blog", "/vignettes/underground-echoes", "/vignettes/"]) {
+      expect(linkTarget(path)).toBe(path);
+    }
   });
 });

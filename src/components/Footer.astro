@@ -1,5 +1,6 @@
 ---
 import { ArrowUpIcon, BracketsCurlyIcon } from "@phosphor-icons/react";
+import { linkTarget } from "@features/vignettes/vignettes-redirect";
 import { exploreLinks } from "@lib/page-inventory";
 import { CDN_BASE } from "@lib/cdn";
 
@@ -64,7 +65,7 @@ const chromeBottom = `${CDN_BASE}/misc/bottomleftchrome.png`;
             const Icon = "icon" in link ? link.icon : undefined;
             return (
               <a
-                href={link.href}
+                href={linkTarget(link.href)}
                 aria-current={isCurrent ? "page" : undefined}
                 data-sfx="hover press"
                 data-sfx-enter="hover"

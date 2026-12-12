@@ -1,15 +1,17 @@
 ---
 import { Header } from "@components/header";
 import { siteIdentity } from "@features/seo/site-metadata";
+import { linkTarget } from "@features/vignettes/vignettes-redirect";
 import { siteNavLinks } from "@lib/page-inventory";
 
 const { currentPath } = Astro.props;
+const pages = siteNavLinks.map(({ label, href }) => ({ label, href: linkTarget(href) }));
 ---
 
 {/* Persisted so the music carries across client-router navigations (ADR 027). */}
 <Header
   currentPath={currentPath}
-  pages={siteNavLinks}
+  pages={pages}
   email={siteIdentity.email}
   github={siteIdentity.github}
   linkedin={siteIdentity.linkedin}

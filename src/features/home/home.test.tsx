@@ -2,6 +2,7 @@
 import { HomePage } from "@features/home/home";
 import { DEFAULT_PLACEMENT } from "@features/home/runtime/fragment-placement";
 import { SphereBackdrop } from "@features/home/sphere";
+import { linkTarget } from "@features/vignettes/vignettes-redirect";
 import { HOME_TITLE_LETTERS, HOME_TITLE_START_MS, HOME_TITLE_STEP_MS } from "@lib/home-load";
 import { sections } from "@lib/page-inventory";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -38,6 +39,17 @@ describe("HomePage title glyphs", () => {
     const links = Array.from(document.querySelectorAll("[data-title] a"));
 
     expect(links.map((link) => visibleText(link).trim())).toEqual(titles);
+  });
+
+  it("links each title to its section, Vignettes past its redirect", () => {
+    document.body.innerHTML = renderToStaticMarkup(<HomePage />);
+    const hrefs = Array.from(document.querySelectorAll("[data-title] a"), (link) =>
+      link.getAttribute("href"),
+    );
+
+    expect(hrefs).toEqual(sections.map(({ path }) => linkTarget(path)));
+    expect(hrefs).toContain(linkTarget("/vignettes"));
+    expect(hrefs).not.toContain("/vignettes");
   });
 });
 

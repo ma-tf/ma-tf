@@ -7,6 +7,7 @@ import { HomeGrid } from "@features/home/home-grid";
 import { HomeLight } from "@features/home/home-light";
 import { HomePrev } from "@features/home/home-prev";
 import { HomeWires } from "@features/home/home-wires";
+import { linkTarget } from "@features/vignettes/vignettes-redirect";
 import { CDN_BASE } from "@lib/cdn";
 import { GLYPH_CLASS } from "@lib/glyph-resolve";
 import { HOME_TITLE_GLYPH_OFFSETS, HOME_TITLE_START_MS, HOME_TITLE_STEP_MS } from "@lib/home-load";
@@ -183,7 +184,7 @@ export function HomePage() {
             <HomeSectionTitle
               flickerDelay={homeSectionFlicker(index)}
               data-wash={wash}
-              href={path}
+              href={linkTarget(path)}
               glyphOffset={HOME_TITLE_GLYPH_OFFSETS[index]}
             >
               {label}

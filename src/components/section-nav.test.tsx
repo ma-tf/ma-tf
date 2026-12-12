@@ -1,4 +1,5 @@
 import { SectionNav } from "@components/section-nav";
+import { linkTarget } from "@features/vignettes/vignettes-redirect";
 import { sectionLinks } from "@lib/page-inventory";
 import { stagger } from "@lib/stagger";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,8 +14,15 @@ describe("SectionNav", () => {
 
     expect(html).toMatch(/^<nav aria-label="Section navigation" class="flex">/);
     for (const { href } of sectionLinks("/music")) {
-      expect(html).toContain(`href="${href}"`);
+      expect(html).toContain(`href="${linkTarget(href)}"`);
     }
+  });
+
+  it("links Vignettes past its redirect", () => {
+    const html = renderToStaticMarkup(<SectionNav path="/music" />);
+
+    expect(html).toContain(`href="${linkTarget("/vignettes")}"`);
+    expect(html).not.toContain('href="/vignettes"');
   });
 
   it("gives each link the entrance and a delay one step after the last", () => {
