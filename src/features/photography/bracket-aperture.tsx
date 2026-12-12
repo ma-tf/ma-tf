@@ -8,6 +8,7 @@ import {
   type Rect,
   type Size,
 } from "@features/photography/bracket-aperture-layout";
+import { SWIPE_REST, type SwipeDrag } from "@features/photography/use-swipe-step";
 import { useReducedMotion } from "@hooks/use-reduced-motion";
 import { startPointerParallax } from "@lib/parallax";
 import { cn } from "cn";
@@ -16,6 +17,7 @@ import { useEffect, useState } from "react";
 
 type Ease = [number, number, number, number];
 type Measured = { src: string; size: Size };
+type Leaving = Measured & { carry: number };
 
 const SETTLE_EASE: Ease = [0.19, 1, 0.22, 1];
 const WIPE_EASE: Ease = [0.45, 0, 0.2, 1];
@@ -28,6 +30,8 @@ const BRACKET_FADE = 0.1;
 const APERTURE_DURATION = 0.672;
 const STEP_CROSSFADE = { duration: 0.15 };
 const GLIDE = { duration: 0.15, ease: SETTLE_EASE };
+const SPRING_BACK = { type: "spring", bounce: 0, visualDuration: 0.3 } as const;
+const CARRY_DISTANCE = 96;
 const SLIT = "inset(49.5% 50% 49.5% 50%)";
 const OPEN = { clipPath: [SLIT, "inset(49.5% 0% 49.5% 0%)", "inset(0% 0% 0% 0%)"] };
 const INSTANT = { duration: 0 };
@@ -168,9 +172,9 @@ function useStageSize(root: HTMLDivElement | null) {
   return stage;
 }
 
-function useStepHold(src: string) {
+function useStepHold(src: string, carry: number) {
   const [measured, setMeasured] = useState<Measured | null>(null);
-  const [leaving, setLeaving] = useState<Measured | null>(null);
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [renderedSrc, setRenderedSrc] = useState(src);
   const [failed, setFailed] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -179,7 +183,9 @@ function useStepHold(src: string) {
     setRenderedSrc(src);
     setFailed(false);
     setOpened(true);
-    setLeaving(measured?.src === renderedSrc && !failed ? measured : null);
+    setLeaving(
+      measured?.src === renderedSrc && !failed ? { ...measured, carry: opened ? carry : 0 } : null,
+    );
   }
 
   return {
@@ -272,12 +278,14 @@ function BracketApertureLeaving({
   src,
   rect,
   within,
+  carry,
   fading,
   onGone,
 }: {
   src: string;
   rect: Rect;
   within: Rect;
+  carry: number;
   fading: boolean;
   onGone: () => void;
 }) {
@@ -287,18 +295,25 @@ function BracketApertureLeaving({
       data-bracket-aperture-leaving=""
       aria-hidden="true"
     >
-      <m.img
-        key={src}
-        src={src}
-        alt=""
-        className="size-full object-cover"
+      <m.div
+        className="size-full"
         initial={false}
-        animate={{ opacity: fading ? 0 : 1 }}
-        transition={STEP_CROSSFADE}
-        onAnimationComplete={(definition: { opacity?: number }) => {
-          if (definition.opacity === 0) onGone();
-        }}
-      />
+        animate={{ x: fading ? [carry, carry + Math.sign(carry) * CARRY_DISTANCE] : 0 }}
+        transition={fading ? GLIDE : INSTANT}
+      >
+        <m.img
+          key={src}
+          src={src}
+          alt=""
+          className="size-full object-cover"
+          initial={false}
+          animate={{ opacity: fading ? 0 : 1 }}
+          transition={STEP_CROSSFADE}
+          onAnimationComplete={(definition: { opacity?: number }) => {
+            if (definition.opacity === 0) onGone();
+          }}
+        />
+      </m.div>
     </Placed>
   );
 }
@@ -307,15 +322,17 @@ export function BracketAperture({
   src,
   alt,
   active,
+  drag = SWIPE_REST,
 }: {
   src: string;
   alt: string;
   active: boolean;
+  drag?: SwipeDrag;
 }) {
   const reduced = useReducedMotion();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const stage = useStageSize(root);
-  const step = useStepHold(src);
+  const step = useStepHold(src, drag.outcome === "step" && !reduced ? drag.offset : 0);
 
   const fit = (photograph: Measured | null) =>
     stage && photograph ? fitBracketAperture(stage, photograph.size) : null;
@@ -330,8 +347,11 @@ export function BracketAperture({
   });
   const isWhole = phase === "whole";
   const gliding = incomingFit && leavingFit && !reduced;
+  const following = drag.outcome === "follow" && isWhole && !reduced;
+  const carry = step.leaving?.carry ?? 0;
+  const held = step.leaving && !incomingFit ? carry : 0;
 
-  if (step.leaving && incomingFit && reduced) step.release();
+  if (step.leaving && incomingFit && (reduced || following)) step.release();
 
   useEffect(() => {
     if (!root || !isWhole || !active) return;
@@ -344,42 +364,55 @@ export function BracketAperture({
     <LazyMotion features={domAnimation} strict>
       <div ref={setRoot} data-bracket-aperture="" data-phase={phase} className="absolute inset-0">
         <BracketApertureStatus phase={phase} alt={alt} />
-        {imageRect && !step.failed && (
-          <BracketApertureFrame
-            rect={bracketApertureFrame(imageRect)}
-            from={gliding ? bracketApertureFrame(leavingFit) : null}
-            inPlace={reduced || isWhole}
-          />
-        )}
-        {!step.failed && (
-          <Placed
-            rect={imageRect}
-            data-bracket-aperture-image=""
-            data-parallax={IMAGE_DEPTH}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <BracketAperturePhotograph
-              src={src}
-              alt={alt}
-              whole={isWhole}
-              shown={incomingFit !== null}
-              held={step.leaving !== null}
-              reduced={reduced}
-              onLoad={step.measure}
-              onError={step.fail}
-              onOpened={step.open}
+        <m.div
+          data-bracket-aperture-drag=""
+          className="absolute inset-0"
+          initial={false}
+          animate={{ x: following ? drag.offset : held }}
+          transition={drag.outcome === "back" ? SPRING_BACK : INSTANT}
+        >
+          {imageRect && !step.failed && (
+            <BracketApertureFrame
+              rect={bracketApertureFrame(imageRect)}
+              from={
+                gliding
+                  ? bracketApertureFrame({ ...leavingFit, left: leavingFit.left + carry })
+                  : null
+              }
+              inPlace={reduced || isWhole}
             />
-            {step.leaving && leavingFit && imageRect && (
-              <BracketApertureLeaving
-                src={step.leaving.src}
-                rect={leavingFit}
-                within={imageRect}
-                fading={incomingFit !== null}
-                onGone={step.release}
+          )}
+          {!step.failed && (
+            <Placed
+              rect={imageRect}
+              data-bracket-aperture-image=""
+              data-parallax={IMAGE_DEPTH}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <BracketAperturePhotograph
+                src={src}
+                alt={alt}
+                whole={isWhole}
+                shown={incomingFit !== null}
+                held={step.leaving !== null}
+                reduced={reduced}
+                onLoad={step.measure}
+                onError={step.fail}
+                onOpened={step.open}
               />
-            )}
-          </Placed>
-        )}
+              {step.leaving && leavingFit && imageRect && (
+                <BracketApertureLeaving
+                  src={step.leaving.src}
+                  rect={leavingFit}
+                  within={imageRect}
+                  carry={carry}
+                  fading={incomingFit !== null}
+                  onGone={step.release}
+                />
+              )}
+            </Placed>
+          )}
+        </m.div>
       </div>
     </LazyMotion>
   );

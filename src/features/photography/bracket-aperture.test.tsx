@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { BracketAperture } from "@features/photography/bracket-aperture";
+import { SWIPE_REST, type SwipeDrag } from "@features/photography/use-swipe-step";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const SRC = "https://cdn.example/photo.webp";
+const NEXT = "https://cdn.example/next.webp";
 const ALT = "Underground 1";
 const STAGE = { width: 1440, height: 700 };
 const elementAnimate = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
@@ -286,4 +288,75 @@ describe("BracketAperture", () => {
 
     expect(parallax.animate).not.toHaveBeenCalled();
   });
+
+  it("springs a released drag back to the centre, still to the eye within 300ms", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(20);
+    expect(offset()).toBe(-60);
+
+    drag(SWIPE_REST);
+    await elapse(100);
+    expect(offset()).toBeGreaterThan(-60);
+    expect(offset()).toBeLessThan(0);
+    await elapse(200);
+    expect(Math.abs(offset())).toBeLessThan(3);
+    await elapse(300);
+    expect(offset()).toBe(0);
+  });
+
+  it("carries a swiped photo off within 150ms and glides the brackets to the next fit", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -80, outcome: "follow" });
+    await elapse(20);
+
+    drag({ offset: -80, outcome: "step" }, NEXT);
+    await elapse(100);
+    expect(offset()).toBe(-80);
+    load(2000, 3000);
+    await elapse(75);
+    expect(offset()).toBe(0);
+    const leaving = host.querySelector("[data-bracket-aperture-leaving]")?.firstElementChild;
+    expect(translateX(leaving)).toBeLessThan(-80);
+    expect(frameLeft()).toBeLessThan(509);
+
+    await elapse(85);
+    expect(host.querySelector("[data-bracket-aperture-leaving]")).toBeNull();
+    expect(frameLeft()).toBe(509);
+  });
 });
+
+function drag(state: SwipeDrag, src = SRC) {
+  act(() =>
+    root.render(
+      <div>
+        <BracketAperture src={src} alt={ALT} active drag={state} />
+      </div>,
+    ),
+  );
+}
+
+async function elapse(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function translateX(element: Element | null | undefined) {
+  const transform = (element as HTMLElement | null)?.style.transform ?? "";
+  return Number.parseFloat(/translateX\((-?[\d.]+)px\)/.exec(transform)?.[1] ?? "0");
+}
+
+function offset() {
+  return Math.round(translateX(host.querySelector("[data-bracket-aperture-drag]")));
+}
+
+function frameLeft() {
+  const frame = host.querySelector<HTMLElement>("[data-bracket-aperture-frame]");
+  const bracket = frame?.querySelector('[data-bracket-aperture-corner="top-left"]');
+  return Number.parseFloat(frame?.style.getPropertyValue("--left") ?? "") + translateX(bracket);
+}

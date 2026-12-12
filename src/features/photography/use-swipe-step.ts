@@ -14,6 +14,10 @@ const TAPPED = { time: Number.NEGATIVE_INFINITY, dragged: false };
 
 type Sample = { x: number; time: number };
 
+export type SwipeDrag = { offset: number; outcome: "follow" | "step" | "back" };
+
+export const SWIPE_REST: SwipeDrag = { offset: 0, outcome: "back" };
+
 type Gesture = {
   x: number;
   y: number;
@@ -46,6 +50,7 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
   const stage = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const lift = useRef(TAPPED);
+  const [drag, setDrag] = useState(SWIPE_REST);
 
   const liftPointer = (event: PointerEvent) => {
     const current = gesture.current;
@@ -53,6 +58,7 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
     const { disqualified } = current;
     current.disqualified = true;
     if (current.pointers.size === 0) gesture.current = null;
+    setDrag(SWIPE_REST);
     return { ...current, disqualified };
   };
 
@@ -64,6 +70,7 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
         if (!event.isPrimary) {
           current?.pointers.add(event.pointerId);
           if (current) current.disqualified = true;
+          setDrag(SWIPE_REST);
           return;
         }
         const target = event.target as Element;
@@ -82,6 +89,8 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
         if (!event.isPrimary || !current?.pointers.has(event.pointerId)) return;
         const since = event.timeStamp - FLICK_WINDOW_MS;
         current.samples = [...current.samples.filter(({ time }) => time >= since), sample(event)];
+        if (!current.disqualified)
+          setDrag({ offset: event.clientX - current.x, outcome: "follow" });
       },
       onPointerUp: (event: PointerEvent) => {
         const released = liftPointer(event);
@@ -96,7 +105,9 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
         const velocity = (event.clientX - from.x) / Math.max(event.timeStamp - from.time, 1);
         const flicked =
           distance >= FLICK_DISTANCE && velocity * Math.sign(dx) >= FLICK_VELOCITY_PX_PER_MS;
-        if (distance >= SWIPE_DISTANCE || flicked) onStep(dx < 0 ? 1 : -1);
+        if (distance < SWIPE_DISTANCE && !flicked) return;
+        setDrag({ offset: dx, outcome: "step" });
+        onStep(dx < 0 ? 1 : -1);
       },
       onPointerCancel: liftPointer,
       onClickCapture: (event: MouseEvent) => {
@@ -107,5 +118,10 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
       },
     },
     stage: { ref: stage, "data-zoomed": zoomed ? "" : undefined },
+    drag,
+    step: (delta: StepDelta) => {
+      setDrag(SWIPE_REST);
+      onStep(delta);
+    },
   };
 }

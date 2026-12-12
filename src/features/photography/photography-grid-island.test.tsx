@@ -1004,6 +1004,292 @@ describe("PhotographyGridIsland step crossfade", () => {
   });
 });
 
+describe("PhotographyGridIsland swipe follow", () => {
+  const elementAnimate = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+
+  beforeEach(() => {
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
+
+  afterEach(() => {
+    if (elementAnimate) Object.defineProperty(Element.prototype, "animate", elementAnimate);
+  });
+
+  async function openWhole(title = "Fog") {
+    render();
+    await open(title);
+    show(3000, 2000);
+    await untilWhole(1500);
+  }
+
+  it("moves the photograph and its brackets with a touch drag, one to one and only sideways", async () => {
+    await openWhole();
+
+    await drag(-40, { dy: 25 });
+
+    expect(offset()).toBe(-40);
+    expect(layer().style.transform).not.toMatch(/translateY/);
+    expect(layer().querySelector("[data-bracket-aperture-frame]")).not.toBeNull();
+    expect(layer().querySelector("[data-bracket-aperture-image]")).not.toBeNull();
+    await drag(30, { from: -40 });
+    expect(offset()).toBe(30);
+  });
+
+  it.each([
+    ["a slow short drag", { dx: -35, duration: 600 }],
+    ["a mostly vertical drag", { dx: -60, dy: 90 }],
+  ])("springs back to the centre after %s, without stepping", async (_, init) => {
+    await openWhole();
+
+    await swipe(init);
+
+    expect(offset()).toBe(0);
+    expect(title()).toBe("Fog");
+  });
+
+  it("springs back when the browser takes the drag for scrolling", async () => {
+    await openWhole();
+    await drag(-60);
+
+    await act(async () => {
+      touch("pointercancel", stage(), 340);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(offset()).toBeLessThan(0);
+    expect(offset()).toBeGreaterThan(-60);
+    await settle();
+
+    expect(offset()).toBe(0);
+    expect(title()).toBe("Fog");
+  });
+
+  it("springs back and does not step when a second finger lands mid-swipe", async () => {
+    await openWhole();
+    await drag(-60);
+
+    await act(async () => {
+      touch("pointerdown", stage(), 500, { pointerId: 2, isPrimary: false });
+      touch("pointermove", stage(), 300);
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(offset()).toBe(0);
+    await lift(-100);
+
+    expect(offset()).toBe(0);
+    expect(title()).toBe("Fog");
+  });
+
+  it("follows a pen but not a mouse", async () => {
+    await openWhole();
+
+    await drag(-40, { pointerType: "mouse" });
+    expect(offset()).toBe(0);
+    await lift(-40, { pointerType: "mouse" });
+
+    await drag(-40, { pointerType: "pen" });
+    expect(offset()).toBe(-40);
+  });
+
+  it("stays still on a drag from a step button or the header", async () => {
+    await openWhole();
+
+    await drag(-40, { target: button("Next photograph") });
+    expect(offset()).toBe(0);
+    await lift(-40, { target: button("Next photograph") });
+
+    await drag(-40, { target: titleElement() });
+    expect(offset()).toBe(0);
+  });
+
+  it("stays still while the page is pinch-zoomed", async () => {
+    const viewport = Object.assign(new EventTarget(), { scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    await openWhole();
+    act(() => {
+      viewport.scale = 2;
+      viewport.dispatchEvent(new Event("resize"));
+    });
+
+    await drag(-40);
+
+    expect(offset()).toBe(0);
+  });
+
+  it("stays still while the bracket aperture is still opening", async () => {
+    render();
+    await open("Fog");
+    show(3000, 2000);
+
+    await drag(-40);
+
+    expect(phase()).toBe("revealing");
+    expect(offset()).toBe(0);
+  });
+
+  it("stays still and swaps at once under reduced motion", async () => {
+    preferReducedMotion();
+    await openWhole();
+
+    await drag(-40);
+    expect(offset()).toBe(0);
+    await lift(-80);
+    show(2000, 3000);
+
+    expect(offset()).toBe(0);
+    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
+      "https://cdn.example/Passage.webp",
+    ]);
+  });
+
+  it("holds a swiped photograph where it was let go until the next is fitted", async () => {
+    await openWhole();
+
+    await swipe({ dx: -80 });
+
+    expect(title()).toBe("Passage");
+    expect(offset()).toBe(-80);
+    expect(frameWidth()).toBe(926);
+  });
+
+  it("carries the swiped photograph off the way it was thrown as the next crossfades in", async () => {
+    await openWhole();
+    await swipe({ dx: -80 });
+    show(2000, 3000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+
+    expect(offset()).toBe(0);
+    expect(carried()).toBeLessThan(-80);
+    expect(frameWidth()).toBeGreaterThan(423);
+    expect(frameWidth()).toBeLessThan(926);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(110);
+    });
+    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
+      "https://cdn.example/Passage.webp",
+    ]);
+    expect(frameWidth()).toBe(423);
+    const frame = dialog().querySelector<HTMLElement>("[data-bracket-aperture-frame]");
+    const corner = frame?.querySelector('[data-bracket-aperture-corner="top-left"]');
+    expect(frame?.style.getPropertyValue("--left")).toBe("509px");
+    expect(translateX(corner)).toBe(0);
+  });
+
+  it("cuts a carry-off short when a second swipe starts", async () => {
+    await openWhole();
+    await swipe({ dx: -80 });
+    show(2000, 3000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30);
+    });
+
+    await drag(-30);
+
+    expect(photographs().map((image) => image.getAttribute("src"))).toEqual([
+      "https://cdn.example/Passage.webp",
+    ]);
+    expect(offset()).toBe(-30);
+    await lift(-80);
+    expect(title()).toBe("Stairwell");
+  });
+
+  it("carries nothing off on a key step after a swipe", async () => {
+    await openWhole();
+    await swipe({ dx: -80 });
+    show(2000, 3000);
+    await settle();
+
+    await press("ArrowRight");
+    expect(offset()).toBe(0);
+    show(3000, 2000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+
+    expect(carried()).toBe(0);
+  });
+
+  it("still closes on a tap and returns focus to the last-shown thumbnail after a swipe", async () => {
+    await openWhole();
+    await swipe({ dx: -80 });
+    show(2000, 3000);
+    await settle();
+    const region = dialog().querySelector("[aria-live=polite]");
+    expect(region?.textContent).toContain("Passage");
+
+    await swipe({ dx: 0 });
+
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    expect(document.activeElement).toBe(thumbnail("Passage"));
+  });
+});
+
+type DragInit = { dy?: number; from?: number; pointerType?: string; target?: Element };
+
+const DRAG_START = { clientX: 400, clientY: 300 };
+
+async function drag(
+  dx: number,
+  { dy = 0, from, pointerType = "touch", target = stage() }: DragInit = {},
+) {
+  await act(async () => {
+    if (from === undefined)
+      pointer("pointerdown", target, { pointerId: 1, pointerType, ...DRAG_START });
+    await vi.advanceTimersByTimeAsync(20);
+    pointer("pointermove", target, {
+      pointerId: 1,
+      pointerType,
+      clientX: DRAG_START.clientX + dx,
+      clientY: DRAG_START.clientY + dy,
+    });
+    await vi.advanceTimersByTimeAsync(20);
+  });
+}
+
+async function lift(dx: number, { pointerType = "touch", target = stage() }: DragInit = {}) {
+  await act(async () => {
+    pointer("pointerup", target, {
+      pointerId: 1,
+      pointerType,
+      clientX: DRAG_START.clientX + dx,
+      clientY: DRAG_START.clientY,
+    });
+    await vi.advanceTimersByTimeAsync(20);
+  });
+}
+
+async function settle() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+}
+
+function translateX(element: Element | null | undefined) {
+  const transform = (element as HTMLElement | null)?.style.transform ?? "";
+  const match = /translateX\((-?[\d.]+)px\)/.exec(transform);
+  return Number.parseFloat(match?.[1] ?? "0");
+}
+
+function layer() {
+  const element = dialog().querySelector<HTMLElement>("[data-bracket-aperture-drag]");
+  if (!element) throw new Error("no drag layer");
+  return element;
+}
+
+function offset() {
+  return Math.round(translateX(layer()));
+}
+
+function carried() {
+  return Math.round(
+    translateX(dialog().querySelector("[data-bracket-aperture-leaving]")?.firstElementChild),
+  );
+}
+
 function fail() {
   const image = dialog().querySelector<HTMLImageElement>("[data-bracket-aperture-image] img");
   if (!image) throw new Error("no photograph");

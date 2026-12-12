@@ -57,7 +57,7 @@ export function PhotographyDialog({
           const delta = STEP_KEYS[event.key];
           if (!delta) return;
           event.preventDefault();
-          onStep(delta);
+          swipe.step(delta);
         }}
       >
         <div className="flex items-start justify-between gap-4 p-4 md:px-12 md:pt-6">
@@ -89,15 +89,15 @@ export function PhotographyDialog({
           className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom data-zoomed:touch-auto"
           {...swipe.stage}
         >
-          <BracketAperture key={openCount} src={src} alt={title} active={open} />
+          <BracketAperture key={openCount} src={src} alt={title} active={open} drag={swipe.drag} />
           <div className="absolute top-1/2 left-2 flex -translate-y-1/2 md:left-6">
-            <Button variant="ghost" size="icon" onClick={() => onStep(-1)}>
+            <Button variant="ghost" size="icon" onClick={() => swipe.step(-1)}>
               <CaretLeftIcon />
               <span className="sr-only">Previous photograph</span>
             </Button>
           </div>
           <div className="absolute top-1/2 right-2 flex -translate-y-1/2 md:right-6">
-            <Button variant="ghost" size="icon" onClick={() => onStep(1)}>
+            <Button variant="ghost" size="icon" onClick={() => swipe.step(1)}>
               <CaretRightIcon />
               <span className="sr-only">Next photograph</span>
             </Button>
