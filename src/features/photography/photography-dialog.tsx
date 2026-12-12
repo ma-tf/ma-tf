@@ -1,4 +1,4 @@
-import type { Photograph, StepDelta } from "@features/photography/photograph";
+import type { Neighbours, Photograph, StepDelta } from "@features/photography/photograph";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@components/ui/button";
@@ -28,7 +28,7 @@ export function PhotographyDialog({
   onClose,
 }: {
   photograph: Photograph;
-  neighbours?: { previous: string; next: string } | undefined;
+  neighbours?: Neighbours | undefined;
   place: { position: number; count: number };
   onStep: (delta: StepDelta) => void;
   open: boolean;

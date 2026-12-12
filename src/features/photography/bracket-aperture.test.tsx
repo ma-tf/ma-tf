@@ -362,21 +362,72 @@ describe("BracketAperture", () => {
     expect(neighbour()?.style.getPropertyValue("--left")).toBe("-665px");
   });
 
-  it("takes the neighbour back off-stage with the spring-back, then lets it go", async () => {
+  it("fades the neighbour out beside the frame as it springs back, then lets it go", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(200);
+    loadNeighbour(2000, 3000);
+    await elapse(200);
+    expect(neighbourOpacity()).toBe(1);
+
+    drag(SWIPE_REST);
+    await elapse(100);
+    expect(neighbour()?.style.getPropertyValue("--left")).toBe("1199px");
+    expect(offset()).toBeLessThan(0);
+    expect(neighbourOpacity()).toBeLessThan(1);
+    expect(neighbourOpacity()).toBeGreaterThan(0);
+
+    await elapse(600);
+    expect(offset()).toBe(0);
+    expect(neighbour()).toBeNull();
+  });
+
+  it("swaps the neighbour to the other side as the drag crosses back over", async () => {
     render();
     load(3000, 2000);
     await untilWhole(1500);
     drag({ offset: -60, outcome: "follow" });
     await elapse(20);
-    loadNeighbour(2000, 3000);
+    drag({ offset: 0, outcome: "follow" });
+    await elapse(20);
+    expect(neighbour()).toBeNull();
 
+    drag({ offset: 40, outcome: "follow" });
+    await elapse(20);
+    expect(neighbour()?.querySelector("img")?.getAttribute("src")).toBe(PREVIOUS);
     drag(SWIPE_REST);
-    await elapse(100);
-    expect(neighbour()).not.toBeNull();
-    expect(offset()).toBeLessThan(0);
+    await elapse(20);
+    expect(neighbour()?.querySelector("img")?.getAttribute("src")).toBe(PREVIOUS);
+  });
 
-    await elapse(600);
-    expect(offset()).toBe(0);
+  it("lets go of the neighbour when the photograph changes under a spring-back", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(20);
+
+    drag(SWIPE_REST, NEXT);
+    await elapse(20);
+
+    expect(neighbour()).toBeNull();
+  });
+
+  it("keeps a neighbour from before a step out of a later spring-back", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -80, outcome: "follow" });
+    await elapse(20);
+    drag({ offset: -80, outcome: "step" }, NEXT);
+    load(2000, 3000);
+    await elapse(400);
+
+    drag(SWIPE_REST, NEXT);
+    await elapse(20);
+
     expect(neighbour()).toBeNull();
   });
 
@@ -385,20 +436,56 @@ describe("BracketAperture", () => {
     load(3000, 2000);
     await untilWhole(1500);
     drag({ offset: -80, outcome: "follow" });
+    await elapse(20);
     loadNeighbour(2000, 3000);
 
     drag({ offset: -80, outcome: "step" }, NEXT);
     expect(neighbour()).toBeNull();
-    const peek = host.querySelector<HTMLElement>('[data-bracket-aperture-leaving="neighbour"]');
+    const leaving = host.querySelector("[data-bracket-aperture-leaving]");
+    const peek = leaving?.querySelector<HTMLElement>("[data-bracket-aperture-leaving-neighbour]");
     expect(peek?.querySelector("img")?.getAttribute("src")).toBe(NEXT);
+    expect(peek?.style.getPropertyValue("--left")).toBe("1199px");
     load(2000, 3000);
     await elapse(75);
-    expect(translateX(peek?.firstElementChild)).toBeLessThan(-80);
+    expect(translateX(leaving?.firstElementChild)).toBeLessThan(-80);
+    expect(Number(peek?.querySelector("img")?.style.opacity)).toBeLessThan(1);
     expect(photo().getAttribute("src")).toBe(NEXT);
 
     await elapse(85);
     expect(host.querySelector("[data-bracket-aperture-leaving]")).toBeNull();
     expect(frameLeft()).toBe(509);
+  });
+
+  it("never follows a drag that began while the photo was opening", async () => {
+    render();
+    load(3000, 2000);
+    drag({ offset: 0, outcome: "follow" });
+    await untilWhole(1500);
+
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(20);
+    expect(offset()).toBe(0);
+    expect(neighbour()).toBeNull();
+
+    drag(SWIPE_REST);
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(20);
+    expect(offset()).toBe(-60);
+  });
+
+  it("still drifts with the pointer after a drag has sprung back", async () => {
+    render();
+    load(3000, 2000);
+    await untilWhole(1500);
+    drag({ offset: -60, outcome: "follow" });
+    await elapse(20);
+    drag(SWIPE_REST);
+    await elapse(600);
+    const parallax = trackParallax();
+    parallax.pointAt(0, 0);
+
+    const frame = host.querySelector("[data-bracket-aperture-frame]");
+    expect(parallax.animate.mock.contexts).toContain(frame);
   });
 
   it("peeks at nothing while the photo opens or under reduced motion", async () => {
@@ -419,6 +506,10 @@ describe("BracketAperture", () => {
 
 function neighbour() {
   return host.querySelector<HTMLElement>("[data-bracket-aperture-neighbour]");
+}
+
+function neighbourOpacity() {
+  return Number(neighbour()?.querySelector("img")?.style.opacity);
 }
 
 function loadNeighbour(width: number, height: number) {

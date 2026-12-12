@@ -1233,6 +1233,21 @@ describe("PhotographyGridIsland swipe follow", () => {
     expect(offset()).toBe(-40);
   });
 
+  it("never follows a drag that began while the bracket aperture was opening", async () => {
+    render();
+    await open("Fog");
+    show(3000, 2000);
+    await act(async () => {
+      touch("pointerdown", stage(), DRAG_START.clientX, { clientY: DRAG_START.clientY });
+    });
+    await untilWhole(1500);
+
+    await drag(-40, { from: 0 });
+
+    expect(offset()).toBe(0);
+    expect(peeking()).toEqual([]);
+  });
+
   it("peeks the photograph it is dragged towards in beside the frame, and only that one", async () => {
     await openWhole();
 

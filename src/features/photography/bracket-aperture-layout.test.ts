@@ -109,10 +109,10 @@ describe("bracketAperturePhase", () => {
 
 describe("placeBracketApertureNeighbour", () => {
   const stage = { width: 390, height: 700 };
-  const frame = { left: 14, top: 84, width: 362, height: 533 };
+  const image = { left: 24, top: 94, width: 342, height: 513 };
 
-  it("places the next photograph past the frame's right edge, fitted to its own shape", () => {
-    expect(placeBracketApertureNeighbour(stage, frame, { width: 3000, height: 2000 }, 1)).toEqual({
+  it("places the next photograph 16px past the frame's right edge, fitted to its own shape", () => {
+    expect(placeBracketApertureNeighbour(stage, image, { width: 3000, height: 2000 }, 1)).toEqual({
       left: 392,
       top: 236,
       width: 342,
@@ -120,12 +120,21 @@ describe("placeBracketApertureNeighbour", () => {
     });
   });
 
-  it("places the previous photograph before the frame's left edge", () => {
-    expect(placeBracketApertureNeighbour(stage, frame, { width: 2000, height: 3000 }, -1)).toEqual({
+  it("places the previous photograph 16px before the frame's left edge", () => {
+    expect(placeBracketApertureNeighbour(stage, image, { width: 2000, height: 3000 }, -1)).toEqual({
       left: -344,
       top: 94,
       width: 342,
       height: 513,
     });
+  });
+
+  it.each([
+    ["the stage is unmeasured", null, image, { width: 3000, height: 2000 }, 1],
+    ["the photograph is unfitted", stage, null, { width: 3000, height: 2000 }, 1],
+    ["the neighbour is unmeasured", stage, image, undefined, 1],
+    ["there is no direction", stage, image, { width: 3000, height: 2000 }, null],
+  ] as const)("places nothing while %s", (_, onStage, fitted, size, side) => {
+    expect(placeBracketApertureNeighbour(onStage, fitted, size, side)).toBeNull();
   });
 });

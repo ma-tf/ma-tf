@@ -1,3 +1,5 @@
+import type { StepDelta } from "@features/photography/photograph";
+
 export type Size = { width: number; height: number };
 export type Rect = { left: number; top: number; width: number; height: number };
 export type BracketAperturePhase = "loading" | "failed" | "revealing" | "whole";
@@ -34,12 +36,14 @@ export function bracketApertureFrame(image: Rect): Rect {
 }
 
 export function placeBracketApertureNeighbour(
-  stage: Size,
-  frame: Rect,
-  image: Size,
-  side: -1 | 1,
-): Rect {
-  const fit = fitBracketAperture(stage, image);
+  stage: Size | null,
+  image: Rect | null,
+  neighbour: Size | undefined,
+  side: StepDelta | null,
+): Rect | null {
+  if (!stage || !image || !neighbour || !side) return null;
+  const frame = bracketApertureFrame(image);
+  const fit = fitBracketAperture(stage, neighbour);
   const left =
     side > 0 ? frame.left + frame.width + NEIGHBOUR_GAP : frame.left - NEIGHBOUR_GAP - fit.width;
   return { ...fit, left };

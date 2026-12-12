@@ -18,6 +18,8 @@ export type SwipeDrag = { offset: number; outcome: "follow" | "step" | "back" };
 
 export const SWIPE_REST: SwipeDrag = { offset: 0, outcome: "back" };
 
+const PRESSED: SwipeDrag = { offset: 0, outcome: "follow" };
+
 type Gesture = {
   x: number;
   y: number;
@@ -27,6 +29,11 @@ type Gesture = {
   sideways: boolean | null;
   followed: number;
 };
+
+export function stepTowards(offset: number): StepDelta | null {
+  if (offset === 0) return null;
+  return offset < 0 ? 1 : -1;
+}
 
 function sample(event: PointerEvent): Sample {
   return { x: event.clientX, time: event.timeStamp };
@@ -53,6 +60,10 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
   const gesture = useRef<Gesture | null>(null);
   const lift = useRef(TAPPED);
   const [drag, setDrag] = useState(SWIPE_REST);
+
+  useEffect(() => {
+    if (drag.outcome === "step") setDrag(SWIPE_REST);
+  }, [drag]);
 
   const liftPointer = (event: PointerEvent) => {
     const current = gesture.current;
@@ -86,6 +97,7 @@ export function useSwipeStep(onStep: (delta: StepDelta) => void) {
           followed: 0,
         };
         gesture.current = target.closest("button") ? null : started;
+        if (gesture.current && !started.disqualified) setDrag(PRESSED);
       },
       onPointerMove: (event: PointerEvent) => {
         const current = gesture.current;

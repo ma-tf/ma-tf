@@ -1,14 +1,16 @@
+import type { Neighbours } from "@features/photography/photograph";
 import type { ComponentProps, CSSProperties, SyntheticEvent } from "react";
 
 import {
   bracketApertureFrame,
   type BracketAperturePhase,
-  bracketAperturePhase,
-  fitBracketAperture,
-  placeBracketApertureNeighbour,
   type Rect,
   type Size,
 } from "@features/photography/bracket-aperture-layout";
+import {
+  type Placement,
+  useBracketApertureState,
+} from "@features/photography/bracket-aperture-state";
 import { SWIPE_REST, type SwipeDrag } from "@features/photography/use-swipe-step";
 import { useReducedMotion } from "@hooks/use-reduced-motion";
 import { startPointerParallax } from "@lib/parallax";
@@ -17,10 +19,6 @@ import { domAnimation, LazyMotion, m } from "motion/react";
 import { useEffect, useState } from "react";
 
 type Ease = [number, number, number, number];
-type Measured = { src: string; size: Size };
-type Leaving = Measured & { carry: number; peek: Measured | null };
-type Side = -1 | 1;
-type Neighbours = { previous: string; next: string };
 
 const SETTLE_EASE: Ease = [0.19, 1, 0.22, 1];
 const WIPE_EASE: Ease = [0.45, 0, 0.2, 1];
@@ -34,6 +32,7 @@ const APERTURE_DURATION = 0.672;
 const STEP_CROSSFADE = { duration: 0.15 };
 const GLIDE = { duration: 0.15, ease: SETTLE_EASE };
 const SPRING_BACK = { type: "spring", bounce: 0, visualDuration: 0.3 } as const;
+const PEEK_FADE_OUT = { duration: SPRING_BACK.visualDuration };
 const CARRY_DISTANCE = 96;
 const SLIT = "inset(49.5% 50% 49.5% 50%)";
 const OPEN = { clipPath: [SLIT, "inset(49.5% 0% 49.5% 0%)", "inset(0% 0% 0% 0%)"] };
@@ -175,72 +174,6 @@ function useStageSize(root: HTMLDivElement | null) {
   return stage;
 }
 
-function sideOf(offset: number): Side | null {
-  if (offset === 0) return null;
-  return offset < 0 ? 1 : -1;
-}
-
-function useNeighbourSizes() {
-  const [sizes, setSizes] = useState<ReadonlyMap<string, Size>>(new Map());
-  return {
-    sizes,
-    measure: (src: string, event: SyntheticEvent<HTMLImageElement>) => {
-      const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
-      setSizes((current) => new Map(current).set(src, { width, height }));
-    },
-  };
-}
-
-function usePeekSide(src: string, offset: number, following: boolean, springing: boolean) {
-  const [held, setHeld] = useState<{ src: string; side: Side } | null>(null);
-  const live = following ? sideOf(offset) : null;
-  if (live && (held?.src !== src || held.side !== live)) setHeld({ src, side: live });
-  const returning = springing && held?.src === src ? held.side : null;
-  return { side: live ?? returning, settle: () => setHeld(null) };
-}
-
-function useStepHold(src: string, carry: number, peekSize: Size | undefined) {
-  const [measured, setMeasured] = useState<Measured | null>(null);
-  const [leaving, setLeaving] = useState<Leaving | null>(null);
-  const [renderedSrc, setRenderedSrc] = useState(src);
-  const [failed, setFailed] = useState(false);
-  const [opened, setOpened] = useState(false);
-
-  if (renderedSrc !== src) {
-    setRenderedSrc(src);
-    setFailed(false);
-    setOpened(true);
-    const carried = opened ? carry : 0;
-    setLeaving(
-      measured?.src === renderedSrc && !failed
-        ? {
-            ...measured,
-            carry: carried,
-            peek: carried !== 0 && peekSize ? { src, size: peekSize } : null,
-          }
-        : null,
-    );
-  }
-
-  return {
-    incoming: measured?.src === src ? measured : null,
-    leaving,
-    failed,
-    opened,
-    release: () => setLeaving(null),
-    open: () => setOpened(true),
-    fail: () => setFailed(true),
-    measure: (event: SyntheticEvent<HTMLImageElement>) =>
-      setMeasured({
-        src,
-        size: {
-          width: event.currentTarget.naturalWidth,
-          height: event.currentTarget.naturalHeight,
-        },
-      }),
-  };
-}
-
 type PhotographProps = {
   src: string;
   onLoad: (event: SyntheticEvent<HTMLImageElement>) => void;
@@ -311,11 +244,13 @@ function BracketAperturePhotograph({
 function BracketApertureNeighbour({
   src,
   rect,
-  onLoad,
+  leaving,
+  measure,
 }: {
   src: string;
   rect: Rect | null;
-  onLoad: (event: SyntheticEvent<HTMLImageElement>) => void;
+  leaving: boolean;
+  measure: (event: SyntheticEvent<HTMLImageElement>) => void;
 }) {
   return (
     <Placed
@@ -324,52 +259,80 @@ function BracketApertureNeighbour({
       aria-hidden="true"
       className="pointer-events-none"
     >
-      <img key={src} src={src} alt="" className="size-full object-cover" onLoad={onLoad} />
+      <m.img
+        key={src}
+        src={src}
+        alt=""
+        className="size-full object-cover"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: leaving ? 0 : 1 }}
+        transition={leaving ? PEEK_FADE_OUT : STEP_CROSSFADE}
+        onLoad={measure}
+      />
+    </Placed>
+  );
+}
+
+function BracketApertureLeavingPhotograph({
+  src,
+  rect,
+  fading,
+  onGone,
+  ...props
+}: Placement & { fading: boolean; onGone?: () => void } & ComponentProps<"div">) {
+  return (
+    <Placed rect={rect} {...props}>
+      <m.img
+        key={src}
+        src={src}
+        alt=""
+        className="size-full object-cover"
+        initial={false}
+        animate={{ opacity: fading ? 0 : 1 }}
+        transition={STEP_CROSSFADE}
+        onAnimationComplete={(definition: { opacity?: number }) => {
+          if (definition.opacity === 0) onGone?.();
+        }}
+      />
     </Placed>
   );
 }
 
 function BracketApertureLeaving({
-  src,
-  rect,
-  within,
   carry,
+  photograph,
+  peek,
+  within,
   fading,
   onGone,
-  kind = "",
 }: {
-  src: string;
-  rect: Rect;
-  within: Rect;
   carry: number;
+  photograph: Placement;
+  peek: Placement | null;
+  within: Rect;
   fading: boolean;
   onGone: () => void;
-  kind?: "" | "neighbour";
 }) {
   return (
     <Placed
-      rect={{ ...rect, left: rect.left - within.left, top: rect.top - within.top }}
-      data-bracket-aperture-leaving={kind}
+      rect={{ left: -within.left, top: -within.top, width: 0, height: 0 }}
+      data-bracket-aperture-leaving=""
       aria-hidden="true"
     >
       <m.div
-        className="size-full"
+        className="absolute inset-0"
         initial={false}
         animate={{ x: fading ? [carry, carry + Math.sign(carry) * CARRY_DISTANCE] : 0 }}
         transition={fading ? GLIDE : INSTANT}
       >
-        <m.img
-          key={src}
-          src={src}
-          alt=""
-          className="size-full object-cover"
-          initial={false}
-          animate={{ opacity: fading ? 0 : 1 }}
-          transition={STEP_CROSSFADE}
-          onAnimationComplete={(definition: { opacity?: number }) => {
-            if (definition.opacity === 0) onGone();
-          }}
-        />
+        <BracketApertureLeavingPhotograph {...photograph} fading={fading} onGone={onGone} />
+        {peek && (
+          <BracketApertureLeavingPhotograph
+            {...peek}
+            fading={fading}
+            data-bracket-aperture-leaving-neighbour=""
+          />
+        )}
       </m.div>
     </Placed>
   );
@@ -391,45 +354,12 @@ export function BracketAperture({
   const reduced = useReducedMotion();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const stage = useStageSize(root);
-  const neighbourSizes = useNeighbourSizes();
-  const stepping = drag.outcome === "step" && !reduced;
-  const step = useStepHold(
-    src,
-    stepping ? drag.offset : 0,
-    stepping && neighbours ? neighbourSizes.sizes.get(src) : undefined,
-  );
-
-  const fit = (photograph: Measured | null) =>
-    stage && photograph ? fitBracketAperture(stage, photograph.size) : null;
-  const incomingFit = fit(step.incoming);
-  const leavingFit = fit(step.leaving);
-  const imageRect = incomingFit ?? leavingFit;
-  const phase = bracketAperturePhase({
-    failed: step.failed,
-    fitted: imageRect !== null,
-    opened: step.opened,
-    reduced,
-  });
+  const state = useBracketApertureState({ src, drag, neighbours, stage, reduced });
+  const { phase, step, imageRect, layer, peek, leaving } = state;
   const isWhole = phase === "whole";
-  const gliding = incomingFit && leavingFit && !reduced;
-  const following = drag.outcome === "follow" && isWhole && !reduced;
-  const carry = step.leaving?.carry ?? 0;
-  const held = step.leaving && !incomingFit ? carry : 0;
-  const peek = usePeekSide(src, drag.offset, following, drag.outcome === "back");
-  const peekSrc = peek.side && neighbours?.[peek.side > 0 ? "next" : "previous"];
-  const peekSize = peekSrc ? neighbourSizes.sizes.get(peekSrc) : undefined;
-  const neighbourRect = (side: Side | null, from: Rect | null, size: Size | undefined) =>
-    stage && from && size && side
-      ? placeBracketApertureNeighbour(stage, bracketApertureFrame(from), size, side)
-      : null;
-  const leavingPeekRect = neighbourRect(sideOf(carry), leavingFit, step.leaving?.peek?.size);
-
-  if (step.leaving && incomingFit && (reduced || following)) step.release();
 
   useEffect(() => {
     if (!root || !isWhole || !active) return;
-    // Started once whole, on wrappers rather than elements the reveal animates, so the two
-    // transforms never collide.
     return startPointerParallax(root);
   }, [root, isWhole, active]);
 
@@ -441,27 +371,17 @@ export function BracketAperture({
           data-bracket-aperture-drag=""
           className="absolute inset-0"
           initial={false}
-          animate={{ x: following ? drag.offset : held }}
-          transition={drag.outcome === "back" ? SPRING_BACK : INSTANT}
+          animate={{ x: layer.x }}
+          transition={layer.springing ? SPRING_BACK : INSTANT}
           onAnimationComplete={(definition: { x?: number }) => {
-            if (definition.x === 0) peek.settle();
+            if (definition.x === 0) layer.onSettled();
           }}
         >
-          {peekSrc && (
-            <BracketApertureNeighbour
-              src={peekSrc}
-              rect={neighbourRect(peek.side, imageRect, peekSize)}
-              onLoad={(event) => neighbourSizes.measure(peekSrc, event)}
-            />
-          )}
+          {peek && <BracketApertureNeighbour {...peek} leaving={layer.springing} />}
           {imageRect && !step.failed && (
             <BracketApertureFrame
               rect={bracketApertureFrame(imageRect)}
-              from={
-                gliding
-                  ? bracketApertureFrame({ ...leavingFit, left: leavingFit.left + carry })
-                  : null
-              }
+              from={state.glideFrom}
               inPlace={reduced || isWhole}
             />
           )}
@@ -476,32 +396,19 @@ export function BracketAperture({
                 src={src}
                 alt={alt}
                 whole={isWhole}
-                shown={incomingFit !== null}
+                shown={state.shown}
                 held={step.leaving !== null}
                 reduced={reduced}
                 onLoad={step.measure}
                 onError={step.fail}
                 onOpened={step.open}
               />
-              {step.leaving && leavingFit && imageRect && (
+              {leaving && imageRect && (
                 <BracketApertureLeaving
-                  src={step.leaving.src}
-                  rect={leavingFit}
+                  {...leaving}
                   within={imageRect}
-                  carry={carry}
-                  fading={incomingFit !== null}
+                  fading={state.shown}
                   onGone={step.release}
-                />
-              )}
-              {step.leaving?.peek && leavingPeekRect && imageRect && (
-                <BracketApertureLeaving
-                  kind="neighbour"
-                  src={step.leaving.peek.src}
-                  rect={leavingPeekRect}
-                  within={imageRect}
-                  carry={carry}
-                  fading={incomingFit !== null}
-                  onGone={() => {}}
                 />
               )}
             </Placed>

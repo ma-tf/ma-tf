@@ -14,6 +14,12 @@ export function orderPhotographs(photographs: readonly Photograph[]): Photograph
 
 export type StepDelta = -1 | 1;
 
+export type Neighbours = { previous: string; next: string };
+
+export function neighbourTowards(neighbours: Neighbours, delta: StepDelta): string {
+  return delta > 0 ? neighbours.next : neighbours.previous;
+}
+
 export function stepPosition(position: number, delta: StepDelta, count: number): number {
   return (position + delta + count) % count;
 }
