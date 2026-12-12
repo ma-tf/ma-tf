@@ -58,13 +58,15 @@ export async function writeMarkdownTwins(
   return written.toSorted((a, b) => a.localeCompare(b));
 }
 
-export function staticOutput(convert: Convert, pagePolicy: PagePolicy): AstroIntegration {
+export function staticOutput(convert: Convert, pagePolicy?: PagePolicy): AstroIntegration {
   let routes: readonly BuiltRoute[] = [];
 
   return {
     name: "static-output",
     hooks: {
       "astro:config:setup": ({ injectRoute }) => {
+        if (!pagePolicy) return;
+
         injectRoute({
           pattern: staticHeaderInputsPath,
           entrypoint: "./src/features/discovery/static-header-inputs.ts",
@@ -76,6 +78,8 @@ export function staticOutput(convert: Convert, pagePolicy: PagePolicy): AstroInt
       },
       "astro:build:done": async ({ dir, assets }) => {
         const pages = await writeMarkdownTwins(dir, markdownTwinSources(routes, assets), convert);
+        if (!pagePolicy) return;
+
         const inputsUrl = new URL(`.${staticHeaderInputsPath}`, dir);
         const inputs = JSON.parse(await readFile(inputsUrl, "utf8")) as StaticHeaderInputs;
         await rm(inputsUrl);

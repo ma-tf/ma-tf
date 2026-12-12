@@ -27,6 +27,11 @@ for every visitor, whichever way the flag is set.
   it.
 - The MCP server page is injected the same way, by `mcpRoutes` in
   `src/features/mcp/routes.ts`, while `PUBLIC_ASK_ENABLED` is on.
+- Routes that need a server (`/ask`, `/mcp`, `/api/hits`, `/api/presence`,
+  `/.well-known/mcp`) live in their feature folders too. `serverRoutes` in
+  `src/lib/server/server-routes.ts` injects them only when the API is
+  same-origin; the static target (`astro.config.neocities.mjs`) has no adapter
+  and no such routes. `/mcp-catalogue.json` is injected only under `astro dev`.
 - Code that links to the route takes its absence from the page inventory or the
   discovery catalogue where it can, and from `src/lib/cv.ts` otherwise.
 
@@ -61,6 +66,7 @@ for every visitor, whichever way the flag is set.
 - `src/features/cv/`
 - `src/features/mcp/`
 - `src/lib/server/node-flags.ts`
+- `src/lib/server/server-routes.ts`
 - `astro.config.mjs`
 - `scripts/generate-cv-pdf.mts`
 - `package.json`

@@ -1,4 +1,4 @@
-import { POST } from "@pages/api/presence";
+import { POST } from "@features/presence/presence-route";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const presence = vi.hoisted(() => ({

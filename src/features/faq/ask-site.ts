@@ -1,3 +1,4 @@
+import { apiOrigin } from "@lib/feature-flags";
 import { siteUrl } from "@lib/site";
 
 export type AskSource = { title: string; url: string };
@@ -27,7 +28,7 @@ export function sitePath(url: string): string {
 }
 
 export async function askSite(question: string, signal: AbortSignal): Promise<AskAnswer> {
-  const response = await fetch("/ask", {
+  const response = await fetch(`${apiOrigin ?? ""}/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query: { text: question }, prefer: { mode: "summarize" } }),

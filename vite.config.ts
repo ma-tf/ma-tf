@@ -9,6 +9,7 @@ const domTests = globSync("**/*.test.{ts,tsx,mts}", {
 }).filter((file) => readFileSync(file, "utf8").includes("@vitest-environment happy-dom"));
 
 export default defineConfig({
+  define: { __API_ORIGIN__: JSON.stringify("") },
   fmt: {
     ignorePatterns: [".agents", ".astro", ".claude", ".opencode"],
     sortTailwindcss: {
@@ -107,6 +108,10 @@ export default defineConfig({
       ],
     },
     overrides: [
+      {
+        files: ["astro.config.*.mjs"],
+        rules: { "no-restricted-imports": "off" },
+      },
       {
         files: ["**/*.astro"],
         rules: {

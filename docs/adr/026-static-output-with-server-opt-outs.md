@@ -17,7 +17,8 @@ every per-page `prerender = true` flag is removed. A route opts back out with
 time: it handles POST or per-request validation, is an endpoint in the bypass set
 of ADR 013, renders from the requested URL or a failure, would collide with
 another static path, or answers differently per environment. The Netlify adapter
-stays to serve those on-demand routes.
+stays to serve those on-demand routes. The static target, which has no adapter,
+prerenders 404 as `not_found.html` and drops 500.
 
 A path prefix alone is no reason to opt out: a fixed-text document such as
 `/api/llms.txt` prerenders like the other section guides. A redirect whose target

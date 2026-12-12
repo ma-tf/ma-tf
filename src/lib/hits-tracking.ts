@@ -1,12 +1,14 @@
+import { apiOrigin } from "@lib/feature-flags";
+
 const COUNTED_KEY = "hits-counted";
 const HEARTBEAT_MS = 30_000;
 
 function post(path: string): void {
-  void fetch(path, { method: "POST", keepalive: true }).catch(() => {});
+  void fetch(`${apiOrigin ?? ""}${path}`, { method: "POST", keepalive: true }).catch(() => {});
 }
 
 export function startHitsTracking(): void {
-  if (navigator.webdriver) return;
+  if (apiOrigin === null || navigator.webdriver) return;
 
   if (sessionStorage.getItem(COUNTED_KEY) === null) {
     sessionStorage.setItem(COUNTED_KEY, "true");
