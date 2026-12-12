@@ -2,7 +2,6 @@ import type { APIContext, MiddlewareHandler, MiddlewareNext } from "astro";
 
 import { applyCacheHeaders } from "@features/discovery/cache";
 import { linkHeader } from "@features/discovery/catalog";
-import { isAgentSkillArtifactPath } from "@features/discovery/documents/agent-skills";
 import { formatMarkdownResponse } from "@features/discovery/markdown";
 import { selectRepresentation } from "@features/discovery/negotiation";
 import { preflightResponse, problemResponse } from "@features/discovery/problems";
@@ -49,9 +48,7 @@ const discoveryMiddleware: MiddlewareHandler = async (context, next) => {
   let response = preflightResponse(context.request, accept, pathname);
 
   if (!response) {
-    const representation: Representation = isAgentSkillArtifactPath(pathname)
-      ? { kind: "html" }
-      : selectRepresentation(context.url, accept);
+    const representation = selectRepresentation(context.url, accept);
     const resolved = await representationResponses[representation.kind](next, representation);
     response = resolved.status >= 400 ? problemResponse(resolved, accept, pathname) : resolved;
   }

@@ -33,7 +33,8 @@ to its first byte. Instead the build writes the markdown twin of every
 prerendered page beside its HTML (`about.html` gives `about.md`), and declares
 each page's `Link` and `Vary` headers and each twin's media type in `_headers`.
 A Netlify edge function rewrites a page path to its twin only for requests that
-prefer `text/markdown`.
+prefer `text/markdown`. Which paths are pages, and so which the edge skips, is
+read from the representation map rather than restated per tier.
 
 The function cannot serve these twins itself: its bundle holds no prerendered
 page, so rewriting a `.md` request to one throws, which gave a 500. A `.md`

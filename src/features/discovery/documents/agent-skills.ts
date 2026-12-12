@@ -137,10 +137,6 @@ export function skillUrl(name: string): string {
   return `${agentSkillsBasePath}/${name}/SKILL.md`;
 }
 
-export function isAgentSkillArtifactPath(pathname: string): boolean {
-  return /^\/\.well-known\/agent-skills\/[^/]+\/SKILL\.md$/.test(pathname);
-}
-
 export async function buildAgentSkillsIndex() {
   return {
     $schema: agentSkillsSchemaUrl,

@@ -1,6 +1,6 @@
 import type { IntegrationResolvedRoute } from "astro";
 
-import { linkHeader } from "@features/discovery/catalog";
+import { linkHeader, representationsOf } from "@features/discovery/catalog";
 import { htmlToMarkdown } from "@features/discovery/html-markdown";
 import { buildStaticHeaders } from "@features/discovery/static-headers";
 import {
@@ -8,28 +8,12 @@ import {
   writeMarkdownTwins,
   writeStaticContentSecurityPolicy,
 } from "@features/discovery/static-output";
-import { vignettesRedirect } from "@features/vignettes/vignettes-redirect";
-import { apiPaths } from "@lib/server/api-paths";
 import { securityHeaders } from "@lib/server/request-pipeline";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
-
-import markdownTwin, { config } from "@/netlify/edge-functions/markdown-twin";
-import vignettes from "@/src/content/vignettes.json";
-
-function edge(path: string, accept: string) {
-  return markdownTwin(new Request(`https://m4t.tf${path}`, { headers: { Accept: accept } }));
-}
-
-function edgeRuns(path: string): boolean {
-  const matches = (pattern: string) =>
-    new URLPattern({ pathname: pattern }).test({ pathname: path });
-
-  return matches(config.path) && !config.excludedPath.some(matches);
-}
 
 function blockFor(headers: string, path: string): string | undefined {
   return headers.split("\n\n").find((candidate) => candidate.startsWith(`${path}\n`));
@@ -145,7 +129,7 @@ describe("markdown twins", () => {
     await rm(outDir, { recursive: true });
   });
 
-  it("names an index page's twin as the edge function does", async () => {
+  it("names an index page's twin as the representation map does", async () => {
     const outDir = await builtSite({ "index.html": page("Home"), "foo/index.html": page("Foo") });
 
     await writeMarkdownTwins(
@@ -158,43 +142,10 @@ describe("markdown twins", () => {
     expect(blockFor(await readFile(new URL("_headers", outDir), "utf8"), "/foo.md")).toContain(
       "  Content-Type: text/markdown; charset=utf-8",
     );
-    expect(edge("/foo", "text/markdown")?.pathname).toBe("/foo.md");
+    expect(representationsOf("/foo")).toMatchObject({ twin: "/foo.md" });
 
     await rm(outDir, { recursive: true });
   });
-});
-
-describe("markdown twin edge function", () => {
-  it.each([
-    ["/", "https://m4t.tf/index.md"],
-    ["/about", "https://m4t.tf/about.md"],
-    ["/posts/a-post?ref=x", "https://m4t.tf/posts/a-post.md"],
-  ])("rewrites %s to its twin for a client that prefers markdown", (path, twin) => {
-    expect(edge(path, "text/markdown")?.href).toBe(twin);
-  });
-
-  it("passes through a client that rates HTML higher", () => {
-    expect(edge("/about", "text/html, text/markdown;q=0.5")).toBeUndefined();
-  });
-
-  it("runs only for page requests that name markdown", () => {
-    expect(edgeRuns("/about")).toBe(true);
-    for (const path of ["/api/llms.txt", "/_astro/a.js", "/about.md", "/robots.txt"]) {
-      expect(edgeRuns(path)).toBe(false);
-    }
-    expect(new RegExp(config.header.accept).test("text/html,*/*;q=0.8")).toBe(false);
-  });
-
-  it.each([...apiPaths])("leaves the API path %s to the middleware", (path) => {
-    expect(edgeRuns(path)).toBe(false);
-  });
-
-  it.each(Object.keys(vignettesRedirect(vignettes)))(
-    "leaves the config redirect %s to _redirects",
-    (path) => {
-      expect(edgeRuns(path)).toBe(false);
-    },
-  );
 });
 
 describe("static headers", () => {

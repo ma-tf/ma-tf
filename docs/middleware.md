@@ -5,6 +5,15 @@ hands every other path to `discoveryMiddleware`
 ([ADR 008](adr/008-single-discovery-module.md),
 [ADR 013](adr/013-api-endpoints-bypass-the-discovery-middleware.md)).
 
+## Representation map
+
+`representationMap` (`src/features/discovery/representations.ts`) says what a
+path is (page, markdown twin, discovery resource, API, redirect or asset) and
+which tier serves it. The edge function's excluded paths, the build's twins and
+`selectRepresentation` read it; it stays free of aliases and
+`import.meta.env` so the edge and `astro.config.mjs` can load it. `catalog.ts`
+binds it to the resource catalogue.
+
 ## Headers off the function path
 
 - Prerendered files skip the middleware's `Link` header, negotiation and
@@ -25,11 +34,10 @@ apart ([ADR 024](adr/024-discovery-responses-cache-at-the-cdn.md)).
 ## Ordering and gotchas
 
 - Preflight (405, 406) and the prerendered bypass return before the
-  `status >= 400` wrap, so a 405 or 406 is never re-wrapped as a problem. The
-  agent skill bypass sits after preflight but before negotiation, so it is
-  problem-wrapped.
+  `status >= 400` wrap, so a 405 or 406 is never re-wrapped as a problem.
 - `isResourcePath` matches any `/.well-known/*` path, not only catalogued ones,
-  so 405 and 406 apply to uncatalogued well-known paths too.
+  so 405 and 406 apply to uncatalogued well-known paths too. An agent skill's
+  `SKILL.md` is a resource in the map, not a twin, so it is never negotiated.
 - A discovery resource is served only in its own media type or as its markdown
   twin; there is no JSON form of a non-JSON resource
   ([ADR 026](adr/026-static-output-with-server-opt-outs.md)).

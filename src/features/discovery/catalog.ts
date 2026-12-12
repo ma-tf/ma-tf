@@ -1,3 +1,4 @@
+import { representationMap } from "@features/discovery/representations";
 import { cvGuidePath, withoutCvPaths } from "@lib/cv";
 import { askEnabled } from "@lib/feature-flags";
 import { profile } from "@lib/profile";
@@ -256,10 +257,10 @@ export function isSectionGuide(resource: DiscoveryResource): boolean {
   return sectionGuides.some((guide) => guide.path === resource.path);
 }
 
+export const representationsOf = representationMap(resources);
+
 export function isResourcePath(pathname: string): boolean {
-  return (
-    pathname.startsWith("/.well-known/") || resources.some((resource) => resource.path === pathname)
-  );
+  return representationsOf(pathname).kind === "resource";
 }
 
 export function resourceByPath(pathname: string): DiscoveryResource | undefined {

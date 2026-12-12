@@ -1,5 +1,5 @@
+import { representationsOf } from "@features/discovery/catalog";
 import { acceptsMediaType, getAcceptedQuality, prefersMarkdown } from "@lib/accept";
-import { pagePathOfTwin } from "@lib/markdown-twin";
 
 type Representation =
   | { kind: "html" }
@@ -26,14 +26,18 @@ export function prefersHtml(accept: string | null): boolean {
 }
 
 export function selectRepresentation(url: URL, accept: string | null): Representation {
-  if (url.pathname.endsWith(".md")) {
+  const representations = representationsOf(url.pathname);
+
+  if (representations.kind === "twin") {
     const target = new URL(url);
-    target.pathname = pagePathOfTwin(target.pathname);
+    target.pathname = representations.of;
 
     return { kind: "markdown-suffix", target };
   }
 
-  if (prefersMarkdown(accept)) return { kind: "markdown-accept" };
+  if (representations.kind === "page" && prefersMarkdown(accept)) {
+    return { kind: "markdown-accept" };
+  }
 
   return { kind: "html" };
 }

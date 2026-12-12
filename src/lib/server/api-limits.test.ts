@@ -1,4 +1,4 @@
-import { apiRateLimitForRequest, decodeMcpName } from "@lib/server/api-paths";
+import { apiRateLimitForRequest, decodeMcpName } from "@lib/server/api-limits";
 import { askRateLimit } from "@lib/server/rate-limits";
 import { describe, expect, it } from "vite-plus/test";
 

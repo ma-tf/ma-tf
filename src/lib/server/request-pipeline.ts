@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from "astro";
 
-import { apiRateLimitForRequest, isApiPath } from "@lib/server/api-paths";
+import { apiRateLimitForRequest } from "@lib/server/api-limits";
+import { isApiPath } from "@lib/server/api-paths";
 import { cspHeaderName, policyForPages } from "@lib/server/content-security-policy";
 import { enforceRateLimit } from "@lib/server/rate-limit-middleware";
 import { wideEventMiddleware } from "@lib/server/wide-event-middleware";

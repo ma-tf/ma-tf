@@ -98,6 +98,11 @@ _Avoid_: original, source
 The markdown form of a page or discovery resource.
 _Avoid_: markdown copy, md version
 
+**Representation map**:
+The one rule saying what a path is (page, markdown twin, discovery resource,
+API, redirect or asset) and who serves each of its forms.
+_Avoid_: route table
+
 **Section guide**:
 A discovery resource that indexes one area of the site, such as its writing or
 machine-readable surface, so an agent can fetch scoped context instead of the

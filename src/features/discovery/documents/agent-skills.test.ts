@@ -1,9 +1,7 @@
 import {
   agentSkillMarkdown,
-  agentSkillsBasePath,
   agentSkillsSchemaUrl,
   buildAgentSkillsIndex,
-  isAgentSkillArtifactPath,
   skillUrl,
 } from "@features/discovery/documents/agent-skills";
 import { createHash } from "node:crypto";
@@ -87,16 +85,5 @@ describe("discover-site-resources", () => {
 
   it("points at the ARD catalogue", () => {
     expect(markdown).toContain("https://m4t.tf/.well-known/ard.json");
-  });
-});
-
-describe("isAgentSkillArtifactPath", () => {
-  it("matches skill artifact paths and nothing else", () => {
-    expect(isAgentSkillArtifactPath(`${agentSkillsBasePath}/retrieve-site-content/SKILL.md`)).toBe(
-      true,
-    );
-    expect(isAgentSkillArtifactPath(`${agentSkillsBasePath}/index.json`)).toBe(false);
-    expect(isAgentSkillArtifactPath(`${agentSkillsBasePath}/name/SKILL`)).toBe(false);
-    expect(isAgentSkillArtifactPath("/.well-known/ard.json")).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import type { AstroIntegration, IntegrationResolvedRoute } from "astro";
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 
-import { markdownTwinPath } from "../../lib/markdown-twin.ts";
+import { representationMap } from "../discovery/representations.ts";
 
 type Convert = (html: string) => Promise<string>;
 
@@ -14,6 +14,8 @@ type PagePolicy = {
 type BuiltRoute = Pick<IntegrationResolvedRoute, "pattern" | "type" | "isPrerendered">;
 
 const errorPagePatterns = new Set(["/404", "/500"]);
+
+const representationsOf = representationMap([]);
 
 function headerBlockIndex(blocks: readonly string[], path: string): number {
   const index = blocks.findIndex((block) => block.startsWith(`${path}\n`));
@@ -68,7 +70,11 @@ export async function writeMarkdownTwins(
     pages.map(async (page) => {
       const stem = page.href.slice(outDir.href.length, -".html".length);
       const pagePath = `/${stem.replace(/(^|\/)index$/, "")}`;
-      const twinPath = markdownTwinPath(pagePath);
+      const representations = representationsOf(pagePath);
+      if (representations.kind !== "page") {
+        throw new Error(`The built page ${pagePath} maps to a ${representations.kind}, not a page`);
+      }
+      const twinPath = representations.twin;
       await writeFile(new URL(`.${twinPath}`, outDir), await convert(await readFile(page, "utf8")));
 
       return { pagePath, twinPath };

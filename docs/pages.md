@@ -15,8 +15,9 @@
   `{name}-preview.tsx` and exports `{Name}Preview`.
 - A path that only redirects is not a page: give it a `redirects` entry in
   `astro.config.mjs`, computed by a tested feature module as `/vignettes` is
-  ([ADR 026](adr/026-static-output-with-server-opt-outs.md)), and drop it from
-  `staticPages` so discovery documents do not list it.
+  ([ADR 026](adr/026-static-output-with-server-opt-outs.md)), and add it to the
+  redirect sources of the representation map, which keeps it out of
+  `staticPages` and the markdown twin edge function.
 
 ## Sections
 

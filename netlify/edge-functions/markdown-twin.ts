@@ -1,16 +1,23 @@
-import { vignettesPath } from "../../src/features/vignettes/vignettes-redirect.ts";
+import {
+  edgeExcludedPaths,
+  representationMap,
+} from "../../src/features/discovery/representations.ts";
 import { prefersMarkdown } from "../../src/lib/accept.ts";
-import { markdownTwinPath } from "../../src/lib/markdown-twin.ts";
+
+const representationsOf = representationMap([]);
 
 export default function markdownTwin(request: Request): URL | undefined {
   if (!prefersMarkdown(request.headers.get("Accept"))) return undefined;
 
-  return new URL(markdownTwinPath(new URL(request.url).pathname), request.url);
+  const representations = representationsOf(new URL(request.url).pathname);
+  if (representations.kind !== "page") return undefined;
+
+  return new URL(representations.twin, request.url);
 }
 
 export const config = {
   path: "/*",
-  excludedPath: ["/api/*", "/_astro/*", "/ask", "/mcp", vignettesPath, "/*.*"],
+  excludedPath: [...edgeExcludedPaths],
   method: ["GET"],
   header: { accept: "text/markdown" },
   onError: "bypass",

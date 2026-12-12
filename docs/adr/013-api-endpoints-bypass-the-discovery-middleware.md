@@ -33,6 +33,11 @@ preflight, representation selection, problem rewriting and site headers
 ([ADR 014](014-the-ask-endpoint-meters-requests-per-client.md)). A path can be a
 bypass without a pre-route limit.
 
+The bypass set has one owner, `apiPaths` in `src/lib/server/api-paths.ts`; the
+limit decision lives apart in `api-limits.ts`. The representation map
+(`src/features/discovery/representations.ts`) reads the set, so the request
+pipeline and the markdown twin edge function's excluded paths agree on it.
+
 An API endpoint is therefore responsible for its own media type, status codes,
 error shape and `Vary` header.
 
@@ -51,6 +56,7 @@ error shape and `Vary` header.
 - Endpoints in the bypass set lose the discovery `Link` header and must set their
   own `Vary` header.
 - The bypass set is a literal list, so a new API path that is not registered in
-  it is silently subject to document negotiation again.
+  it is silently subject to document negotiation, at the edge and in the
+  middleware alike; registering it once exempts it from both.
 - An endpoint that enforces a limit publishes its own policy, as `/ask` does; an
   unmetered surface publishes none.
