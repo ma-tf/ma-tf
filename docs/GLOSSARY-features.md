@@ -102,11 +102,12 @@ _Avoid_: frame reveal, lightbox animation, zoom-in
 
 **Step**:
 To move the photography dialog to the previous or next photograph without
-closing it, by arrow key, button or a horizontal swipe on touch or pen.
-During a swipe the photograph and its brackets follow the finger sideways,
-with the neighbour unframed at the edge, then carry on the way they were thrown
-or spring back. Photographs run column
-by column, as the grid reads on mobile, and wrap at either end.
+closing it, by arrow key, button or a horizontal swipe on touch or pen. During
+a swipe the photograph and its brackets follow the finger sideways while the
+neighbour, unframed, peeks in beside the frame. On release they either carry
+off the way they were thrown (the carry-off) or spring back (the spring-back).
+Photographs run column by column, as the grid reads on mobile, and wrap at
+either end.
 _Avoid_: navigate, paginate, slide, carousel
 
 ## Greeting

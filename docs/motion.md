@@ -82,8 +82,8 @@ the finger left the content, so a new gesture can cut it short.
 - In the photography dialog a touch or pen swipe moves one layer holding the
   brackets and the photograph. It never transforms an element the bracket
   aperture, the step crossfade or the pointer parallax animates.
-- It follows only once the aperture is whole, never for a mouse, a zoomed page
-  or reduced motion.
-- The photograph it moves towards peeks in, unframed and outside the bracket
-  frame, so the brackets never split. It leaves on release; a step still
-  crossfades at the centre.
+- It follows a drag that began once the aperture was whole and has left the
+  tap slop sideways, never for a mouse, a zoomed page or reduced motion.
+- The photograph it moves towards peeks in beside the frame, unframed and
+  outside the bracket frame, so the brackets never split. It fades out on
+  release; a step still crossfades at the centre.
