@@ -14,7 +14,7 @@ type TagContentProps = {
 
 export function TagContent({ tags, selected, postsByTag, allPosts }: TagContentProps) {
   return (
-    <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center border-x md:flex-row">
+    <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center overflow-x-clip border-x md:flex-row">
       <ParallaxBackgrounds />
       <p
         data-parallax={30}

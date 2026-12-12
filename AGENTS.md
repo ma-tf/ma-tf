@@ -36,10 +36,10 @@ optional background.
 
 ## Conventions
 
-- Comments only for a non-obvious why: a quirk, trap or constraint the code
-  cannot show (a browser bug, a CDN limit, a value tuned by eye). Never narrate
-  what the code does. Docs hold procedures and cross-cutting rules, not the why
-  of one place in the code.
+- Write code without comments; tool directives (`// fallow-ignore-next-line`,
+  `@ts-expect-error`) are the only exception. A change's why (a browser bug, a
+  CDN limit, a value tuned by eye) goes in its commit message; procedures and
+  cross-cutting rules go in docs.
 - Git hooks enforce `vpx astro check` on staged `.astro` files and `commitlint`
   on messages; run `vpx astro check` after changing any `.astro` file, and
   follow conventional commits (`type(scope): subject`, header and body lines max
@@ -47,7 +47,7 @@ optional background.
 - When writing CSS, you MUST consult [docs/conventions.md](docs/conventions.md).
 - Markdown files agents read have a character budget; see
   [docs/lint.md](docs/lint.md#documentation-budget).
-- Use British English for documentation, UI copy and code comments. Technical
+- Use British English for documentation, UI copy and commit messages. Technical
   terms and API names keep their original spelling (for example CSS `color`).
 - Import Phosphor icons with the `Icon` postfix (`ArrowLeftIcon`, `SunIcon`).
   The bare name (`ArrowLeft`) is a deprecated alias and must not be used in new
