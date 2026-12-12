@@ -78,6 +78,13 @@ describe("representation map", () => {
     expect(representationsOf(path)).toEqual({ kind: "api", tier: "function" });
   });
 
+  it.each(["/api/unknown", "/api/hits/"])(
+    "hands %s under the API namespace to the function",
+    (path) => {
+      expect(representationsOf(path)).toEqual({ kind: "api", tier: "function" });
+    },
+  );
+
   it.each(redirectSources)("leaves the config redirect %s to _redirects", (path) => {
     expect(representationsOf(path)).toEqual({ kind: "redirect", tier: "static" });
   });
@@ -113,6 +120,7 @@ describe("markdown twin edge function", () => {
     "/robots.txt",
     "/_astro/a.js",
     "/api/llms.txt",
+    "/api/unknown",
     "/.well-known/mcp",
     `${agentSkillsBasePath}/retrieve-site-content/SKILL.md`,
     ...apiPaths,

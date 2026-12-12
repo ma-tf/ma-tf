@@ -15,9 +15,16 @@ export const markdownMediaType = "text/markdown; charset=utf-8";
 
 const redirectSources: readonly string[] = [vignettesPath];
 
+const apiNamespace = "/api/";
+
 const agentSkillArtifact = /^\/\.well-known\/agent-skills\/[^/]+\/SKILL\.md$/;
 
-export const edgeExcludedPaths: readonly string[] = [...apiPaths, ...redirectSources, "/*.*"];
+export const edgeExcludedPaths: readonly string[] = [
+  ...apiPaths,
+  `${apiNamespace}*`,
+  ...redirectSources,
+  "/*.*",
+];
 
 function twinPathOf(path: string): string {
   return `${path.replace(/\/+$/, "") || "/index"}.md`;
@@ -58,6 +65,7 @@ export function representationMap(catalogue: readonly CatalogueEntry[]) {
 
     if (pathname.startsWith("/.well-known/")) return { kind: "resource", tier: "static" };
     if (pathname.includes(".")) return { kind: "asset", tier: "static" };
+    if (pathname.startsWith(apiNamespace)) return { kind: "api", tier: "function" };
 
     return { kind: "page", tier: "edge", twin: twinPathOf(pathname) };
   };
