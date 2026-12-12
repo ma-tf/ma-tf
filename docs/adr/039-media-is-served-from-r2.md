@@ -8,8 +8,10 @@ is that media is not versioned with the code that names it.
 Two exceptions stay in `public/`:
 
 - `favicon.png`: browsers and the markdown views request it at the site root.
-- Fonts, and anything else a browser fetches with CORS: `cdn.m4t.tf` sends no
-  CORS header, so a font or a WebGL texture from it is rejected.
+- Fonts and WebGL textures. The `ma-tf` bucket's CORS rule allows `GET` and
+  `HEAD` only from listed origins: `m4t.tf`, the Neocities mirror
+  (`ma-tf.neocities.org`) and local and Tailscale dev hosts. A new origin must
+  be added to that rule.
 
 ## Uploading
 
