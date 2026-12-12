@@ -3,7 +3,7 @@ import { vignettesPath } from "../vignettes/vignettes-redirect.ts";
 
 type CatalogueEntry = { path: string; type: string };
 
-export type Representations =
+type Representations =
   | { kind: "page"; tier: "edge"; twin: string }
   | { kind: "twin"; tier: "static" | "function"; of: string; mediaType: string }
   | { kind: "resource"; tier: "static"; mediaType?: string; twin?: string }
@@ -30,42 +30,54 @@ function twinPathOf(path: string): string {
   return `${path.replace(/\/+$/, "") || "/index"}.md`;
 }
 
-export function representationMap(catalogue: readonly CatalogueEntry[]) {
-  const catalogued = new Map(catalogue.map(({ path, type }) => [path, type]));
+type Rule = (pathname: string, catalogued: ReadonlyMap<string, string>) => Representations | false;
 
-  return function representationsOf(pathname: string): Representations {
-    if (apiPaths.has(pathname)) return { kind: "api", tier: "function" };
-    if (redirectSources.includes(pathname)) return { kind: "redirect", tier: "static" };
-
+const rules: readonly Rule[] = [
+  (pathname) => apiPaths.has(pathname) && { kind: "api", tier: "function" },
+  (pathname) => redirectSources.includes(pathname) && { kind: "redirect", tier: "static" },
+  (pathname, catalogued) => {
     const type = catalogued.get(pathname);
-    if (type) {
-      return {
+
+    return (
+      type !== undefined && {
         kind: "resource",
         tier: "static",
         mediaType:
           type.startsWith("text/") || /[+/]xml$/.test(type) ? `${type}; charset=utf-8` : type,
         twin: twinPathOf(pathname),
-      };
+      }
+    );
+  },
+  (pathname) =>
+    agentSkillArtifact.test(pathname) && {
+      kind: "resource",
+      tier: "static",
+      mediaType: markdownMediaType,
+    },
+  (pathname, catalogued) => {
+    if (!pathname.endsWith(".md")) return false;
+    const of = pathname === "/index.md" ? "/" : pathname.slice(0, -".md".length) || "/";
+
+    return {
+      kind: "twin",
+      tier: catalogued.has(of) ? "function" : "static",
+      of,
+      mediaType: markdownMediaType,
+    };
+  },
+  (pathname) => pathname.startsWith("/.well-known/") && { kind: "resource", tier: "static" },
+  (pathname) => pathname.includes(".") && { kind: "asset", tier: "static" },
+  (pathname) => pathname.startsWith(apiNamespace) && { kind: "api", tier: "function" },
+];
+
+export function representationMap(catalogue: readonly CatalogueEntry[]) {
+  const catalogued = new Map(catalogue.map(({ path, type }) => [path, type]));
+
+  return function representationsOf(pathname: string): Representations {
+    for (const rule of rules) {
+      const representation = rule(pathname, catalogued);
+      if (representation) return representation;
     }
-
-    if (agentSkillArtifact.test(pathname)) {
-      return { kind: "resource", tier: "static", mediaType: markdownMediaType };
-    }
-
-    if (pathname.endsWith(".md")) {
-      const of = pathname === "/index.md" ? "/" : pathname.slice(0, -".md".length) || "/";
-
-      return {
-        kind: "twin",
-        tier: catalogued.has(of) ? "function" : "static",
-        of,
-        mediaType: markdownMediaType,
-      };
-    }
-
-    if (pathname.startsWith("/.well-known/")) return { kind: "resource", tier: "static" };
-    if (pathname.includes(".")) return { kind: "asset", tier: "static" };
-    if (pathname.startsWith(apiNamespace)) return { kind: "api", tier: "function" };
 
     return { kind: "page", tier: "edge", twin: twinPathOf(pathname) };
   };
