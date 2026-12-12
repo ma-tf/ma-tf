@@ -175,6 +175,56 @@ describe("createCursorLayer", () => {
     layer.dispose();
   });
 
+  it("flies a cursor that navigated away off its nearest edge, then removes it", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
+    const flying = dot("a1");
+    layer.flyOff("a1");
+
+    expect(
+      flying?.animations.map(({ keyframes }) => keyframes.map((key) => key.transform)),
+    ).toEqual([["translate(300px, 250px)", "translate(300px, -12px)"]]);
+    expect(flying?.animations[0]?.options.duration).toBeLessThanOrEqual(300);
+    expect(host.children).toEqual([flying]);
+    flying?.animations[0]?.onfinish?.();
+    expect(host.children).toHaveLength(0);
+    layer.dispose();
+  });
+
+  it("scatters every cursor away from a point and lets a clear leave them flying", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
+    layer.show("b2", { anchor: -1, x: 0.4, y: 0.5 }, { fade: false });
+    const [a1, b2] = [dot("a1"), dot("b2")];
+    layer.scatter({ x: 300, y: 400 });
+
+    expect(a1?.animations.map(({ keyframes }) => keyframes.map((key) => key.transform))).toEqual([
+      ["translate(300px, 250px)", "translate(300px, 90px)"],
+      [undefined, undefined],
+    ]);
+    expect(a1?.animations[1]?.keyframes.map((key) => key.opacity)).toEqual([1, 0]);
+    expect(b2?.animations[0]?.keyframes[1]?.transform).toBe("translate(560px, 400px)");
+
+    layer.clear();
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
+    expect(host.children).toHaveLength(3);
+    a1?.animations[0]?.onfinish?.();
+    expect(host.children).toHaveLength(2);
+    layer.dispose();
+    expect(host.children).toHaveLength(0);
+  });
+
+  it("drops a hidden cursor at once rather than flying it", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement);
+    rect = { left: 0, top: 0, width: 0, height: 0 };
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
+    layer.show("b2", { anchor: 0, x: 0.2, y: 0.5 });
+    layer.flyOff("a1");
+    layer.scatter({ x: 0, y: 0 });
+    expect(host.children).toHaveLength(0);
+    layer.dispose();
+  });
+
   it("eases to each new point and stops its frame loop once there", () => {
     const layer = createCursorLayer(host as unknown as HTMLElement);
     layer.show("a1", { anchor: 0, x: 0, y: 0 });

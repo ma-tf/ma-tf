@@ -195,6 +195,46 @@ describe("startLiveCursors", () => {
     expect(dots()).toHaveLength(0);
   });
 
+  it("flies a cursor off when its reader navigates away and removes it after", () => {
+    start();
+    socket.open();
+    socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
+    socket.receive(["n", "a1"]);
+    const [flying] = dots();
+    expect(flying?.getAnimations()).toHaveLength(1);
+    for (const animation of flying?.getAnimations() ?? []) animation.finish();
+    expect(dots()).toHaveLength(0);
+  });
+
+  it("scatters cursors on its own navigation and keeps them flying through the swap", () => {
+    start();
+    socket.open();
+    socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
+    const layer = dots()[0]?.parentElement;
+    document.dispatchEvent(new MouseEvent("click", { clientX: 10, clientY: 10, detail: 1 }));
+    document.dispatchEvent(new Event("astro:before-preparation"));
+    socket.receive(["m", "b2", -1, 0.2, 0.2]);
+
+    const [scattered] = dots();
+    expect(dots()).toHaveLength(1);
+    expect(scattered?.getAnimations()).toHaveLength(2);
+    const effect = scattered?.getAnimations()[0]?.effect as KeyframeEffect | undefined;
+    const path = effect?.getKeyframes() ?? [];
+    expect(path.map(({ transform }) => transform)).toEqual([
+      "translate(512px, 384px)",
+      expect.stringMatching(/^translate\(6[\d.]+px, 4[\d.]+px\)$/),
+    ]);
+
+    document.dispatchEvent(new Event(BEFORE_SWAP_EVENT));
+    history.pushState({}, "", "/about");
+    document.dispatchEvent(new Event("astro:page-load"));
+    socket.receive(["s", "/about", []]);
+    expect(layer?.contains(scattered ?? null)).toBe(true);
+
+    for (const animation of scattered?.getAnimations() ?? []) animation.finish();
+    expect(dots()).toHaveLength(0);
+  });
+
   it("fades in a cursor that arrives but not one from the snapshot", () => {
     start();
     socket.open();

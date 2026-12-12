@@ -14,6 +14,10 @@ const QUIET_FRAMES = 2;
 const FADE_IN_MS = 150;
 const FADE_OUT_MS = 200;
 const FALLBACK_EASING = "ease-out";
+const SCATTER_MS = 300;
+const SCATTER_PX = 160;
+const FLY_OFF_MS = 300;
+const EDGE_CLEARANCE_PX = 12;
 
 type Cursor = { dot: HTMLElement; position: Position; current: Point | null; target: Point | null };
 
@@ -24,6 +28,8 @@ type Arrival = { fade?: boolean };
 type CursorLayer = {
   show(id: string, position: Position, arrival?: Arrival): void;
   remove(id: string): void;
+  flyOff(id: string): void;
+  scatter(origin: Point): void;
   clear(): void;
   dispose(): void;
 };
@@ -39,8 +45,10 @@ const samePoint = (a: Point | null, b: Point | null) => a?.x === b?.x && a?.y ==
 
 const settled = ({ current, target }: Cursor) => !current || !target || samePoint(current, target);
 
+const translate = ({ x, y }: Point) => `translate(${x}px, ${y}px)`;
+
 function draw({ dot, current }: Cursor) {
-  if (current) dot.style.transform = `translate(${current.x}px, ${current.y}px)`;
+  if (current) dot.style.transform = translate(current);
 }
 
 // "follow" carries the dot along with an anchor that moved under it, keeping any easing in flight.
@@ -68,6 +76,7 @@ function aim(cursor: Cursor, how: Aim): boolean {
 export function createCursorLayer(host: HTMLElement): CursorLayer {
   const cursors = new Map<string, Cursor>();
   const leaving = new Set<HTMLElement>();
+  const scattering = new Set<HTMLElement>();
   const easing =
     getComputedStyle(host).getPropertyValue("--ease-out-expo").trim() || FALLBACK_EASING;
   let frame = 0;
@@ -112,17 +121,84 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
       { duration, easing },
     );
 
+  const opacityOf = (dot: HTMLElement) => {
+    const value = Number.parseFloat(getComputedStyle(dot).opacity);
+    return Number.isNaN(value) ? 1 : value;
+  };
+
   const remove = (id: string) => {
     const dot = cursors.get(id)?.dot;
     cursors.delete(id);
     if (!dot) return;
     leaving.add(dot);
     // Start from the dot's current opacity, so a reader who leaves mid fade-in does not flash.
-    const from = Number.parseFloat(getComputedStyle(dot).opacity);
-    fade(dot, [Number.isNaN(from) ? 1 : from, 0], FADE_OUT_MS).onfinish = () => {
+    fade(dot, [opacityOf(dot), 0], FADE_OUT_MS).onfinish = () => {
       leaving.delete(dot);
       dot.remove();
     };
+  };
+
+  const fly = (
+    dot: HTMLElement,
+    path: [from: Point, to: Point],
+    duration: number,
+    pool: Set<HTMLElement>,
+  ) => {
+    pool.add(dot);
+    dot.animate(
+      path.map((point) => ({ transform: translate(point) })),
+      {
+        duration,
+        easing,
+        fill: "forwards",
+      },
+    ).onfinish = () => {
+      pool.delete(dot);
+      dot.remove();
+    };
+  };
+
+  const take = (id: string) => {
+    const cursor = cursors.get(id);
+    if (!cursor) return null;
+    cursors.delete(id);
+    if (cursor.current && !cursor.dot.hidden) return { dot: cursor.dot, from: cursor.current };
+    cursor.dot.remove();
+    return null;
+  };
+
+  const flyOff = (id: string) => {
+    const taken = take(id);
+    if (!taken) return;
+    const { x, y } = taken.from;
+    const { innerWidth: width, innerHeight: height } = window;
+    const exits = [
+      { gap: x, to: { x: -EDGE_CLEARANCE_PX, y } },
+      { gap: width - x, to: { x: width + EDGE_CLEARANCE_PX, y } },
+      { gap: y, to: { x, y: -EDGE_CLEARANCE_PX } },
+      { gap: height - y, to: { x, y: height + EDGE_CLEARANCE_PX } },
+    ];
+    const nearest = exits.reduce((best, exit) => (exit.gap < best.gap ? exit : best));
+    fly(taken.dot, [taken.from, nearest.to], FLY_OFF_MS, leaving);
+  };
+
+  const scatter = (origin: Point) => {
+    for (const id of cursors.keys()) {
+      const taken = take(id);
+      if (!taken) continue;
+      const { dot, from } = taken;
+      const angle =
+        from.x === origin.x && from.y === origin.y
+          ? Math.random() * 2 * Math.PI
+          : Math.atan2(from.y - origin.y, from.x - origin.x);
+      const to = {
+        x: from.x + Math.cos(angle) * SCATTER_PX,
+        y: from.y + Math.sin(angle) * SCATTER_PX,
+      };
+      const opacity = opacityOf(dot);
+      fly(dot, [from, to], SCATTER_MS, scattering);
+      dot.animate([{ opacity }, { opacity: 0 }], { duration: SCATTER_MS, fill: "forwards" });
+    }
   };
 
   const clear = () => {
@@ -154,11 +230,15 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
       if (!frame && !settled(cursor)) frame = requestAnimationFrame(tick);
     },
     remove,
+    flyOff,
+    scatter,
     clear,
     dispose() {
       cancelAnimationFrame(frame);
       frame = 0;
       clear();
+      for (const dot of scattering) dot.remove();
+      scattering.clear();
       window.removeEventListener("scroll", reproject);
       window.removeEventListener("resize", reproject);
       window.removeEventListener("pointermove", wake);

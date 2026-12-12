@@ -81,8 +81,9 @@ hidden.
 
 Every live cursor is the same dot, filled with `--muted-foreground`; the relay
 sends no colour. A cursor fades in when it arrives and out when it leaves; one
-from a page's snapshot appears without a fade, and navigating clears them at
-once.
+from a page's snapshot appears without a fade. A reader who navigates away
+flies off the nearest edge; when you navigate, the cursors scatter from your
+click.
 
 The relay rules live in `src/features/cursors/relay.ts` and the Worker in
 `workers/cursors/` ([ADR 040](adr/040-live-cursors-relay-through-a-cloudflare-durable-object.md)).

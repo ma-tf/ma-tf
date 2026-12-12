@@ -107,7 +107,7 @@ describe("per-page fan-out", () => {
     expect(late.sent).toEqual([["s", "/blog", [[idOf(first), 1, 0.1, 0.2]]]]);
   });
 
-  it("leaves the old room on a page change and snapshots the new one", () => {
+  it("tells the old room the socket navigated away and snapshots the new one", () => {
     const { peers, join } = room();
     const mover = join("/blog");
     receive(mover, "m1,0.1,0.2", 0, peers);
@@ -118,7 +118,7 @@ describe("per-page fan-out", () => {
     receive(mover, "/about", 0, peers);
     receive(mover, "m0,0.3,0.3", 0, peers);
 
-    expect(oldNeighbour.sent).toEqual([["l", idOf(mover)]]);
+    expect(oldNeighbour.sent).toEqual([["n", idOf(mover)]]);
     expect(mover.sent).toEqual([["s", "/about", []]]);
     expect(newNeighbour.sent).toEqual([["m", idOf(mover), 0, 0.3, 0.3]]);
   });

@@ -11,12 +11,13 @@ import {
   relayUrl,
 } from "@features/cursors/protocol";
 import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
-import { onEveryPage } from "@lib/page-lifecycle";
+import { BEFORE_PREPARATION_EVENT, onEveryPage } from "@lib/page-lifecycle";
 import PartySocket from "partysocket";
 
 const SEND_INTERVAL_MS = 100;
 const NO_HOVER_QUERY = "(hover: none), (pointer: coarse)";
 const POLICY_VIOLATION = 1008;
+const CLICK_LEADS_NAVIGATION_MS = 1000;
 
 export type CursorSocket = EventTarget & {
   readonly readyState: number;
@@ -61,6 +62,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   let lastSent = -Infinity;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
+  let click: { x: number; y: number; at: number } | null = null;
 
   const send = (text: string) => {
     if (socket.readyState === WebSocket.OPEN) socket.send(text);
@@ -113,6 +115,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
     const frame = parseServerFrame((event as MessageEvent).data);
     if (!frame || !layer) return;
     if (frame[0] === "l") return layer.remove(frame[1]);
+    if (frame[0] === "n") return layer.flyOff(frame[1]);
     if (frame[0] === "m") {
       const [, id, anchor, x, y] = frame;
       if (ready) layer.show(id, { anchor, x, y });
@@ -149,6 +152,17 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
     schedule();
   };
 
+  const onClick = (event: MouseEvent) => {
+    click = event.detail > 0 ? { x: event.clientX, y: event.clientY, at: Date.now() } : null;
+  };
+
+  const onNavigate = () => {
+    const recent = click && Date.now() - click.at < CLICK_LEADS_NAVIGATION_MS ? click : null;
+    click = null;
+    ready = false;
+    layer?.scatter(recent ?? { x: innerWidth / 2, y: innerHeight / 2 });
+  };
+
   const onPointerOut = (event: PointerEvent) => {
     if (event.relatedTarget) return;
     pointer = null;
@@ -163,6 +177,8 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   document.addEventListener("pointermove", onPointerMove, { passive: true });
   window.addEventListener("pointerout", onPointerOut);
   window.addEventListener("scroll", schedule, { passive: true });
+  document.addEventListener("click", onClick, { capture: true, passive: true });
+  document.addEventListener(BEFORE_PREPARATION_EVENT, onNavigate);
 
   const stopPages = onEveryPage(() => {
     send(encodePage(location.pathname));
@@ -181,6 +197,8 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
     document.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerout", onPointerOut);
     window.removeEventListener("scroll", schedule);
+    document.removeEventListener("click", onClick, { capture: true });
+    document.removeEventListener(BEFORE_PREPARATION_EVENT, onNavigate);
     socket.close();
     layer?.dispose();
     started = false;

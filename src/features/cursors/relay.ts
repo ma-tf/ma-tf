@@ -145,7 +145,7 @@ export function receive(
     fanOut(connection, state.page, ["l", state.peer], all);
   }
   if (frame?.kind === "page" && isRoom(frame.page)) {
-    if (frame.page !== state.page) fanOut(connection, state.page, ["l", state.peer], all);
+    if (frame.page !== state.page) fanOut(connection, state.page, ["n", state.peer], all);
     connection.setState({ ...state, page: frame.page, position: null });
     sendSnapshot(connection, all);
     return;

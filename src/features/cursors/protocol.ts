@@ -14,7 +14,11 @@ type ClientFrame =
 
 export type PeerEntry = [id: string, anchor: number, x: number, y: number];
 
-export type ServerFrame = ["s", string, PeerEntry[]] | ["m", ...PeerEntry] | ["l", string];
+export type ServerFrame =
+  | ["s", string, PeerEntry[]]
+  | ["m", ...PeerEntry]
+  | ["l", string]
+  | ["n", string];
 
 const encoder = new TextEncoder();
 
@@ -77,6 +81,8 @@ export function parseServerFrame(raw: unknown): ServerFrame | null {
     return rest[1].every(isEntry) ? ["s", rest[0], rest[1]] : null;
   }
   if (tag === "m" && isEntry(rest)) return ["m", ...rest];
-  if (tag === "l" && rest.length === 1 && typeof rest[0] === "string") return ["l", rest[0]];
+  if ((tag === "l" || tag === "n") && rest.length === 1 && typeof rest[0] === "string") {
+    return [tag, rest[0]];
+  }
   return null;
 }
