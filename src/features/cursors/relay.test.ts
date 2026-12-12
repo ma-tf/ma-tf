@@ -91,7 +91,7 @@ describe("per-page fan-out", () => {
 
     receive(sender, "m2,0.5,0.25", 0, peers);
 
-    expect(neighbour.sent).toEqual([["m", idOf(sender), sender.state?.hue, 2, 0.5, 0.25]]);
+    expect(neighbour.sent).toEqual([["m", idOf(sender), 2, 0.5, 0.25]]);
     expect(sender.sent).toEqual([]);
     expect(elsewhere.sent).toEqual([]);
   });
@@ -104,7 +104,7 @@ describe("per-page fan-out", () => {
 
     const late = join("/blog");
 
-    expect(late.sent).toEqual([["s", "/blog", [[idOf(first), first.state?.hue, 1, 0.1, 0.2]]]]);
+    expect(late.sent).toEqual([["s", "/blog", [[idOf(first), 1, 0.1, 0.2]]]]);
   });
 
   it("leaves the old room on a page change and snapshots the new one", () => {
@@ -120,7 +120,7 @@ describe("per-page fan-out", () => {
 
     expect(oldNeighbour.sent).toEqual([["l", idOf(mover)]]);
     expect(mover.sent).toEqual([["s", "/about", []]]);
-    expect(newNeighbour.sent).toEqual([["m", idOf(mover), mover.state?.hue, 0, 0.3, 0.3]]);
+    expect(newNeighbour.sent).toEqual([["m", idOf(mover), 0, 0.3, 0.3]]);
   });
 
   it("tells the page when a socket's pointer leaves or the socket closes", () => {
@@ -148,7 +148,7 @@ describe("clamping", () => {
 
     receive(sender, "m12000,-3,4.5", 0, peers);
 
-    expect(neighbour.sent).toEqual([["m", idOf(sender), sender.state?.hue, 999, 0, 1]]);
+    expect(neighbour.sent).toEqual([["m", idOf(sender), 999, 0, 1]]);
   });
 
   it("drops a frame over 64 bytes without fanning anything out", () => {
@@ -163,14 +163,12 @@ describe("clamping", () => {
     expect(neighbour.sent).toEqual([]);
   });
 
-  it("gives each socket a server-made id and hue, whatever the client asked for", () => {
+  it("gives each socket a server-made id, whatever the client asked for", () => {
     const { join } = room();
     const first = join("/blog");
     const second = join("/blog");
     expect(idOf(first)).toMatch(/^[0-9a-f]{8}$/);
     expect(idOf(first)).not.toBe(idOf(second));
-    expect(first.state?.hue).toBeGreaterThanOrEqual(0);
-    expect(first.state?.hue).toBeLessThan(360);
   });
 });
 

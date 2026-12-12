@@ -79,6 +79,11 @@ header), never inline text. An anchor shown only at some widths stays in the
 DOM, hidden by CSS, so the indices still line up; a cursor on a hidden anchor is
 hidden.
 
+Every live cursor is the same dot, filled with `--muted-foreground`; the relay
+sends no colour. A cursor fades in when it arrives and out when it leaves; one
+from a page's snapshot appears without a fade, and navigating clears them at
+once.
+
 The relay rules live in `src/features/cursors/relay.ts` and the Worker in
 `workers/cursors/` ([ADR 040](adr/040-live-cursors-relay-through-a-cloudflare-durable-object.md)).
 To try it locally, run `vp run dev:cursors` beside `vp run dev` with

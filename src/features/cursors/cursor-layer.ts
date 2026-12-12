@@ -11,13 +11,18 @@ const MAX_CURSORS = 20;
 // The reader's pointer parallax starts on the frame after the pointer event, so allow one still
 // frame before deciding the anchors have stopped.
 const QUIET_FRAMES = 2;
+const FADE_IN_MS = 150;
+const FADE_OUT_MS = 200;
+const FALLBACK_EASING = "ease-out";
 
 type Cursor = { dot: HTMLElement; position: Position; current: Point | null; target: Point | null };
 
 type Aim = "snap" | "ease" | "follow";
 
+type Arrival = { fade?: boolean };
+
 type CursorLayer = {
-  show(id: string, hue: number, position: Position): void;
+  show(id: string, position: Position, arrival?: Arrival): void;
   remove(id: string): void;
   clear(): void;
   dispose(): void;
@@ -62,6 +67,9 @@ function aim(cursor: Cursor, how: Aim): boolean {
 
 export function createCursorLayer(host: HTMLElement): CursorLayer {
   const cursors = new Map<string, Cursor>();
+  const leaving = new Set<HTMLElement>();
+  const easing =
+    getComputedStyle(host).getPropertyValue("--ease-out-expo").trim() || FALLBACK_EASING;
   let frame = 0;
   let last = 0;
   let quiet = 0;
@@ -98,13 +106,30 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
     for (const cursor of cursors.values()) aim(cursor, "snap");
   };
 
+  const fade = (dot: HTMLElement, opacity: number[], duration: number) =>
+    dot.animate(
+      opacity.map((value) => ({ opacity: value })),
+      { duration, easing },
+    );
+
   const remove = (id: string) => {
-    cursors.get(id)?.dot.remove();
+    const dot = cursors.get(id)?.dot;
     cursors.delete(id);
+    if (!dot) return;
+    leaving.add(dot);
+    // Start from the dot's current opacity, so a reader who leaves mid fade-in does not flash.
+    const from = Number.parseFloat(getComputedStyle(dot).opacity);
+    fade(dot, [Number.isNaN(from) ? 1 : from, 0], FADE_OUT_MS).onfinish = () => {
+      leaving.delete(dot);
+      dot.remove();
+    };
   };
 
   const clear = () => {
-    for (const { dot } of cursors.values()) dot.remove();
+    for (const dot of [...leaving, ...[...cursors.values()].map((cursor) => cursor.dot)]) {
+      dot.remove();
+    }
+    leaving.clear();
     cursors.clear();
   };
 
@@ -113,14 +138,14 @@ export function createCursorLayer(host: HTMLElement): CursorLayer {
   window.addEventListener("pointermove", wake, { passive: true });
 
   return {
-    show(id, hue, position) {
+    show(id, position, { fade: arriving = true } = {}) {
       let cursor = cursors.get(id);
       if (!cursor) {
         if (cursors.size >= MAX_CURSORS) return;
         const dot = document.createElement("span");
         dot.dataset.liveCursor = id;
-        dot.style.setProperty("--live-cursor-hue", String(hue));
         host.append(dot);
+        if (arriving) fade(dot, [0, 1], FADE_IN_MS);
         cursor = { dot, position, current: null, target: null };
         cursors.set(id, cursor);
       }

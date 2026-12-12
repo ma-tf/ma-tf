@@ -6,7 +6,6 @@
   pointer-events: none;
 }
 
-/* Each reader's hue is chosen by the relay per session, so no theme token can name it. */
 [data-live-cursor] {
   position: absolute;
   top: 0;
@@ -15,7 +14,7 @@
   height: 10px;
   margin: -5px 0 0 -5px;
   border-radius: 9999px;
-  background: oklch(0.72 0.17 var(--live-cursor-hue));
+  background: var(--muted-foreground);
   box-shadow: 0 0 0 2px var(--background);
   will-change: transform;
 }

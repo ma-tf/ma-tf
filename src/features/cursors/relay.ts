@@ -15,7 +15,6 @@ export const IP_HASH_HEADER = "x-cursor-ip-hash";
 
 export type PeerState = {
   peer: string;
-  hue: number;
   ip: string;
   page: string;
   position: Position | null;
@@ -87,7 +86,7 @@ function sendSnapshot(connection: RelayConnection, peers: RelayConnection[]) {
     const other = peer.state;
     if (other?.page !== state.page || other.peer === state.peer || !other.position) return [];
     const { anchor, x, y } = other.position;
-    return [[other.peer, other.hue, anchor, x, y]];
+    return [[other.peer, anchor, x, y]];
   });
   connection.send(JSON.stringify(["s", state.page, entries] satisfies ServerFrame));
 }
@@ -106,7 +105,6 @@ export function openPeer(
   const peer = crypto.randomUUID().replaceAll("-", "").slice(0, 8);
   connection.setState({
     peer,
-    hue: Number.parseInt(peer.slice(0, 6), 16) % 360,
     ip: ipHash,
     page,
     position: null,
@@ -139,7 +137,7 @@ export function receive(
     state.position = frame.position;
     connection.setState(state);
     const { anchor, x, y } = frame.position;
-    fanOut(connection, state.page, ["m", state.peer, state.hue, anchor, x, y], all);
+    fanOut(connection, state.page, ["m", state.peer, anchor, x, y], all);
     return;
   }
   if (frame?.kind === "gone") {

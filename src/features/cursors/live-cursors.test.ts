@@ -165,7 +165,7 @@ describe("startLiveCursors", () => {
   it("keeps one socket across client-router navigation and sends a page frame instead", () => {
     start();
     socket.open();
-    socket.receive(["s", "/blog", [["a1", 40, -1, 0.5, 0.5]]]);
+    socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
     expect(dots()).toHaveLength(1);
 
     document.dispatchEvent(new Event(BEFORE_SWAP_EVENT));
@@ -176,10 +176,10 @@ describe("startLiveCursors", () => {
     expect(socket.sent).toContain("/about");
     expect(dots()).toHaveLength(0);
 
-    socket.receive(["m", "a1", 40, -1, 0.5, 0.5]);
+    socket.receive(["m", "a1", -1, 0.5, 0.5]);
     expect(dots()).toHaveLength(0);
     socket.receive(["s", "/about", []]);
-    socket.receive(["m", "b2", 80, -1, 0.5, 0.5]);
+    socket.receive(["m", "b2", -1, 0.5, 0.5]);
     expect(dots()).toHaveLength(1);
   });
 
@@ -187,17 +187,29 @@ describe("startLiveCursors", () => {
     start();
     socket.open();
     socket.receive(["s", "/blog", []]);
-    socket.receive(["m", "a1", 40, -1, 0.5, 0.5]);
+    socket.receive(["m", "a1", -1, 0.5, 0.5]);
     expect(dots()).toHaveLength(1);
     socket.receive(["l", "a1"]);
+    expect(dots()).toHaveLength(1);
+    for (const dot of dots()) for (const animation of dot.getAnimations()) animation.finish();
     expect(dots()).toHaveLength(0);
+  });
+
+  it("fades in a cursor that arrives but not one from the snapshot", () => {
+    start();
+    socket.open();
+    socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
+    socket.receive(["m", "b2", -1, 0.2, 0.2]);
+    const [placed, arrived] = dots();
+    expect(placed?.getAnimations()).toHaveLength(0);
+    expect(arrived?.getAnimations()).toHaveLength(1);
   });
 
   it("hides remote cursors under reduced motion but still sends its own", () => {
     media.reduced = true;
     start();
     socket.open();
-    socket.receive(["s", "/blog", [["a1", 40, -1, 0.5, 0.5]]]);
+    socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
     move(10, 10);
     expect(dots()).toHaveLength(0);
     expect(socket.sent).toHaveLength(1);
@@ -230,7 +242,7 @@ describe("startLiveCursors", () => {
   it("clears live cursors when the socket drops and stops retrying once refused", () => {
     start();
     socket.open();
-    socket.receive(["s", "/blog", [["a1", 40, -1, 0.5, 0.5]]]);
+    socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
 
     socket.drop(1006);
     expect(dots()).toHaveLength(0);

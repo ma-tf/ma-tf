@@ -114,14 +114,14 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
     if (!frame || !layer) return;
     if (frame[0] === "l") return layer.remove(frame[1]);
     if (frame[0] === "m") {
-      const [, id, hue, anchor, x, y] = frame;
-      if (ready) layer.show(id, hue, { anchor, x, y });
+      const [, id, anchor, x, y] = frame;
+      if (ready) layer.show(id, { anchor, x, y });
       return;
     }
     if (frame[1] !== location.pathname) return send(encodePage(location.pathname));
     forget();
     ready = true;
-    for (const [id, hue, anchor, x, y] of frame[2]) layer.show(id, hue, { anchor, x, y });
+    for (const [id, anchor, x, y] of frame[2]) layer.show(id, { anchor, x, y }, { fade: false });
   };
 
   const onOpen = () => {
