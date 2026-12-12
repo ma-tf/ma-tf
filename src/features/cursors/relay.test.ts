@@ -236,6 +236,18 @@ describe("upgrades", () => {
     }
   });
 
+  it("allows each of several exact origins, with or without spaces", () => {
+    for (const list of [
+      "https://m4t.tf,https://ma-tf.neocities.org",
+      "https://m4t.tf , https://ma-tf.neocities.org",
+    ]) {
+      expect(originAllowed("https://m4t.tf", list)).toBe(true);
+      expect(originAllowed("https://ma-tf.neocities.org", list)).toBe(true);
+      expect(originAllowed("https://neocities.org", list)).toBe(false);
+      expect(originAllowed("https://ma-tf.neocities.org.evil.example", list)).toBe(false);
+    }
+  });
+
   it("refuses a foreign origin and any room but the one site room", () => {
     expect(upgradeRefusal({ origin: "https://m4t.tf", room: "site" }, allowList)).toBeNull();
     expect(upgradeRefusal({ origin: "https://evil.example", room: "site" }, allowList)).toBe(403);
