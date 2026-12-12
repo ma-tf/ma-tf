@@ -1,5 +1,5 @@
 import { positionAt } from "@features/cursors/anchors";
-import { createCursorLayer } from "@features/cursors/cursor-layer";
+import { createCursorLayer, type View } from "@features/cursors/cursor-layer";
 import {
   encodeMove,
   encodePage,
@@ -10,6 +10,8 @@ import {
   RELAY_ROOM,
   relayUrl,
 } from "@features/cursors/protocol";
+import { leavingCard, sphereBounds } from "@features/home/runtime/flight";
+import { focalPixels } from "@features/home/runtime/flight-path";
 import { REDUCED_MOTION_QUERY } from "@lib/client/reduced-motion";
 import { onEveryPage } from "@lib/page-lifecycle";
 import PartySocket from "partysocket";
@@ -39,16 +41,22 @@ function openPartySocket({ url, page, startClosed }: SocketOptions): CursorSocke
   });
 }
 
+function sphereView(): View {
+  const { width, height, centre } = sphereBounds(document);
+  return { x: width / 2, y: centre, focal: focalPixels(width, height), width, height };
+}
+
 let started = false;
 
-export function startLiveCursors(openSocket = openPartySocket): () => void {
+export function startLiveCursors(openSocket = openPartySocket, card = leavingCard): () => void {
   if (started || matchMedia(NO_HOVER_QUERY).matches) return () => {};
   started = true;
 
   const host = document.querySelector<HTMLElement>("[data-live-cursors]");
-  const layer = host && !matchMedia(REDUCED_MOTION_QUERY).matches ? createCursorLayer(host) : null;
+  const layer =
+    host && !matchMedia(REDUCED_MOTION_QUERY).matches ? createCursorLayer(host, sphereView) : null;
   const socket = openSocket({
-    url: relayUrl(import.meta.env.DEV),
+    url: relayUrl(import.meta.env.DEV, location),
     page: () => location.pathname,
     startClosed: document.visibilityState === "hidden",
   });
@@ -109,10 +117,18 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
     layer?.clear();
   };
 
+  const leave = () => {
+    const flying = document.documentElement.dataset.flight !== undefined;
+    if (flying) layer?.ride(card);
+    forget();
+  };
+
   const onMessage = (event: Event) => {
     const frame = parseServerFrame((event as MessageEvent).data);
     if (!frame || !layer) return;
     if (frame[0] === "l") return layer.remove(frame[1]);
+    if (frame[0] === "n") return layer.depart(frame[1], frame[2]);
+    if (frame[0] === "a") return layer.expect(frame[1], frame[2]);
     if (frame[0] === "m") {
       const [, id, anchor, x, y] = frame;
       if (ready) layer.show(id, { anchor, x, y });
@@ -121,7 +137,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
     if (frame[1] !== location.pathname) return send(encodePage(location.pathname));
     forget();
     ready = true;
-    for (const [id, anchor, x, y] of frame[2]) layer.show(id, { anchor, x, y }, { fade: false });
+    layer.snapshot(frame[2]);
   };
 
   const onOpen = () => {
@@ -167,7 +183,7 @@ export function startLiveCursors(openSocket = openPartySocket): () => void {
   const stopPages = onEveryPage(() => {
     send(encodePage(location.pathname));
     schedule();
-    return forget;
+    return leave;
   });
 
   return () => {

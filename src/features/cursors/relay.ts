@@ -1,11 +1,13 @@
 import {
   parseClientFrame,
+  type Passage,
   type PeerEntry,
   type Position,
   RELAY_ROOM,
   type ServerFrame,
 } from "@features/cursors/protocol";
-import { pageOf } from "@lib/page-inventory";
+import { planBetween } from "@features/home/runtime/flight-plan";
+import { pageOf, type Place, placeOf } from "@lib/page-inventory";
 
 export const SOCKETS_PER_IP = 4;
 export const BUCKET_SIZE = 20;
@@ -36,6 +38,45 @@ type RelayConnection = {
 type Opening = { page: string | null; ipHash: string | null; now: number };
 
 const POLICY_VIOLATION = 1008;
+const REFERENCE_VIEWPORT = { width: 1920, height: 1080 };
+
+const round = (value: number) => Math.round(value * 1000) / 1000 || 0;
+
+const regionOf = (place: Place): Place => {
+  switch (place.kind) {
+    case "homepage":
+      return place;
+    case "section":
+      return { ...place, depth: 0 };
+    case "row":
+      return { kind: "row", slot: Math.sign(place.slot) };
+  }
+};
+
+export function passageBetween(observer: string, other: string): Passage | undefined {
+  const here = placeOf(observer);
+  const there = placeOf(other);
+  if (!here || !there) return undefined;
+  const sameSection =
+    here.kind === "section" && there.kind === "section" && here.turn === there.turn;
+  const route = sameSection
+    ? planBetween(here, there, REFERENCE_VIEWPORT)
+    : planBetween(regionOf(here), regionOf(there), REFERENCE_VIEWPORT);
+  if (!route) return undefined;
+  const [x, y, z] = route.offset;
+  switch (route.direction) {
+    case "forward":
+    case "back":
+      return [route.direction === "forward" ? "deeper" : "back", round(x / z), round(y / z)];
+    case "pan": {
+      const chord = Math.hypot(x, y) || 1;
+      return ["pan", round(x / chord), round(y / chord)];
+    }
+    case "right":
+    case "left":
+      return ["sideways", route.direction === "right" ? 1 : -1, 0];
+  }
+}
 
 export function isRoom(path: unknown): path is string {
   if (typeof path !== "string" || !path.startsWith("/")) return false;
@@ -145,7 +186,12 @@ export function receive(
     fanOut(connection, state.page, ["l", state.peer], all);
   }
   if (frame?.kind === "page" && isRoom(frame.page)) {
-    if (frame.page !== state.page) fanOut(connection, state.page, ["l", state.peer], all);
+    if (frame.page !== state.page) {
+      const away = passageBetween(state.page, frame.page);
+      fanOut(connection, state.page, away ? ["n", state.peer, away] : ["l", state.peer], all);
+      const back = passageBetween(frame.page, state.page);
+      if (back) fanOut(connection, frame.page, ["a", state.peer, back], all);
+    }
     connection.setState({ ...state, page: frame.page, position: null });
     sendSnapshot(connection, all);
     return;

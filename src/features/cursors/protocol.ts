@@ -14,13 +14,28 @@ type ClientFrame =
 
 export type PeerEntry = [id: string, anchor: number, x: number, y: number];
 
-export type ServerFrame = ["s", string, PeerEntry[]] | ["m", ...PeerEntry] | ["l", string];
+export type Passage = [kind: "deeper" | "back" | "sideways" | "pan", x: number, y: number];
+
+export type ServerFrame =
+  | ["s", string, PeerEntry[]]
+  | ["m", ...PeerEntry]
+  | ["l", string]
+  | ["n", string, Passage]
+  | ["a", string, Passage];
 
 const encoder = new TextEncoder();
 
-export function relayUrl(dev: boolean): string {
+type PageAddress = Pick<Location, "protocol" | "host" | "hostname">;
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export function relayUrl(dev: boolean, page?: PageAddress): string {
+  if (!dev) return "wss://cursors.m4t.tf";
+  if (page && !LOOPBACK.has(page.hostname)) {
+    return `${page.protocol === "https:" ? "wss" : "ws"}://${page.host}`;
+  }
   // wrangler dev listens on IPv4 only, so `localhost` tries ::1 first and burns a reconnect.
-  return dev ? "ws://127.0.0.1:8799" : "wss://cursors.m4t.tf";
+  return "ws://127.0.0.1:8799";
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -57,11 +72,42 @@ export function parseClientFrame(raw: unknown): ClientFrame | null {
   };
 }
 
+const PASSAGE_KINDS = new Set(["deeper", "back", "sideways", "pan"]);
+
 const isEntry = (value: unknown): value is PeerEntry =>
   Array.isArray(value) &&
   value.length === 4 &&
   typeof value[0] === "string" &&
   value.slice(1).every((item) => typeof item === "number");
+
+function passageFrame(tag: "n" | "a", [id, passage, ...extra]: unknown[]): ServerFrame | null {
+  const valid =
+    typeof id === "string" &&
+    extra.length === 0 &&
+    Array.isArray(passage) &&
+    passage.length === 3 &&
+    PASSAGE_KINDS.has(passage[0]) &&
+    passage.slice(1).every(Number.isFinite);
+  if (!valid) return null;
+  const route = passage as Passage;
+  return tag === "n" ? ["n", id, route] : ["a", id, route];
+}
+
+const FRAME_READERS = new Map<unknown, (rest: unknown[]) => ServerFrame | null>([
+  [
+    "s",
+    ([page, entries, ...extra]) =>
+      typeof page === "string" && Array.isArray(entries) && extra.length === 0
+        ? entries.every(isEntry)
+          ? ["s", page, entries]
+          : null
+        : null,
+  ],
+  ["m", (rest) => (isEntry(rest) ? ["m", ...rest] : null)],
+  ["l", (rest) => (rest.length === 1 && typeof rest[0] === "string" ? ["l", rest[0]] : null)],
+  ["n", (rest) => passageFrame("n", rest)],
+  ["a", (rest) => passageFrame("a", rest)],
+]);
 
 export function parseServerFrame(raw: unknown): ServerFrame | null {
   if (typeof raw !== "string") return null;
@@ -73,10 +119,5 @@ export function parseServerFrame(raw: unknown): ServerFrame | null {
   }
   if (!Array.isArray(frame)) return null;
   const [tag, ...rest] = frame as unknown[];
-  if (tag === "s" && typeof rest[0] === "string" && Array.isArray(rest[1])) {
-    return rest[1].every(isEntry) ? ["s", rest[0], rest[1]] : null;
-  }
-  if (tag === "m" && isEntry(rest)) return ["m", ...rest];
-  if (tag === "l" && rest.length === 1 && typeof rest[0] === "string") return ["l", rest[0]];
-  return null;
+  return FRAME_READERS.get(tag)?.(rest) ?? null;
 }

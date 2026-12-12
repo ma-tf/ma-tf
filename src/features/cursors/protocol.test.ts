@@ -75,7 +75,7 @@ describe("encoding", () => {
 });
 
 describe("parseServerFrame", () => {
-  it("reads a snapshot, a move and a leave", () => {
+  it("reads a snapshot, a move, a leave, a departure and an arrival", () => {
     expect(parseServerFrame('["s","/",[["a1",2,0.5,0.5]]]')).toEqual([
       "s",
       "/",
@@ -83,6 +83,16 @@ describe("parseServerFrame", () => {
     ]);
     expect(parseServerFrame('["m","a1",-1,0.1,0.2]')).toEqual(["m", "a1", -1, 0.1, 0.2]);
     expect(parseServerFrame('["l","a1"]')).toEqual(["l", "a1"]);
+    expect(parseServerFrame('["n","a1",["deeper",0,0.243]]')).toEqual([
+      "n",
+      "a1",
+      ["deeper", 0, 0.243],
+    ]);
+    expect(parseServerFrame('["a","a1",["pan",-0.866,0.5]]')).toEqual([
+      "a",
+      "a1",
+      ["pan", -0.866, 0.5],
+    ]);
   });
 
   it("ignores anything else", () => {
@@ -94,6 +104,12 @@ describe("parseServerFrame", () => {
       '["m","a1",40,-1,0.1,0.2]',
       '["x"]',
       '["l",4]',
+      '["n"]',
+      '["n","a1"]',
+      '["n","a1","a2"]',
+      '["a","a1",["sideways",1]]',
+      '["a","a1",["up",1,0]]',
+      '["n","a1",["back","0",0]]',
     ]) {
       expect(parseServerFrame(raw)).toBeNull();
     }

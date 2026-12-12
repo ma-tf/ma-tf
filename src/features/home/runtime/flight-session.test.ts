@@ -46,6 +46,7 @@ describe("createFlightSession", () => {
     expect(session.advance(flight, 1000)).toBe(0);
     expect(session.advance(flight, 1000 + forward.ms / 2)).toBe(forward.ms / 2);
     expect(session.frame(1000 + forward.ms / 2)).toEqual(frameAt(forward, 0.5));
+    expect(session.progress(1000 + forward.ms / 2)).toEqual({ flight, t: 0.5 });
     expect(session.advance(flight, 1000 + forward.ms * 2)).toBe(forward.ms);
     expect(session.frame(1000 + forward.ms * 2)).toEqual(frameAt(forward, 1));
 
@@ -53,6 +54,7 @@ describe("createFlightSession", () => {
     expect(flight.phase).toBe("landed");
     expect(session.current()).toBeUndefined();
     expect(session.frame(1000)).toBeUndefined();
+    expect(session.progress(1000)).toBeUndefined();
     expect(session.advance(flight, 2000)).toBeUndefined();
   });
 

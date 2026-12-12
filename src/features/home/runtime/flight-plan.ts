@@ -55,14 +55,13 @@ function placeCentre(place: Place, viewport: Viewport): Vec3 {
   }
 }
 
-export function planFlight(
-  fromPath: string,
-  toPath: string,
+export function planBetween(
+  from: Place,
+  to: Place,
   viewport: Viewport,
+  seed = 0,
 ): FlightRoute | undefined {
-  const from = placeOf(fromPath);
-  const to = placeOf(toPath);
-  if (!from || !to || samePlace(from, to)) return undefined;
+  if (samePlace(from, to)) return undefined;
   const fromLine = lineOf(from);
   const toLine = lineOf(to);
   const pan = from.kind === "section" && to.kind === "section" && from.turn !== to.turn;
@@ -83,13 +82,23 @@ export function planFlight(
   };
   const offset = relative(to);
   const passing = waypoints.map(relative);
+  if (descends(from, to) || descends(to, from)) return depthRoute(offset, passing, seed, viewport);
+  const heading = pan ? "pan" : offset[0] > 0 ? "right" : "left";
+  return lateralRoute(heading, [...passing, offset], viewport, seed);
+}
+
+export function planFlight(
+  fromPath: string,
+  toPath: string,
+  viewport: Viewport,
+): FlightRoute | undefined {
+  const from = placeOf(fromPath);
+  const to = placeOf(toPath);
+  if (!from || !to) return undefined;
   // Seeded from the two paths, so a route always shakes the same way.
   let hash = 2166136261;
   for (const char of `${fromPath}>${toPath}`) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   }
-  const seed = (hash >>> 0) / 2 ** 32;
-  if (descends(from, to) || descends(to, from)) return depthRoute(offset, passing, seed, viewport);
-  const heading = pan ? "pan" : offset[0] > 0 ? "right" : "left";
-  return lateralRoute(heading, [...passing, offset], viewport, seed);
+  return planBetween(from, to, viewport, (hash >>> 0) / 2 ** 32);
 }

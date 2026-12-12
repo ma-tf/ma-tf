@@ -412,19 +412,25 @@ export function frameAt(route: FlightRoute, t: number): FlightFrame {
 export const focalPixels = (width: number, height: number) =>
   (FOCAL * Math.max(width, height)) / VIEWBOX_SIZE;
 
-export function cardKeyframes(route: FlightRoute, role: FlightRole, focal: number): Keyframe[] {
+export type CardPose = { x: number; y: number; scale: number; opacity: number };
+
+export function cardPose(route: FlightRoute, role: FlightRole, t: number, focal: number): CardPose {
   const centre = centreOf(route, role);
+  const camera = jostled(route, t, pathAt(route, t));
+  const ratio = Math.max(contentRatio(centre, camera), MIN_RATIO);
+  const perUnit = focal / (ratio * REST_DEPTH);
+  return {
+    x: (centre[0] - camera[0]) * perUnit,
+    y: (camera[1] - centre[1]) * perUnit,
+    scale: 1 / ratio,
+    opacity: pageOpacity(route, role, camera),
+  };
+}
+
+export function cardKeyframes(route: FlightRoute, role: FlightRole, focal: number): Keyframe[] {
   const samples = route.ms / SAMPLE_MS;
   return Array.from({ length: samples + 1 }, (_, i) => {
-    const t = i / samples;
-    const camera = jostled(route, t, pathAt(route, t));
-    const ratio = Math.max(contentRatio(centre, camera), MIN_RATIO);
-    const perUnit = focal / (ratio * REST_DEPTH);
-    const x = (centre[0] - camera[0]) * perUnit;
-    const y = (camera[1] - centre[1]) * perUnit;
-    return {
-      transform: `translate(${x}px, ${y}px) scale(${1 / ratio})`,
-      opacity: pageOpacity(route, role, camera),
-    };
+    const { x, y, scale, opacity } = cardPose(route, role, i / samples, focal);
+    return { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity };
   });
 }
