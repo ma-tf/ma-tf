@@ -35,7 +35,8 @@ const API = "https://neocities.org/api";
 const root = fileURLToPath(new URL("../", import.meta.url));
 
 export const UPDATE_INTERVAL_MS = 10 * 60 * 1000;
-export const BATCH_LIMITS: BatchLimits = { maxFiles: 200, maxBytes: 50 * 1024 * 1024 };
+// One request with ~180 files got HTTP 500 on 2026-12-12; batches of 45 succeeded.
+export const BATCH_LIMITS: BatchLimits = { maxFiles: 40, maxBytes: 20 * 1024 * 1024 };
 const BATCH_PAUSE_MS = 5000;
 
 export const FORBIDDEN_FILES = new Set(["_headers", "_redirects"]);
