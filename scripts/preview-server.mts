@@ -7,10 +7,10 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
+  argvIfRunDirectly,
   formatHelp,
   parseArgs,
   parseNumericFlag,
-  printHelpAndExit,
   readValue,
 } from "@/scripts/argv.mts";
 
@@ -112,9 +112,8 @@ function logPreview(status: number, pathname: string, started: number): void {
   console.log(`[${status}] ${pathname} ${Date.now() - started}ms`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const argv = process.argv.slice(2);
-  if (argv.includes("--help")) printHelpAndExit(HELP);
+const argv = argvIfRunDirectly(import.meta.url, HELP);
+if (argv) {
   const normalized: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];

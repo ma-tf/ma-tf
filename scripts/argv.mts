@@ -1,3 +1,5 @@
+import { pathToFileURL } from "node:url";
+
 export type Option = { name: string; placeholder?: string; description: string };
 
 type ParsedArgs = {
@@ -89,7 +91,12 @@ export function parseNumericFlag(
   return parsed;
 }
 
-export function printHelpAndExit(help: string): never {
-  console.log(help);
-  process.exit(0);
+export function argvIfRunDirectly(moduleUrl: string, help: string): string[] | null {
+  const [, script, ...argv] = process.argv;
+  if (!script || moduleUrl !== pathToFileURL(script).href) return null;
+  if (argv.includes("--help")) {
+    console.log(help);
+    process.exit(0);
+  }
+  return argv;
 }

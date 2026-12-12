@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import {
+  argvIfRunDirectly,
   formatHelp,
   parseArgs,
   parseNumericFlag,
-  printHelpAndExit,
   readValue,
   readValues,
 } from "@/scripts/argv.mts";
@@ -93,10 +93,8 @@ export function formatTimings(output: string, top: number): string | undefined {
   return table.join("\n");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const argv = process.argv.slice(2);
-  if (argv.includes("--help")) printHelpAndExit(HELP);
-
+const argv = argvIfRunDirectly(import.meta.url, HELP);
+if (argv) {
   const args = parseArgs(argv, OPTIONS, HELP);
   const runCount = parseNumericFlag(readValue(args, "--runs"), "--runs", {
     fallback: 5,

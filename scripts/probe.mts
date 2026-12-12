@@ -1,13 +1,12 @@
 import type { Page } from "playwright";
 
-import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
 import {
+  argvIfRunDirectly,
   formatHelp,
   parseArgs,
   parseNumericFlag,
-  printHelpAndExit,
   readValue,
 } from "@/scripts/argv.mts";
 
@@ -125,10 +124,8 @@ export async function preparePage(page: Page, options: Options): Promise<void> {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const argv = process.argv.slice(2);
-  if (argv.includes("--help")) printHelpAndExit(HELP);
-
+const argv = argvIfRunDirectly(import.meta.url, HELP);
+if (argv) {
   const args = parseArgs(argv, OPTIONS, HELP);
   const [url, ...selectors] = args.positionals;
   if (!url) throw new Error(`A URL is required\n\n${HELP}`);

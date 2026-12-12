@@ -122,29 +122,23 @@ export function setSfxMuted(muted: boolean): void {
 }
 
 async function addReverb(
-  audio: AudioContext,
-  name: ReverbName,
+  this: AudioContext,
   bytes: Promise<ArrayBuffer | null>,
+  name: ReverbName,
 ): Promise<void> {
   try {
     const data = await bytes;
     if (!data) return;
-    const convolver = audio.createConvolver();
-    convolver.buffer = await audio.decodeAudioData(data);
-    const wet = audio.createGain();
+    const convolver = this.createConvolver();
+    convolver.buffer = await this.decodeAudioData(data);
+    const wet = this.createGain();
     wet.gain.value = REVERB_WET;
     convolver.connect(wet);
-    wet.connect(audio.destination);
+    wet.connect(this.destination);
     reverbs.set(name, convolver);
   } catch {
     return;
   }
-}
-
-function addPendingReverbs(audio: AudioContext) {
-  const pending = pendingReverbs;
-  pendingReverbs = null;
-  for (const [name, bytes] of pending ?? []) void addReverb(audio, name, bytes);
 }
 
 function wakeContext(): AudioContext | null {
@@ -155,7 +149,9 @@ function wakeContext(): AudioContext | null {
 
   try {
     context ??= new AudioContext();
-    addPendingReverbs(context);
+    // addReverb's (bytes, name) order and `this` match Map.forEach, so it is passed, not called.
+    pendingReverbs?.forEach(addReverb, context);
+    pendingReverbs = null;
     if (context.state !== "running") void context.resume().catch(() => {});
     return context;
   } catch {
