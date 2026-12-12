@@ -1,16 +1,10 @@
 import type { ComponentProps } from "react";
 
 import { Input as InputPrimitive } from "@base-ui/react/input";
+import { askSamples } from "@features/faq/ask-samples";
 import { prefersReducedMotion } from "@lib/client/reduced-motion";
 import { cn } from "cn";
 import { useEffect, useState } from "react";
-
-const SAMPLES = [
-  "What have you built?",
-  "Where is your CV?",
-  "What is this site about?",
-  "Can AI agents read this site?",
-];
 
 const ROTATE_MS = 4000;
 const FADE_MS = 150;
@@ -20,7 +14,7 @@ function FaqInput({ className, type, value, onFocus, onBlur, ...props }: Compone
   const [focused, setFocused] = useState(false);
   const [fading, setFading] = useState(false);
   const idle = !focused && !value;
-  const placeholder = SAMPLES[sampleIndex] ?? "Ask about this site…";
+  const placeholder = askSamples[sampleIndex] ?? "Ask about this site…";
 
   useEffect(() => {
     setFading(false);
@@ -37,7 +31,7 @@ function FaqInput({ className, type, value, onFocus, onBlur, ...props }: Compone
   useEffect(() => {
     if (!fading) return;
     const timer = window.setTimeout(() => {
-      setSampleIndex((index) => (index + 1) % SAMPLES.length);
+      setSampleIndex((index) => (index + 1) % askSamples.length);
       setFading(false);
     }, FADE_MS);
     return () => {

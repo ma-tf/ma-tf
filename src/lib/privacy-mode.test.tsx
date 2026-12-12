@@ -13,6 +13,7 @@ import {
   buildLlmsTxt,
 } from "@features/discovery/documents/llms";
 import { staticPages } from "@features/discovery/page-entries";
+import { askSamples } from "@features/faq/ask-samples";
 import { HomePage } from "@features/home/home";
 import { serverInstructions } from "@features/mcp/identity";
 import { listResources, readResource } from "@features/mcp/read";
@@ -180,6 +181,12 @@ describe("privacy mode", () => {
     expect(
       judged.contents.find((content) => content.includes("the writing, the CV, and")),
     ).toBeDefined();
+  });
+
+  it("swaps the CV question in the Ask placeholder for one about the writing", () => {
+    expect(askSamples).toHaveLength(4);
+    expect(askSamples).toContain("What do you write about?");
+    expect(askSamples.join("\n")).not.toMatch(/\bCV\b/);
   });
 
   it("drops CV links from served text while keeping the rest of each line", () => {

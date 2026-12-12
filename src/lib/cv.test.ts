@@ -1,5 +1,6 @@
 import { resources } from "@features/discovery/catalog";
 import { buildLlmsTxt } from "@features/discovery/documents/llms";
+import { askSamples } from "@features/faq/ask-samples";
 import { listResources } from "@features/mcp/read";
 import { cvPublished, isCvUrl, withoutCv } from "@lib/cv";
 import { siteNavLinks } from "@lib/page-inventory";
@@ -23,6 +24,10 @@ describe("the CV outside privacy mode", () => {
 
     expect(uris).toContain("https://m4t.tf/cv");
     expect(uris).toContain("https://m4t.tf/cv/llms.txt");
+  });
+
+  it("suggests asking where the CV is in the Ask placeholder", () => {
+    expect(askSamples).toContain("Where is your CV?");
   });
 
   it("leaves served text untouched", () => {
