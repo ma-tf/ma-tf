@@ -13,8 +13,10 @@ type TagContentProps = {
 };
 
 export function TagContent({ tags, selected, postsByTag, allPosts }: TagContentProps) {
+  // The orbit's md inset pushes its full-width stage past the column. The body's
+  // overflow-x-hidden passes to the viewport, which scripts can still scroll, so clip here.
   return (
-    <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center border-x md:flex-row">
+    <div className="relative flex w-full max-w-7xl flex-1 flex-col self-center overflow-x-clip border-x md:flex-row">
       <ParallaxBackgrounds />
       <p
         data-parallax={30}
