@@ -31,7 +31,6 @@ const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export function relayUrl(dev: boolean, page?: PageAddress): string {
   if (!dev) return "wss://cursors.m4t.tf";
-  // Behind a tunnel such as `tailscale serve`, the dev relay is mounted beside the page at /parties.
   if (page && !LOOPBACK.has(page.hostname)) {
     return `${page.protocol === "https:" ? "wss" : "ws"}://${page.host}`;
   }
