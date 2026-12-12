@@ -84,3 +84,6 @@ the finger left the content, so a new gesture can cut it short.
   aperture, the step crossfade or the pointer parallax animates.
 - It follows only once the aperture is whole, never for a mouse, a zoomed page
   or reduced motion.
+- The photograph it moves towards peeks in, unframed and outside the bracket
+  frame, so the brackets never split. It leaves on release; a step still
+  crossfades at the centre.
