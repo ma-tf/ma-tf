@@ -7,6 +7,7 @@ import StillLifePage from "@components/still-life-page.astro";
 import { ContactTitle } from "@features/contact/contact";
 import { CDN_BASE } from "@lib/cdn";
 import { cvPath, cvPublished } from "@lib/cv";
+import { askEnabled } from "@lib/feature-flags";
 ---
 
 <Layout>
@@ -22,7 +23,8 @@ import { cvPath, cvPublished } from "@lib/cv";
         class="animate-fade-up p-4 animation-delay-2300 md:p-2"
       >
         Email me at <Link href="mailto:admin@m4t.tf">admin@m4t.tf</Link> about my
-        work, projects, or professional experience.
+        work, projects, or professional experience. If you're writing about a
+        particular post or project, mention it by name so I know where to look.
       </p>
     </StillLifeCard>
     {
@@ -63,8 +65,35 @@ import { cvPath, cvPublished } from "@lib/cv";
         >
           GitHub
           <ArrowSquareOutIcon className="size-3 shrink-0" aria-hidden="true" />
-        </Link>.
+        </Link>, including the source code for this site, which is built with Astro.
       </p>
     </StillLifeCard>
+    {
+      askEnabled && (
+        <StillLifeCard
+          data-parallax={25}
+          data-fold=""
+          className="animate-fade-in animation-delay-2450"
+        >
+          <p
+            data-parallax={20}
+            class="animate-fade-up p-4 animation-delay-2750 md:p-2"
+          >
+            If you'd rather query the site than write to me, it has an API and an MCP
+            server. AI assistants can use them to search posts, projects and pages
+            directly. The <Link href="/developers" className="inline-flex items-center gap-1">
+              Developers
+              <ArrowSquareOutIcon className="size-3 shrink-0" aria-hidden="true" />
+            </Link> page explains how to connect, and <Link
+              href="/llms.txt"
+              className="inline-flex items-center gap-1"
+            >
+              llms.txt
+              <ArrowSquareOutIcon className="size-3 shrink-0" aria-hidden="true" />
+            </Link> lists everything in plain text.
+          </p>
+        </StillLifeCard>
+      )
+    }
   </StillLifePage>
 </Layout>
