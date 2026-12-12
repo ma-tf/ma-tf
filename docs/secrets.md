@@ -60,6 +60,9 @@ the relay refuses every upgrade. Doppler holds it in `prd` as
 `prod.yml`. The build step receives only the `PUBLIC_*` values, which also key
 the CV PDF cache, so a flag change rebuilds the PDF.
 
+`NEOCITIES_API_KEY` deploys the mirror. It belongs in `prd_deploy`, like the
+Netlify credentials, so the `prd` sync never hands it to the function runtime.
+
 ## Netlify
 
 Doppler's Netlify integration syncs `prd` into the site's environment. It is

@@ -53,6 +53,14 @@ that Dev passed on that commit, so confirm Dev before tagging. Waiting on a dev
 run was dropped because GitHub's run search by commit proved unreliable. The CV
 PDF cache key is deliberately broad; narrowing it risks shipping a stale CV.
 
+After Netlify deploys and passes its smoke test, the `neocities` job rebuilds the
+static target and runs `vp run deploy:neocities --wait`. It is its own job so a
+failure cannot touch `m4t.tf`. The script uploads only files whose SHA-1
+differs, in few sequential requests, then deletes what the build no longer has.
+It mirrors `dist-neocities/` exactly, so Neocities' starter files go too. It
+waits out Neocities' 10-minute update interval, judged from the newest remote
+`updated_at`.
+
 ## Visual probing
 
 `scripts/probe.mts` has no package script; run it through the alias loader

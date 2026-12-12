@@ -5,6 +5,7 @@ This project uses Astro for development and Vite+ for tooling.
 - **`vp run dev`** — Astro dev server
 - **`vp run build`** — Astro production build
 - **`vp run build:neocities`** — static build with no API, to `dist-neocities/`
+- **`vp run deploy:neocities`** — Sync `dist-neocities/` to the Neocities mirror (`--dry-run` to plan)
 - **`vp run preview`** — Preview the Astro build
 - **`vp check --fix`** — Format and lint project
 - **`vp test`** — Run the Vitest suite (Vite+ bundles Vitest; the dev and prod workflows run it)

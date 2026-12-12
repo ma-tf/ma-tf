@@ -86,3 +86,49 @@ jobs:
           echo "POST /mcp (resources/list) -> $code"
           test "$code" = "200"
           grep -q '"uri"' /tmp/mcp-resources.txt
+
+  # A separate job, so a failed mirror never blocks Netlify; it rebuilds rather than taking an
+  # artifact (ADR 007). The group runs one mirror deploy at a time for Neocities' rate limit.
+  neocities:
+    needs: deploy
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: neocities
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.1
+        with:
+          node-version-file: .node-version
+      - uses: dopplerhq/cli-action@v4
+      - run: vp i --frozen-lockfile
+      - run: vpx astro sync
+      - id: flags
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          set -o pipefail
+          flags=$(doppler secrets download --no-file --format env-no-quotes | grep '^PUBLIC_' | sort)
+          echo "$flags" >> "$GITHUB_ENV"
+          echo "hash=$(printf '%s' "$flags" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - id: cv-pdf
+        uses: actions/cache@v6.1.0
+        with:
+          path: public/cv.pdf
+          key: cv-pdf-${{ hashFiles('src/**', 'public/**', '!public/cv.pdf', 'scripts/**', 'astro.config.*', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', '.node-version') }}-${{ steps.flags.outputs.hash }}
+      - run: vp run build:neocities
+        env:
+          CV_PDF_CACHE_HIT: ${{ steps.cv-pdf.outputs.cache-hit }}
+      - name: Load deploy secrets
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          value=$(doppler secrets get NEOCITIES_API_KEY --plain) || value=""
+          test -n "$value" || { echo "::error::NEOCITIES_API_KEY is not set in Doppler"; exit 1; }
+          echo "::add-mask::$value"
+          echo "NEOCITIES_API_KEY=$value" >> "$GITHUB_ENV"
+      - run: vp run deploy:neocities --wait
