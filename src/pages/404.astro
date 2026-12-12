@@ -14,6 +14,7 @@ import { Link } from "@components/link";
 import RockBall from "@components/rock-ball.astro";
 import { CDN_BASE } from "@lib/cdn";
 import { suggestPaths } from "@features/not-found/suggest-paths";
+import { sameOriginApi } from "@lib/feature-flags";
 import { siteNavLinks } from "@lib/page-inventory";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
@@ -90,11 +91,18 @@ const [firstSuggestion, secondSuggestion] = suggestPaths(pathname, knownPaths);
             for the published pages,{" "}
             <Link href="/sitemap.xml">/sitemap.xml</Link> for the indexable
             ones, or <Link href="/developers">/developers</Link> for the
-            interface. Send{" "}
-            <code class="text-foreground">
-              Accept: application/problem+json
-            </code>{" "}
-            for the problem document.
+            interface.
+            {
+              sameOriginApi && (
+                <>
+                  Send{" "}
+                  <code class="text-foreground">
+                    Accept: application/problem+json
+                  </code>{" "}
+                  for the problem document.
+                </>
+              )
+            }
           </p>
         </div>
       </ErrorPageContent>
