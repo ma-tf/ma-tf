@@ -1,5 +1,6 @@
 import type { MiddlewareHandler } from "astro";
 
+import { corsPreflightResponse, withCors } from "@lib/server/api-cors";
 import { apiRateLimitForRequest } from "@lib/server/api-limits";
 import { isApiPath } from "@lib/server/api-paths";
 import { cspHeaderName, policyForPages } from "@lib/server/content-security-policy";
@@ -48,16 +49,23 @@ const securityMiddleware: MiddlewareHandler = async (context, next) => {
 };
 
 const apiMiddleware: MiddlewareHandler = async (context, next) => {
-  const limit = await apiRateLimitForRequest(context.url.pathname, context.request);
-  if (!limit) return next();
+  const { request } = context;
+  const { pathname } = context.url;
+  const dev = import.meta.env.DEV;
 
-  const { limited, headers } = await enforceRateLimit(context.request, limit);
-  if (limited) return limited;
+  const preflight = corsPreflightResponse(pathname, request, dev);
+  if (preflight) return preflight;
+
+  const limit = await apiRateLimitForRequest(pathname, request);
+  if (!limit) return withCors(pathname, request, await next(), dev);
+
+  const { limited, headers } = await enforceRateLimit(request, limit);
+  if (limited) return withCors(pathname, request, limited, dev);
 
   const response = await next();
   headers.forEach((value, name) => response.headers.set(name, value));
 
-  return response;
+  return withCors(pathname, request, response, dev);
 };
 
 export function requestPipeline(pageMiddleware: MiddlewareHandler): MiddlewareHandler {

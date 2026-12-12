@@ -5,6 +5,17 @@ hands every other path to `discoveryMiddleware`
 ([ADR 008](adr/008-single-discovery-module.md),
 [ADR 013](adr/013-api-endpoints-bypass-the-discovery-middleware.md)).
 
+## CORS
+
+The Neocities mirror calls `/ask`, `/api/hits` and `/api/presence` on
+`https://m4t.tf`. The API middleware echoes an `Origin` listed in
+`crossOriginApiClients` (`src/lib/server/api-cors.ts`) in
+`Access-Control-Allow-Origin`, plus loopback origins under `astro dev`, and adds
+`Vary: Origin` to every response on those paths, a `429` included. It answers
+their `OPTIONS` with `204` before metering, allowing `Content-Type` and
+`Accept`. The client reads no response headers, so none are exposed. `/mcp`
+keeps its own origin validation: no mirror page calls it.
+
 ## Representation map
 
 `representationMap` (`src/features/discovery/representations.ts`) says what a
