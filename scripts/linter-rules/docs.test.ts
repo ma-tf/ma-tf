@@ -39,6 +39,7 @@ describe("max-chars", () => {
     const files = findings.map((finding) => finding.file);
     expect(files).toContain("AGENTS.md");
     expect(files).toContain("README.md");
+    expect(files).toContain("CODING_STANDARDS.md");
     expect(files).toContain("docs/lint.md");
     expect(files).not.toContain("docs/vite-plus.md");
     const sizes = findings.map((finding) => finding.chars);

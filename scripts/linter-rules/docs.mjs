@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SELF = fileURLToPath(new URL("./docs.mjs", import.meta.url));
 const DEFAULT_LIMIT = 5000;
-const ROOT_FILES = ["AGENTS.md", "README.md"];
+const ROOT_FILES = ["AGENTS.md", "CODING_STANDARDS.md", "README.md"];
 const GENERATED = new Set([path.join(ROOT, "docs", "vite-plus.md")]);
 
 const maxChars = {

@@ -39,6 +39,26 @@ no layout width. An in-flow band that bleeds under the rail adds
 To reuse the rail on an inner scroller, the scroller takes
 `page-scrollbar-scroller` and a shared ancestor takes `page-scrollbar-scope`.
 
+## Links
+
+- **Use the `Link` component** (`src/components/link.tsx`) for anchors that sit
+  in content. The shadcn primitives in `src/components/ui/**` keep their own
+  treatments.
+- **Links are unadorned.** No underline, at rest or on hover — the colour
+  carries the affordance, which is why links sit in steel rather than at body
+  colour. Dark mode needs its own steel pair because the light rest value is too
+  dark against the dark background. The one exception is the Developers prose
+  links, which are underlined because colour alone does not separate them from
+  the body text.
+- **The navigate-away icon is placed at the call site.** A prose link that
+  leaves the sentence renders `ArrowSquareOutIcon` as a child of `Link`, with
+  `className="inline-flex items-center gap-1"` on the anchor; a mailto link
+  takes neither. Keep the label a single capitalised word (`CV`, `Contact`,
+  `GitHub`) and leave surrounding words such as "page" outside the anchor.
+- **Overriding `Link`'s colour needs the `dark:` pair too.** `Link`'s `dark:`
+  classes carry the same specificity as a base-colour override, so overriding
+  only the base colour leaves dark mode in steel.
+
 ## Ring cursor
 
 On fine pointers the [ring cursor](GLOSSARY-features.md) replaces the system

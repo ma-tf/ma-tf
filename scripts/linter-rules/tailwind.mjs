@@ -380,7 +380,7 @@ const noMaxMd = {
     },
     messages: {
       maxMd:
-        'Write mobile-first: use the base classes for the small-screen layout and layer "md:" variants over them, not "max-md:" (found {{variants}}). See docs/conventions.md.',
+        'Write mobile-first: use the base classes for the small-screen layout and layer "md:" variants over them, not "max-md:" (found {{variants}}). See CODING_STANDARDS.md.',
     },
   },
   createOnce(context) {

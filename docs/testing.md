@@ -4,11 +4,8 @@
 
 Files marked `// @vitest-environment happy-dom` run in a fresh worker each,
 because modules attach listeners to the shared `document`. Node files share
-workers for speed, and `scripts/test-setup.ts` resets state between them, but a
-Node test must still not rely on state another file left behind.
-
-Wait with `vi.useFakeTimers()` and `vi.advanceTimersByTimeAsync`, not real
-`setTimeout` sleeps; real waits made the suite slow.
+workers for speed, and `scripts/test-setup.ts` resets state between them. The
+rules for writing tests are in [CODING_STANDARDS.md](../CODING_STANDARDS.md#tests).
 
 ## Ask corpus
 
