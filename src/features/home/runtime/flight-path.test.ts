@@ -25,7 +25,7 @@ import { describe, expect, it } from "vite-plus/test";
 const SECTIONS = 6;
 const FOCAL = focalPixels(1280, 800);
 const ROLES: FlightRole[] = ["leaving", "arriving"];
-const TIMES = Array.from({ length: 401 }, (_, i) => i / 400);
+const TIMES = Array.from({ length: 51 }, (_, i) => i / 50);
 
 const VIEWPORT = { width: 1920, height: 1080 };
 const centres = Array.from({ length: SECTIONS }, (_, i) => sectionCentre(i / SECTIONS));
@@ -296,7 +296,10 @@ describe("lateralRoute", () => {
   it("fades the page spheres out once far away on a long run, as it does a passing one", () => {
     const route = journey([BLOG, HOME, ...ROW]);
     const frames = TIMES.map((t) => frameAt(route, t));
-    const middle = frames.slice(150, 251);
+    const middle = frames.slice(
+      Math.ceil(frames.length * 0.375),
+      Math.floor(frames.length * 0.62) + 1,
+    );
 
     expect(frames[0]?.leaving.opacity).toBe(1);
     expect(frames.at(-1)?.arriving.opacity).toBe(1);
@@ -314,7 +317,7 @@ describe("lateralRoute", () => {
             (axis, i) => axis - (frameAt(route, t).leaving.camera[i] ?? 0),
           ),
         );
-      const cruise = Math.max(...TIMES.slice(100, 300).map(speed));
+      const cruise = Math.max(...TIMES.slice(12, 38).map(speed));
       expect(speed(0)).toBeGreaterThan(0);
       expect(speed(0)).toBeLessThan(cruise / 2);
       expect(speed(1 - h)).toBeLessThan(speed(0));

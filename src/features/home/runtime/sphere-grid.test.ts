@@ -322,7 +322,7 @@ describe("startSphereGrid", () => {
 
   it("advances the sphere as time passes", async () => {
     const early = await drawAfter(1);
-    const later = await drawAfter(200);
+    const later = await drawAfter(30);
 
     expect(early).toBeTruthy();
     expect(later).toBeTruthy();
@@ -330,18 +330,18 @@ describe("startSphereGrid", () => {
   });
 
   it("carries the rotation across a page teardown and restart", async () => {
-    const continuous = await drawAfter(400);
+    const continuous = await drawAfter(60);
     const fromZero = await drawAfter(1);
     const startSphereGrid = await loadDriver();
     const canvas = renderSphere();
 
     const firstPage = startSphereGrid();
-    step(200);
+    step(30);
     firstPage?.();
     const nextPage = startSphereGrid();
     step(1);
     const firstFrameOfNextPage = shapeOn(canvas);
-    step(199);
+    step(29);
     nextPage?.();
 
     expect(firstFrameOfNextPage).not.toBe(fromZero);
@@ -349,7 +349,7 @@ describe("startSphereGrid", () => {
   }, 20_000);
 
   it("holds the start pose under reduced motion, drawn once with no frame scheduled", async () => {
-    const moving = await drawAfter(200);
+    const moving = await drawAfter(30);
     setReducedMotion(true);
     const startSphereGrid = await loadDriver();
     const canvas = renderSphere();

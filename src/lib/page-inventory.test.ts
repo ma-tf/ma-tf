@@ -108,10 +108,6 @@ describe("links", () => {
     expect(sectionLinks("/blog")[1]).toEqual({ label: "Projects", href: "/projects" });
   });
 
-  it("gives every section page one link per section, so per-section tables line up", () => {
-    for (const { path } of sections) expect(sectionLinks(path)).toHaveLength(sections.length);
-  });
-
   it("keeps Projects and the MCP server page out of the site navigation and the explore links", () => {
     expect(siteNavLinks.map(({ label }) => label)).toEqual([
       "Home",

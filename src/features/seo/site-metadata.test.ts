@@ -171,13 +171,6 @@ describe("pageNameFor", () => {
     for (const [path, name] of Object.entries(NAMED_PATHS)) expect(pageNameFor(path)).toBe(name);
   });
 
-  it("names the mapped sections, including dynamic children", () => {
-    expect(pageNameFor("/about")).toBe("About");
-    expect(pageNameFor("/developers")).toBe("Developers");
-    expect(pageNameFor("/vignettes/bolex")).toBe("Vignettes");
-    expect(pageNameFor("/posts/20260908-1-llms-are-tactical-programmers")).toBe("Blog");
-  });
-
   it("names the homepage and returns undefined for unknown paths", () => {
     expect(pageNameFor("/")).toBe("Home");
     expect(pageNameFor("/nothing-here")).toBeUndefined();

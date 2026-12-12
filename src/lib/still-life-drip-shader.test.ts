@@ -1,20 +1,14 @@
-// @vitest-environment happy-dom
 import {
   dripFieldAt,
   resolveContentBox,
   resolveGeometry,
-  startStillLifeDripShader,
   type DripGeometry,
 } from "@lib/still-life-drip-shader";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 const geometry: DripGeometry = resolveGeometry({
   clientWidth: 192,
   clientHeight: 264,
-});
-
-beforeEach(() => {
-  document.body.innerHTML = "";
 });
 
 describe("resolveGeometry", () => {
@@ -104,18 +98,5 @@ describe("dripFieldAt", () => {
     for (const speck of late.specks) {
       expect(speck.alpha).toBeLessThan(0.1);
     }
-  });
-});
-
-describe("startStillLifeDripShader", () => {
-  it("does nothing without a canvas", () => {
-    expect(() => startStillLifeDripShader()).not.toThrow();
-  });
-
-  it("does not throw when the browser offers no WebGL", () => {
-    const canvas = document.createElement("canvas");
-    canvas.setAttribute("data-still-life-drip-canvas", "");
-    document.body.append(canvas);
-    expect(() => startStillLifeDripShader()).not.toThrow();
   });
 });

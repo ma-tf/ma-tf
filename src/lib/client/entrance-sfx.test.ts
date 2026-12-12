@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { startEntranceSfx } from "@lib/client/entrance-sfx";
 import { playSfx } from "@lib/sfx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -32,28 +31,39 @@ vi.mock("@lib/client/entrance", () => ({
   },
 }));
 
+class FakeTarget extends EventTarget {
+  private duration: number;
+
+  constructor(duration = 150) {
+    super();
+    this.duration = duration;
+  }
+
+  getAnimations() {
+    return [
+      { animationName: "fadeUpFade", effect: { getTiming: () => ({ duration: this.duration }) } },
+      { animationName: "fadeUpMove", effect: { getTiming: () => ({ duration: this.duration }) } },
+    ];
+  }
+}
+
 function land() {
   gate.holding = false;
   for (const start of gate.held.splice(0)) start();
 }
 
 let stop: () => void = () => {};
+let root: EventTarget;
 
 function element(duration = 150) {
-  const target = document.createElement("div");
-  target.className = "animate-fade-up";
-  Object.defineProperty(target, "getAnimations", {
-    value: () => [
-      { animationName: "fadeUpFade", effect: { getTiming: () => ({ duration }) } },
-      { animationName: "fadeUpMove", effect: { getTiming: () => ({ duration }) } },
-    ],
-  });
-  document.body.append(target);
-  return target;
+  return new FakeTarget(duration);
 }
 
-function start(target: Element, animationName = "fadeUpFade") {
-  target.dispatchEvent(new AnimationEvent("animationstart", { bubbles: true, animationName }));
+function start(target: FakeTarget, animationName = "fadeUpFade") {
+  const event = new Event("animationstart");
+  Object.defineProperty(event, "target", { value: target });
+  Object.defineProperty(event, "animationName", { value: animationName });
+  root.dispatchEvent(event);
 }
 
 beforeEach(() => {
@@ -62,12 +72,12 @@ beforeEach(() => {
   gate.declined = false;
   gate.held.length = 0;
   gate.policies.length = 0;
-  stop = startEntranceSfx();
+  root = new EventTarget();
+  stop = startEntranceSfx(root as unknown as Document);
 });
 
 afterEach(() => {
   stop();
-  document.body.innerHTML = "";
 });
 
 describe("startEntranceSfx", () => {

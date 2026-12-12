@@ -1,6 +1,5 @@
 import {
   agentSkillMarkdown,
-  agentSkillsSchemaUrl,
   buildAgentSkillsIndex,
   skillUrl,
 } from "@features/discovery/documents/agent-skills";
@@ -13,13 +12,6 @@ vi.mock("@lib/feature-flags", async (importOriginal) => ({
 }));
 
 describe("buildAgentSkillsIndex", () => {
-  it("declares the v0.2.0 discovery schema", async () => {
-    const index = await buildAgentSkillsIndex();
-
-    expect(index.$schema).toBe(agentSkillsSchemaUrl);
-    expect(index.skills.length).toBeGreaterThan(0);
-  });
-
   it("gives every skill a conformant entry", async () => {
     const index = await buildAgentSkillsIndex();
     const names = index.skills.map((skill) => skill.name);

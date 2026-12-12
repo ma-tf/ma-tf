@@ -4,8 +4,11 @@
 
 Files marked `// @vitest-environment happy-dom` run in a fresh worker each,
 because modules attach listeners to the shared `document`. Node files share
-workers for speed, and `scripts/test-setup.ts` resets state between them. The
-rules for writing tests are in [CODING_STANDARDS.md](../CODING_STANDARDS.md#tests).
+workers for speed, and `scripts/test-setup.ts` resets state between them. Prefer
+the node project and pass small doubles (`EventTarget`, an element with the few
+properties under test) when a module only needs a handful of DOM APIs; reserve
+happy-dom for tests that need real document structure. The rules for writing
+tests are in [CODING_STANDARDS.md](../CODING_STANDARDS.md#tests).
 
 ## Ask corpus
 

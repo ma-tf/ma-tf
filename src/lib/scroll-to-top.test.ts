@@ -1,100 +1,100 @@
-// @vitest-environment happy-dom
 import { startScrollToTop } from "@lib/scroll-to-top";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const originalMatchMedia = window.matchMedia.bind(window);
+class FakeButton extends EventTarget {
+  hidden = false;
+
+  click() {
+    this.dispatchEvent(new Event("click"));
+  }
+}
+
+let button: FakeButton | null;
+let documentElement: { scrollHeight: number; clientHeight: number };
+let scrollTo: ReturnType<typeof vi.fn>;
 
 function setReducedMotion(matches: boolean) {
-  window.matchMedia = (query: string) => ({ matches, media: query }) as MediaQueryList;
+  window.matchMedia = (query: string) => ({ matches, media: query }) as unknown as MediaQueryList;
 }
 
 function setPageHeight(content: number, viewport: number) {
-  Object.defineProperty(document.documentElement, "scrollHeight", {
-    value: content,
-    configurable: true,
-  });
-  Object.defineProperty(document.documentElement, "clientHeight", {
-    value: viewport,
-    configurable: true,
-  });
+  documentElement.scrollHeight = content;
+  documentElement.clientHeight = viewport;
 }
 
 function renderButton() {
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    '<button type="button" data-scroll-to-top></button>',
-  );
-  const button = document.querySelector<HTMLElement>("[data-scroll-to-top]");
-  if (!button) throw new Error("scroll-to-top button missing");
+  button = new FakeButton();
   return button;
 }
 
 beforeEach(() => {
-  document.body.innerHTML = "";
+  button = null;
+  documentElement = { scrollHeight: 0, clientHeight: 0 };
+  scrollTo = vi.fn();
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { scrollTo }));
+  vi.stubGlobal("document", {
+    querySelector: () => button,
+    documentElement,
+    body: {},
+  });
   setReducedMotion(false);
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
-  window.matchMedia = originalMatchMedia;
-  Reflect.deleteProperty(document.documentElement, "scrollHeight");
-  Reflect.deleteProperty(document.documentElement, "clientHeight");
+  vi.unstubAllGlobals();
 });
 
 describe("startScrollToTop", () => {
   it("does nothing when the button is absent", () => {
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-
     expect(() => startScrollToTop()).not.toThrow();
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("hides the button when the page fits the viewport", () => {
     setPageHeight(800, 800);
-    const button = renderButton();
+    const control = renderButton();
 
     startScrollToTop();
 
-    expect(button.hidden).toBe(true);
+    expect(control.hidden).toBe(true);
   });
 
   it("shows the button when the page overflows the viewport", () => {
     setPageHeight(2000, 800);
-    const button = renderButton();
+    const control = renderButton();
 
     startScrollToTop();
 
-    expect(button.hidden).toBe(false);
+    expect(control.hidden).toBe(false);
   });
 
   it("updates visibility when the page grows", () => {
     setPageHeight(800, 800);
-    const button = renderButton();
+    const control = renderButton();
     startScrollToTop();
 
     setPageHeight(2000, 800);
     window.dispatchEvent(new Event("resize"));
 
-    expect(button.hidden).toBe(false);
+    expect(control.hidden).toBe(false);
   });
 
   it("scrolls to the top smoothly on click", () => {
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    const button = renderButton();
+    const control = renderButton();
 
     startScrollToTop();
-    button.click();
+    control.click();
 
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
 
   it("scrolls instantly when reduced motion is preferred", () => {
     setReducedMotion(true);
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    const button = renderButton();
+    const control = renderButton();
 
     startScrollToTop();
-    button.click();
+    control.click();
 
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
   });

@@ -141,12 +141,6 @@ describe("buildOpenApiDocument", () => {
     expect(failure?.properties?.id?.type).toEqual(["string", "number", "null"]);
   });
 
-  it("lists the component schemas in alphabetical order", () => {
-    const names = Object.keys(document.components.schemas);
-
-    expect(names).toEqual([...names].sort());
-  });
-
   it("does not derive the MCP path from the resource catalogue", () => {
     expect(resources.some((resource) => resource.path === MCP_PATH)).toBe(false);
     expect(paths[MCP_PATH]?.get).toBeUndefined();

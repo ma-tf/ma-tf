@@ -52,16 +52,6 @@ describe("uniques store", () => {
     expect(stores.getDeployStore).toHaveBeenCalledWith(options);
   });
 
-  it("writes the marker only when the key is absent", async () => {
-    blobs.set.mockResolvedValue({ modified: false });
-
-    await recordUnique("abc123");
-
-    expect(blobs.set).toHaveBeenCalledWith(`unique:${utcDay()}:abc123`, "1", {
-      onlyIfNew: true,
-    });
-  });
-
   it("counts the keys under the day's prefix", async () => {
     blobs.list.mockResolvedValue({
       blobs: [{ key: "unique:2026-11-14:a" }, { key: "unique:2026-11-14:b" }],

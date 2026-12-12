@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { createCursorLayer, easeToward } from "@features/cursors/cursor-layer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -26,10 +25,51 @@ describe("easeToward", () => {
   });
 });
 
+class FakeStyle {
+  transform = "";
+  private values = new Map<string, string>();
+
+  setProperty(name: string, value: string) {
+    this.values.set(name, value);
+  }
+
+  getPropertyValue(name: string) {
+    return this.values.get(name) ?? "";
+  }
+}
+
+class FakeDot {
+  dataset: Record<string, string> = {};
+  style = new FakeStyle();
+  hidden = false;
+  host: FakeHost | null = null;
+
+  remove() {
+    if (!this.host) return;
+    const index = this.host.children.indexOf(this);
+    if (index >= 0) this.host.children.splice(index, 1);
+    this.host = null;
+  }
+}
+
+class FakeHost {
+  children: FakeDot[] = [];
+
+  append(dot: FakeDot) {
+    dot.host = this;
+    this.children.push(dot);
+  }
+
+  querySelector(selector: string) {
+    const id = /\[data-live-cursor="([^"]+)"\]/.exec(selector)?.[1];
+    return id ? (this.children.find((dot) => dot.dataset.liveCursor === id) ?? null) : null;
+  }
+}
+
 let frames: Map<number, FrameRequestCallback>;
 let now: number;
-let anchor: HTMLElement;
-let host: HTMLElement;
+let anchor: { getBoundingClientRect: () => DOMRect };
+let host: FakeHost;
 let rect: { left: number; top: number; width: number; height: number };
 
 function step(ms = 16) {
@@ -40,7 +80,7 @@ function step(ms = 16) {
 }
 
 function dot(id: string) {
-  return host.querySelector<HTMLElement>(`[data-live-cursor="${id}"]`);
+  return host.querySelector(`[data-live-cursor="${id}"]`);
 }
 
 function at(id: string) {
@@ -57,15 +97,16 @@ beforeEach(() => {
     return next;
   });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
-  vi.stubGlobal("innerWidth", 1000);
-  vi.stubGlobal("innerHeight", 800);
-  document.body.innerHTML = `<p data-cursor-anchor>Prose</p><div id="layer"></div>`;
-  anchor = document.querySelector("p") as HTMLElement;
-  host = document.querySelector("#layer") as HTMLElement;
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { innerWidth: 1000, innerHeight: 800 }));
   rect = { left: 100, top: 200, width: 400, height: 100 };
-  vi.spyOn(anchor, "getBoundingClientRect").mockImplementation(
-    () => ({ ...rect, x: rect.left, y: rect.top }) as DOMRect,
-  );
+  anchor = {
+    getBoundingClientRect: () => ({ ...rect, x: rect.left, y: rect.top }) as DOMRect,
+  };
+  host = new FakeHost();
+  vi.stubGlobal("document", {
+    createElement: () => new FakeDot(),
+    querySelectorAll: () => [anchor],
+  });
 });
 
 afterEach(() => {
@@ -75,7 +116,7 @@ afterEach(() => {
 
 describe("createCursorLayer", () => {
   it("draws a tinted dot where its anchor puts it on first sight", () => {
-    const layer = createCursorLayer(host);
+    const layer = createCursorLayer(host as unknown as HTMLElement);
     layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
     expect(at("a1")).toEqual({ x: 300, y: 250 });
     expect(dot("a1")?.style.getPropertyValue("--live-cursor-hue")).toBe("200");
@@ -83,7 +124,7 @@ describe("createCursorLayer", () => {
   });
 
   it("eases to each new point and stops its frame loop once there", () => {
-    const layer = createCursorLayer(host);
+    const layer = createCursorLayer(host as unknown as HTMLElement);
     layer.show("a1", 200, { anchor: 0, x: 0, y: 0 });
     layer.show("a1", 200, { anchor: 0, x: 1, y: 1 });
 
@@ -99,7 +140,7 @@ describe("createCursorLayer", () => {
   });
 
   it("re-projects every cursor when the page scrolls", () => {
-    const layer = createCursorLayer(host);
+    const layer = createCursorLayer(host as unknown as HTMLElement);
     layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
 
     rect = { ...rect, top: -100 };
@@ -110,10 +151,10 @@ describe("createCursorLayer", () => {
   });
 
   it("follows an anchor that keeps moving after the reader's pointer moves", () => {
-    const layer = createCursorLayer(host);
+    const layer = createCursorLayer(host as unknown as HTMLElement);
     layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
 
-    window.dispatchEvent(new PointerEvent("pointermove"));
+    window.dispatchEvent(new Event("pointermove"));
     step();
     for (let frame = 1; frame <= 5; frame++) {
       rect = { ...rect, left: 100 + frame * 2, top: 200 - frame };
@@ -127,7 +168,7 @@ describe("createCursorLayer", () => {
   });
 
   it("hides a cursor whose anchor is not rendered and shows it again once it is", () => {
-    const layer = createCursorLayer(host);
+    const layer = createCursorLayer(host as unknown as HTMLElement);
     rect = { left: 0, top: 0, width: 0, height: 0 };
     layer.show("a1", 200, { anchor: 0, x: 0.5, y: 0.5 });
     expect(dot("a1")?.hidden).toBe(true);
@@ -140,7 +181,7 @@ describe("createCursorLayer", () => {
   });
 
   it("removes one cursor, clears them all, and leaves no frame loop after dispose", () => {
-    const layer = createCursorLayer(host);
+    const layer = createCursorLayer(host as unknown as HTMLElement);
     layer.show("a1", 10, { anchor: 0, x: 0, y: 0 });
     layer.show("b2", 20, { anchor: -1, x: 0.5, y: 0.5 });
     layer.remove("a1");
@@ -157,7 +198,7 @@ describe("createCursorLayer", () => {
   });
 
   it("caps how many cursors it draws", () => {
-    const layer = createCursorLayer(host);
+    const layer = createCursorLayer(host as unknown as HTMLElement);
     for (let index = 0; index < 40; index++) {
       layer.show(`p${index}`, index, { anchor: -1, x: 0.5, y: 0.5 });
     }

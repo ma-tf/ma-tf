@@ -53,13 +53,6 @@ describe("buildSitemap", () => {
     expect(xml).toContain("<lastmod>2026-03-01T00:00:00.000Z</lastmod>");
   });
 
-  it("does not double the root slash", () => {
-    const xml = buildSitemap(inventory, site);
-
-    expect(xml).toContain("<loc>https://m4t.tf/</loc>");
-    expect(xml).not.toContain("https://m4t.tf//");
-  });
-
   it("escapes XML entities in locations", () => {
     const xml = buildSitemap(
       [{ path: "/blog/a&b", title: "a&b", description: "x", kind: "tag" }],

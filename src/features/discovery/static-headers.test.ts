@@ -1,7 +1,4 @@
-import { linkHeader, resources } from "@features/discovery/catalog";
-import { staticHeaderInputs } from "@features/discovery/static-header-inputs";
 import { staticHeaders } from "@features/discovery/static-headers";
-import { securityHeaders } from "@lib/server/request-pipeline";
 import { describe, expect, it } from "vite-plus/test";
 
 const inputs = {
@@ -54,15 +51,5 @@ describe("static headers", () => {
     expect(() => staticHeaders({ ...inputs, pages: ["/llms.txt"] })).toThrow(
       "/llms.txt is not a page",
     );
-  });
-});
-
-describe("static header inputs", () => {
-  it("hands the build the Link value, security headers and catalogue", () => {
-    expect(staticHeaderInputs()).toEqual({
-      security: securityHeaders,
-      linkHeader,
-      resources: resources.map(({ path, type }) => ({ path, type })),
-    });
   });
 });

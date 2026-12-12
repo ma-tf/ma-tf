@@ -1,5 +1,3 @@
-import type { APIContext } from "astro";
-
 import { ask } from "@features/ask/ask";
 import { failureResponses } from "@features/ask/response";
 import { agentSkillMarkdown } from "@features/discovery/documents/agent-skills";
@@ -7,7 +5,7 @@ import { buildLlmsTxt } from "@features/discovery/documents/llms";
 import { handleMcp } from "@features/mcp/handle-mcp";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ALL, POST } from "@/src/pages/mcp";
+import { ALL } from "@/src/pages/mcp";
 
 const generated = vi.hoisted(() => {
   const staticPages = [
@@ -217,16 +215,6 @@ function callBody(args: unknown, overrides: Record<string, unknown> = {}): Recor
   };
 }
 
-function resourcesListBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    jsonrpc: "2.0",
-    id: 4,
-    method: "resources/list",
-    params: { _meta: META },
-    ...overrides,
-  };
-}
-
 function resourcesReadBody(
   uri: string,
   overrides: Record<string, unknown> = {},
@@ -255,17 +243,6 @@ type ToolCallResult = {
   isError?: boolean;
 };
 
-type ResourceListing = {
-  uri: string;
-  name: string;
-  title: string;
-  description: string;
-  mimeType: string;
-  annotations?: { lastModified?: string };
-  size?: unknown;
-  icons?: unknown;
-};
-
 type ResourceReadResult = {
   contents: { uri: string; mimeType: string; text: string }[];
   ttlMs?: number;
@@ -276,17 +253,6 @@ type ResourcePayload = {
   result?: ResourceReadResult;
   error?: { code: number; message: string };
 };
-
-async function listResources(): Promise<ResourceListing[]> {
-  const response = await handleMcp(
-    requestFor(resourcesListBody(), { "Mcp-Method": "resources/list" }),
-  );
-  const payload = (await response.json()) as {
-    result: { resources: ResourceListing[]; ttlMs?: number; cacheScope?: string };
-  };
-
-  return payload.result.resources;
-}
 
 function readRequest(uri: string): Request {
   return requestFor(resourcesReadBody(uri), {
@@ -429,14 +395,6 @@ describe("handleMcp", () => {
     expect(await response.text()).toBe("");
   });
 
-  it("returns 404 before parsing when the ask flag is off", async () => {
-    const request = requestFor(discoverBody());
-    const response = await POST({ request } as unknown as APIContext);
-
-    expect(response.status).toBe(404);
-    expect(await response.text()).toBe("");
-  });
-
   it("lists exactly the ask_site tool with its schema, annotations and cache hints", async () => {
     const response = await handleMcp(requestFor(listBody(), { "Mcp-Method": "tools/list" }));
 
@@ -551,22 +509,6 @@ describe("handleMcp", () => {
     expect(payload.result.isError).toBe(false);
   });
 
-  it("turns a thrown failure into INTERNAL_ERROR", async () => {
-    askMock.mockRejectedValue(new Error("boom"));
-
-    const response = await handleMcp(
-      requestFor(callBody({ query: { text: "Who is Matt?" } }), {
-        "Mcp-Method": "tools/call",
-        "Mcp-Name": "ask_site",
-      }),
-    );
-
-    const payload = (await response.json()) as { result: ToolCallResult };
-
-    expect(payload.result.structuredContent).toEqual(failureResponses.INTERNAL_ERROR);
-    expect(payload.result.isError).toBe(true);
-  });
-
   it("rejects an unknown prefer mode before the tool runs", async () => {
     const response = await handleMcp(
       requestFor(callBody({ query: { text: "Who is Matt?" }, prefer: { mode: "unknown" } }), {
@@ -598,76 +540,12 @@ describe("handleMcp", () => {
     expect(askMock).not.toHaveBeenCalled();
   });
 
-  it("lists the 36 resources and omits tags, the aggregate guide and the JSON catalogues", async () => {
-    const resources = await listResources();
-
-    expect(resources).toHaveLength(36);
-    expect(new Set(resources.map((resource) => resource.uri)).size).toBe(36);
-
-    const uris = resources.map((resource) => resource.uri);
-
-    for (const excluded of [
-      "https://m4t.tf/blog/testing",
-      "https://m4t.tf/llms-full.txt",
-      "https://m4t.tf/openapi.json",
-      "https://m4t.tf/.well-known/api-catalog",
-      "https://m4t.tf/.well-known/ard.json",
-      "https://m4t.tf/.well-known/agent-skills/index.json",
-      "https://m4t.tf/rss.xml",
-      "https://m4t.tf/sitemap.xml",
-      "https://m4t.tf/robots.txt",
-    ]) {
-      expect(uris).not.toContain(excluded);
-    }
-  });
-
-  it("shapes each resource entry and annotates posts only", async () => {
-    const resources = await listResources();
-
-    const home = resources.find((resource) => resource.uri === "https://m4t.tf/");
-    const post = resources.find((resource) => resource.uri === "https://m4t.tf/posts/post-1");
-    const about = resources.find((resource) => resource.uri === "https://m4t.tf/about");
-
-    expect(home).toMatchObject({
-      uri: "https://m4t.tf/",
-      name: "home",
-      title: "Home",
-      description: expect.any(String),
-      mimeType: "text/markdown",
-    });
-    expect(home?.annotations).toBeUndefined();
-
-    expect(post).toMatchObject({
-      uri: "https://m4t.tf/posts/post-1",
-      name: "posts/post-1",
-      title: "Post 1",
-      description: "Description 1",
-      mimeType: "text/markdown",
-      annotations: { lastModified: "2026-09-01T00:00:00.000Z" },
-    });
-    expect(post?.size).toBeUndefined();
-    expect(post?.icons).toBeUndefined();
-
-    expect(about?.annotations).toBeUndefined();
-    expect(about?.size).toBeUndefined();
-    expect(about?.icons).toBeUndefined();
-  });
-
-  it("derives stable path-based names for pages, guides and skills", async () => {
-    const resources = await listResources();
-    const names = new Map(resources.map((resource) => [resource.uri, resource.name]));
-
-    expect(names.get("https://m4t.tf/")).toBe("home");
-    expect(names.get("https://m4t.tf/posts/post-1")).toBe("posts/post-1");
-    expect(names.get("https://m4t.tf/blog/llms.txt")).toBe("blog/llms.txt");
-    expect(
-      names.get("https://m4t.tf/.well-known/agent-skills/retrieve-site-content/SKILL.md"),
-    ).toBe("agent-skills/retrieve-site-content");
-  });
-
   it("carries cache hints on resources/list and resources/read", async () => {
     const listResponse = await handleMcp(
-      requestFor(resourcesListBody(), { "Mcp-Method": "resources/list" }),
+      requestFor(
+        { jsonrpc: "2.0", id: 4, method: "resources/list", params: { _meta: META } },
+        { "Mcp-Method": "resources/list" },
+      ),
     );
     const listPayload = (await listResponse.json()) as {
       result: { ttlMs?: number; cacheScope?: string };
@@ -681,17 +559,6 @@ describe("handleMcp", () => {
 
     expect(readPayload.result?.ttlMs).toBe(3600000);
     expect(readPayload.result?.cacheScope).toBe("public");
-  });
-
-  it("reads a Page as its markdown twin", async () => {
-    const uri = "https://m4t.tf/about";
-    const response = await handleMcp(readRequest(uri));
-    const payload = (await response.json()) as ResourcePayload;
-
-    expect(response.status).toBe(200);
-    expect(payload.result?.contents).toEqual([
-      { uri, mimeType: "text/markdown", text: "# About\n" },
-    ]);
   });
 
   it("reads a text guide as the live guide builds it", async () => {

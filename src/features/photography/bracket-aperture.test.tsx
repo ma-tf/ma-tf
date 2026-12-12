@@ -130,9 +130,9 @@ async function untilWhole(limit: number) {
   let elapsed = 0;
   while (phase() !== "whole" && elapsed < limit) {
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(10);
+      await vi.advanceTimersByTimeAsync(50);
     });
-    elapsed += 10;
+    elapsed += 50;
   }
   return elapsed;
 }

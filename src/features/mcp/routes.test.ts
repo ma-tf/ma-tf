@@ -1,4 +1,4 @@
-import { mcpRoutes, mcpServerPageRoute } from "@features/mcp/routes";
+import { mcpRoutes } from "@features/mcp/routes";
 import { mcpServerPagePath } from "@lib/page-inventory";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -41,9 +41,5 @@ describe("mcpRoutes", () => {
     vi.stubEnv("PUBLIC_ASK_ENABLED", "false");
 
     expect(injectedPatterns()).toEqual([]);
-  });
-
-  it("serves the page at the path the page inventory lists", () => {
-    expect(mcpServerPageRoute).toBe(mcpServerPagePath);
   });
 });

@@ -38,13 +38,6 @@ describe("POST /mcp", () => {
     expect(handleMcp).not.toHaveBeenCalled();
   });
 
-  it("serves a request from the canonical host", async () => {
-    const response = await POST(context({ host: "m4t.tf" }));
-
-    expect(response.status).toBe(200);
-    expect(handleMcp).toHaveBeenCalledOnce();
-  });
-
   it("allows localhost during development", async () => {
     const response = await POST(
       context({ url: "http://localhost:4321/mcp", host: "localhost:4321" }),

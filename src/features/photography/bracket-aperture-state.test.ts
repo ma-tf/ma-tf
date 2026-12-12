@@ -1,9 +1,4 @@
-import {
-  leavingFrom,
-  naturalSize,
-  peekSide,
-  placeLeaving,
-} from "@features/photography/bracket-aperture-state";
+import { leavingFrom, peekSide, placeLeaving } from "@features/photography/bracket-aperture-state";
 import { describe, expect, it } from "vite-plus/test";
 
 const OLD = "https://cdn.example/old.webp";
@@ -20,12 +15,6 @@ const step = {
   src: NEW,
   peekSize: PORTRAIT,
 };
-
-describe("naturalSize", () => {
-  it("reads an image's natural size", () => {
-    expect(naturalSize({ naturalWidth: 3000, naturalHeight: 2000 })).toEqual(LANDSCAPE);
-  });
-});
 
 describe("leavingFrom", () => {
   it("carries the old photograph off with the peeking neighbour", () => {

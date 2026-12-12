@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { startEntrancePhase, type EntrancePhase } from "@lib/client/entrance";
 import { MODES, startMotionControl } from "@lib/motion-control";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -17,16 +16,37 @@ vi.mock("@lib/client/entrance", () => ({
   }),
 }));
 
+class FakeControl extends EventTarget {
+  dataset: Record<string, string> = {};
+  attributes: Record<string, string> = {};
+
+  setAttribute(name: string, value: string) {
+    this.attributes[name] = value;
+  }
+
+  getAttribute(name: string) {
+    return this.attributes[name] ?? null;
+  }
+
+  click() {
+    this.dispatchEvent(event("click", { shiftKey: false }));
+  }
+}
+
+function event(type: string, init: Record<string, unknown> = {}) {
+  const result = new Event(type);
+  for (const [key, value] of Object.entries(init)) {
+    Object.defineProperty(result, key, { value });
+  }
+  return result;
+}
+
+let controls: FakeControl[];
 let stop = () => {};
 
 function renderControl() {
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    '<button type="button" data-motion-control></button>',
-  );
-  const controls = document.querySelectorAll<HTMLElement>("[data-motion-control]");
-  const control = controls[controls.length - 1];
-  if (!control) throw new Error("motion control missing");
+  const control = new FakeControl();
+  controls.push(control);
   return control;
 }
 
@@ -35,17 +55,29 @@ function start(phase: EntrancePhase) {
   entrance.show(phase);
 }
 
-function press(control: HTMLElement, type: string, pointerType: string, clientX = 0) {
-  control.dispatchEvent(new PointerEvent(type, { pointerType, clientX, clientY: 0 }));
+function press(control: FakeControl, type: string, pointerType: string, clientX = 0) {
+  const init = { pointerType, clientX, clientY: 0 };
+  control.dispatchEvent(event(type, init));
+  if (type === "pointerup" || type === "pointercancel") window.dispatchEvent(event(type, init));
 }
 
 beforeEach(() => {
-  document.body.innerHTML = "";
+  controls = [];
+  vi.stubGlobal("document", { querySelectorAll: () => controls });
+  vi.stubGlobal(
+    "window",
+    Object.assign(new EventTarget(), {
+      setTimeout: (callback: () => void, ms?: number) => globalThis.setTimeout(callback, ms),
+      clearTimeout: (id?: ReturnType<typeof setTimeout>) => globalThis.clearTimeout(id),
+    }),
+  );
 });
 
 afterEach(() => {
   stop();
   vi.clearAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("startMotionControl", () => {
@@ -92,7 +124,7 @@ describe("startMotionControl", () => {
     const control = renderControl();
     start("waiting");
 
-    control.dispatchEvent(new MouseEvent("click", { shiftKey: true }));
+    control.dispatchEvent(event("click", { shiftKey: true }));
 
     expect(entrance.skip).toHaveBeenCalledOnce();
     expect(entrance.replay).not.toHaveBeenCalled();
@@ -103,7 +135,7 @@ describe("startMotionControl", () => {
     start("revisit");
 
     control.click();
-    control.dispatchEvent(new MouseEvent("click", { shiftKey: true }));
+    control.dispatchEvent(event("click", { shiftKey: true }));
 
     expect(entrance.replay.mock.calls).toEqual([[false], [true]]);
     expect(entrance.skip).not.toHaveBeenCalled();
@@ -114,11 +146,7 @@ describe("startMotionControl", () => {
       vi.useFakeTimers();
     });
 
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    function release(control: HTMLElement) {
+    function release(control: FakeControl) {
       press(control, "pointerup", "touch");
       control.click();
       vi.advanceTimersByTime(100);

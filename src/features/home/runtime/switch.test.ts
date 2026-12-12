@@ -1,37 +1,99 @@
-// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-function out(target: Element, to: Element | null = null) {
-  const event = new Event("pointerout", { bubbles: true });
-  Object.defineProperty(event, "relatedTarget", { value: to });
-  target.dispatchEvent(event);
+class FakeNode extends EventTarget {}
+
+class FakeElement extends FakeNode {
+  isTitle = false;
+  matching = true;
+  closestTo: FakeElement | null = null;
+
+  closest(selector: string) {
+    if (selector !== "[data-title]") return null;
+    return this.isTitle ? this : this.closestTo;
+  }
+
+  matches() {
+    return this.matching;
+  }
+
+  contains(node: unknown) {
+    return node === this;
+  }
 }
 
-function run(target: Element, propertyName = "translate", active = true) {
+type Target = { propertyName?: string; relatedTarget?: FakeNode | null };
+
+const elements = new Map<string, FakeElement>();
+let documentElement: { dataset: Record<string, string> };
+let root: EventTarget;
+
+function fire(type: string, target: FakeElement, init: Target = {}) {
+  const event = new Event(type);
+  Object.defineProperty(event, "target", { value: target });
+  if (init.propertyName !== undefined) {
+    Object.defineProperty(event, "propertyName", { value: init.propertyName });
+  }
+  if ("relatedTarget" in init) {
+    Object.defineProperty(event, "relatedTarget", { value: init.relatedTarget });
+  }
+  root.dispatchEvent(event);
+}
+
+function out(target: FakeElement, to: FakeNode | null = null) {
+  fire("pointerout", target, { relatedTarget: to });
+}
+
+function run(target: FakeElement, propertyName = "translate", active = true) {
   const title = target.closest("[data-title]");
-  if (title) Object.defineProperty(title, "matches", { value: () => active, configurable: true });
-  const event = new Event("transitionrun", { bubbles: true });
-  Object.defineProperty(event, "propertyName", { value: propertyName });
-  target.dispatchEvent(event);
+  if (title) title.matching = active;
+  fire("transitionrun", target, { propertyName });
+}
+
+function el(id: string) {
+  const element = elements.get(id);
+  if (!element) throw new Error(`no element ${id}`);
+  return element;
 }
 
 beforeEach(async () => {
   vi.resetModules();
   vi.useFakeTimers();
-  document.body.innerHTML =
-    '<span id="a" data-title><i id="inner"></i></span><span id="b" data-title></span><p id="other"></p>';
+  elements.clear();
+  const a = new FakeElement();
+  a.isTitle = true;
+  const b = new FakeElement();
+  b.isTitle = true;
+  const inner = new FakeElement();
+  inner.closestTo = a;
+  const other = new FakeElement();
+  for (const [id, element] of [
+    ["a", a],
+    ["b", b],
+    ["inner", inner],
+    ["other", other],
+  ] as const) {
+    elements.set(id, element);
+  }
+  documentElement = { dataset: {} };
+  root = new EventTarget();
+  vi.stubGlobal("document", Object.assign(root, { documentElement }));
+  vi.stubGlobal("Element", FakeElement);
+  vi.stubGlobal("Node", FakeNode);
+  vi.stubGlobal("window", {
+    setTimeout: (callback: () => void, ms?: number) => globalThis.setTimeout(callback, ms),
+    clearTimeout: (id?: ReturnType<typeof setTimeout>) => globalThis.clearTimeout(id),
+  });
   const { startHomeSwitch } = await import("@features/home/runtime/switch");
   startHomeSwitch();
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  delete document.documentElement.dataset.switching;
+  vi.unstubAllGlobals();
 });
 
 describe("startHomeSwitch", () => {
-  const html = () => document.documentElement;
-  const el = (id: string) => document.getElementById(id) as HTMLElement;
+  const html = () => documentElement;
 
   it("stays off until a title has started opening", () => {
     expect(html().dataset.switching).toBeUndefined();
@@ -75,7 +137,7 @@ describe("startHomeSwitch", () => {
 
   it("forgets an open title when a navigation swaps the page out", () => {
     run(el("inner"));
-    document.dispatchEvent(new Event("astro:before-swap"));
+    root.dispatchEvent(new Event("astro:before-swap"));
 
     expect(html().dataset.switching).toBeUndefined();
 

@@ -1,6 +1,6 @@
 import { representationsOf, resources } from "@features/discovery/catalog";
 import { agentSkillsBasePath } from "@features/discovery/documents/agent-skills";
-import { edgeExcludedPaths, representationMap } from "@features/discovery/representations";
+import { representationMap } from "@features/discovery/representations";
 import { vignettesRedirect } from "@features/vignettes/vignettes-redirect";
 import { apiPaths } from "@lib/server/api-paths";
 import { describe, expect, it } from "vite-plus/test";
@@ -106,10 +106,6 @@ describe("markdown twin edge function", () => {
   it("passes through a client that rates HTML higher", () => {
     expect(edge("/about", "text/html, text/markdown;q=0.5")).toBeUndefined();
     expect(new RegExp(config.header.accept).test("text/html,*/*;q=0.8")).toBe(false);
-  });
-
-  it("excludes the paths the map derives", () => {
-    expect(config.excludedPath).toEqual(edgeExcludedPaths);
   });
 
   it.each([

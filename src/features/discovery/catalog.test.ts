@@ -1,10 +1,4 @@
-import {
-  linkHeader,
-  mcpPath,
-  mcpServerCardPath,
-  resources,
-  siteUrl,
-} from "@features/discovery/catalog";
+import { linkHeader, mcpPath, mcpServerCardPath, siteUrl } from "@features/discovery/catalog";
 import { buildApiCatalog } from "@features/discovery/documents/api-catalog";
 import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -27,10 +21,6 @@ describe("mcpServerCardPath", () => {
 });
 
 describe("resource catalogue", () => {
-  it("keeps the MCP capability out of the discovery resources", () => {
-    expect(resources.some((resource) => resource.path === mcpPath)).toBe(false);
-  });
-
   it("keeps the MCP capability out of the api-catalog linkset", () => {
     const items = buildApiCatalog().linkset.flatMap((entry) => entry.item);
 

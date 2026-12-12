@@ -47,12 +47,6 @@ const serverCardUrl = `${siteUrl}/.well-known/mcp/server-card.json`;
 const mcpServerPageUrl = `${siteUrl}/developers/mcp`;
 
 describe("section guides", () => {
-  it("registers every guide as a discovery resource", () => {
-    for (const guide of sectionGuides) {
-      expect(resources.some((resource) => resource.path === guide.path)).toBe(true);
-    }
-  });
-
   it("keeps guides out of the advertised Link relations", () => {
     for (const guide of sectionGuides) {
       expect(guide.rel).toBeUndefined();

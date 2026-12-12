@@ -4,11 +4,8 @@ import { describe, expect, it } from "vite-plus/test";
 const manifest = buildMcpManifest();
 
 describe("buildMcpManifest", () => {
-  it("pins the MCP revision", () => {
+  it("pins the revision, endpoint, capabilities and server card", () => {
     expect(manifest.mcp_version).toBe("2026-07-28");
-  });
-
-  it("lists the streamable-http endpoint with its capabilities", () => {
     expect(manifest.endpoints).toEqual([
       {
         url: "https://m4t.tf/mcp",
@@ -16,9 +13,6 @@ describe("buildMcpManifest", () => {
         capabilities: ["tools", "resources"],
       },
     ]);
-  });
-
-  it("points at the server card", () => {
     expect(manifest.serverCard).toBe("https://m4t.tf/.well-known/mcp/server-card.json");
   });
 });

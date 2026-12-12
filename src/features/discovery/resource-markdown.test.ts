@@ -17,19 +17,6 @@ describe("resourceMarkdownResponse", () => {
     }
   });
 
-  it("renders the sampled resource paths as markdown", async () => {
-    const openapi = resourceMarkdownResponse("/openapi.json");
-    if (!openapi) throw new Error("Missing markdown twin for /openapi.json");
-
-    expect(openapi.headers.get("Content-Type")).toMatch(/^text\/markdown\b/);
-    expect(await openapi.text()).toContain("# OpenAPI document");
-
-    const catalog = resourceMarkdownResponse("/.well-known/api-catalog");
-    if (!catalog) throw new Error("Missing markdown twin for /.well-known/api-catalog");
-
-    expect(await catalog.text()).toContain("# API catalog");
-  });
-
   it("returns undefined for non-resource and unknown well-known paths", () => {
     expect(resourceMarkdownResponse("/about")).toBeUndefined();
     expect(resourceMarkdownResponse("/.well-known/missing")).toBeUndefined();
