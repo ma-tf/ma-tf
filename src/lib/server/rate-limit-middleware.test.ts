@@ -1,4 +1,10 @@
-import { advanceWindow, clientIp, clientKey, store } from "@lib/server/rate-limit-middleware";
+import {
+  advanceWindow,
+  clientIp,
+  clientKey,
+  enforceRateLimit,
+  store,
+} from "@lib/server/rate-limit-middleware";
 import { askRateLimit } from "@lib/server/rate-limits";
 import { getDeployStore, getStore } from "@netlify/blobs";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -135,5 +141,58 @@ describe("store", () => {
       consistency: "strong",
     });
     expect(getStoreMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("enforceRateLimit", () => {
+  const request = new Request("https://m4t.tf/ask", {
+    method: "POST",
+    headers: { "cf-connecting-ip": "203.0.113.7" },
+  });
+
+  function stubStore(entry: { count: number; windowStart: number } | null) {
+    const blobs = { get: vi.fn().mockResolvedValue(entry), setJSON: vi.fn() };
+    getStoreMock.mockReturnValue(blobs as unknown as ReturnType<typeof getStore>);
+    return blobs;
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+    getStoreMock.mockReset();
+  });
+
+  function deployed() {
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("DEPLOY_ID", "deploy-123");
+    vi.stubEnv("RATE_LIMIT_SALT", "salt");
+    vi.useFakeTimers({ now: start + 15_000 });
+  }
+
+  it("returns the RateLimit fields on an allowed request", async () => {
+    deployed();
+    stubStore({ count: 3, windowStart: start });
+
+    const { limited, headers } = await enforceRateLimit(request, askRateLimit);
+
+    expect(limited).toBeNull();
+    expect(headers.get("RateLimit")).toBe(`"ask";r=${askRateLimit.quota - 4};t=45`);
+    expect(headers.get("RateLimit-Policy")).toBe(
+      `"ask";q=${askRateLimit.quota};w=${askRateLimit.windowSeconds}`,
+    );
+    expect(headers.get("Retry-After")).toBeNull();
+  });
+
+  it("refuses an over-quota request with 429, Retry-After and the RateLimit fields", async () => {
+    deployed();
+    const blobs = stubStore({ count: askRateLimit.quota, windowStart: start });
+
+    const { limited } = await enforceRateLimit(request, askRateLimit);
+
+    expect(limited?.status).toBe(429);
+    expect(limited?.headers.get("Retry-After")).toBe("45");
+    expect(limited?.headers.get("RateLimit")).toBe(`"ask";r=0;t=45`);
+    expect(limited?.headers.get("RateLimit-Remaining")).toBe("0");
+    expect(blobs.setJSON).not.toHaveBeenCalled();
   });
 });

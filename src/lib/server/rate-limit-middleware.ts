@@ -99,13 +99,10 @@ export async function enforceRateLimit(
     const remaining = result.allowed ? limit.quota - result.entry.count : 0;
 
     if (!result.allowed) {
-      return {
-        limited: new Response(null, {
-          status: 429,
-          headers: limitHeaders(limit, remaining, resetAfter),
-        }),
-        headers: empty,
-      };
+      const headers = limitHeaders(limit, remaining, resetAfter);
+      headers.set("Retry-After", String(result.retryAfter));
+
+      return { limited: new Response(null, { status: 429, headers }), headers: empty };
     }
 
     const headers = limitHeaders(limit, remaining, resetAfter);
