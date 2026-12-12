@@ -111,18 +111,23 @@ describe("buildOpenApiDocument", () => {
   });
 
   it("meters ask_site calls on the MCP endpoint with the ask rate-limit headers", () => {
-    const post = paths[MCP_PATH]?.post;
-    const ask = paths[ASK_PATH]?.post;
+    const metered = (path: string) =>
+      Object.fromEntries(
+        Object.entries(paths[path]?.post?.responses ?? {}).map(([status, response]) => [
+          status,
+          { headers: response.headers, names: Object.keys(response.headers ?? {}) },
+        ]),
+      );
+    const ask = metered(ASK_PATH);
 
-    expect(Object.keys(post?.responses["200"]?.headers ?? {})).toEqual(RATE_LIMIT_HEADERS);
-    expect(Object.keys(post?.responses["429"]?.headers ?? {})).toEqual([
-      "Retry-After",
-      ...RATE_LIMIT_HEADERS,
-    ]);
-    expect(post?.responses["200"]?.headers).toEqual(ask?.responses["200"]?.headers);
-    expect(post?.responses["429"]?.headers).toEqual(ask?.responses["429"]?.headers);
-    expect(post?.responses["200"]?.description).toContain("only on ask_site calls");
-    expect(post?.responses["429"]?.description).toContain("ask_site");
+    expect(metered(MCP_PATH)).toMatchObject({
+      200: { headers: ask["200"]?.headers, names: RATE_LIMIT_HEADERS },
+      429: { headers: ask["429"]?.headers, names: ["Retry-After", ...RATE_LIMIT_HEADERS] },
+    });
+    expect(paths[MCP_PATH]?.post?.responses).toMatchObject({
+      200: { description: expect.stringContaining("only on ask_site calls") },
+      429: { description: expect.stringContaining("ask_site") },
+    });
   });
 
   it("requires jsonrpc on every JSON-RPC response and a non-null id on success", () => {
