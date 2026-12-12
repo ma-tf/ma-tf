@@ -16,11 +16,26 @@
   border-radius: 9999px;
   background: var(--muted-foreground);
   box-shadow: 0 0 0 2px var(--background);
-  will-change: transform;
+  will-change: translate, transform, opacity;
+}
+
+[data-cursor-ride] {
+  position: absolute;
+  inset: 0;
 }
 
 [data-live-cursor][hidden] {
   display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-flight] [data-cursor-ride] {
+    view-transition-name: live-cursor-ride;
+  }
+
+  html[data-flight]::view-transition-group(live-cursor-ride) {
+    z-index: 2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

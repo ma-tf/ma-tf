@@ -1,4 +1,12 @@
-import { createCursorLayer, easeToward } from "@features/cursors/cursor-layer";
+import type { LeavingCard } from "@features/home/runtime/flight";
+
+import {
+  createCursorLayer,
+  easeToward,
+  passageOffset,
+  ridePoint,
+  type View,
+} from "@features/cursors/cursor-layer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 describe("easeToward", () => {
@@ -25,23 +33,81 @@ describe("easeToward", () => {
   });
 });
 
+describe("passageOffset", () => {
+  const view: View = { x: 500, y: 400, focal: 400, width: 1000, height: 800 };
+
+  it("shrinks a dot deeper along its line to the passage's vanishing point", () => {
+    const end = passageOffset(["deeper", 0.25, 0.5], { x: 100, y: 400 }, view);
+    expect(end).toEqual({ x: 0.8 * 500, y: 0.8 * -200, scale: 0.2, opacity: 0 });
+  });
+
+  it("grows a dot going back away from the vanishing point", () => {
+    const end = passageOffset(["back", 0, 0], { x: 600, y: 400 }, view);
+    expect(end).toMatchObject({ x: 200, scale: 3, opacity: 0 });
+    expect(end.y).toBeCloseTo(0);
+  });
+
+  it("runs a sideways or pan passage to just past the edge of its heading", () => {
+    expect(passageOffset(["sideways", -1, 0], { x: 300, y: 100 }, view)).toEqual({
+      x: -312,
+      y: 0,
+      scale: 1,
+      opacity: 1,
+    });
+    const pan = passageOffset(["pan", 0.6, 0.8], { x: 500, y: 400 }, view);
+    expect(pan.x).toBeCloseTo((412 / 0.8) * 0.6);
+    expect(pan.y).toBeCloseTo(-412);
+  });
+});
+
+describe("ridePoint", () => {
+  it("carries a point with the leaving card, about the card's origin", () => {
+    const card: LeavingCard = {
+      x: 10,
+      y: -20,
+      scale: 2,
+      opacity: 1,
+      t: 0.1,
+      origin: { x: 500, y: 400 },
+    };
+    expect(ridePoint({ x: 600, y: 300 }, card)).toEqual({ x: 710, y: 180 });
+  });
+});
+
 type FakeAnimation = {
   keyframes: Keyframe[];
   options: KeyframeAnimationOptions;
   onfinish: (() => void) | null;
+  cancel: () => void;
 };
 
-class FakeDot {
+class FakeNode {
   dataset: Record<string, string> = {};
-  style = { transform: "" };
+  style = { translate: "", transform: "", opacity: "" };
   hidden = false;
-  host: FakeHost | null = null;
+  host: FakeNode | null = null;
+  children: FakeNode[] = [];
   animations: FakeAnimation[] = [];
 
   animate(keyframes: Keyframe[], options: KeyframeAnimationOptions) {
-    const animation: FakeAnimation = { keyframes, options, onfinish: null };
+    const animation: FakeAnimation = {
+      keyframes,
+      options,
+      onfinish: null,
+      cancel: () => this.animations.splice(this.animations.indexOf(animation), 1),
+    };
     this.animations.push(animation);
     return animation;
+  }
+
+  getAnimations() {
+    return [...this.animations];
+  }
+
+  append(child: FakeNode) {
+    child.remove();
+    child.host = this;
+    this.children.push(child);
   }
 
   remove() {
@@ -50,21 +116,21 @@ class FakeDot {
     if (index >= 0) this.host.children.splice(index, 1);
     this.host = null;
   }
-}
 
-class FakeHost {
-  children: FakeDot[] = [];
-
-  append(dot: FakeDot) {
-    dot.host = this;
-    this.children.push(dot);
+  all(): FakeNode[] {
+    return this.children.flatMap((child) => [child, ...child.all()]);
   }
 
   querySelector(selector: string) {
     const id = /\[data-live-cursor="([^"]+)"\]/.exec(selector)?.[1];
-    return id ? (this.children.find((dot) => dot.dataset.liveCursor === id) ?? null) : null;
+    return id ? (this.all().find((dot) => dot.dataset.liveCursor === id) ?? null) : null;
   }
 }
+
+class FakeHost extends FakeNode {}
+
+const VIEW: View = { x: 500, y: 400, focal: 400, width: 1000, height: 800 };
+const view = () => VIEW;
 
 let frames: Map<number, FrameRequestCallback>;
 let now: number;
@@ -88,7 +154,7 @@ function fades(id: string) {
 }
 
 function at(id: string) {
-  const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(dot(id)?.style.transform ?? "");
+  const match = /^(-?[\d.]+)px (-?[\d.]+)px$/.exec(dot(id)?.style.translate ?? "");
   return match ? { x: Number(match[1]), y: Number(match[2]) } : null;
 }
 
@@ -111,7 +177,7 @@ beforeEach(() => {
   };
   host = new FakeHost();
   vi.stubGlobal("document", {
-    createElement: () => new FakeDot(),
+    createElement: () => new FakeNode(),
     querySelectorAll: () => [anchor],
   });
 });
@@ -123,14 +189,14 @@ afterEach(() => {
 
 describe("createCursorLayer", () => {
   it("draws a dot where its anchor puts it on first sight", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
     expect(at("a1")).toEqual({ x: 300, y: 250 });
     layer.dispose();
   });
 
   it("fades in a cursor that arrives, once, with the theme's ease-out", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
     layer.show("a1", { anchor: 0, x: 0.6, y: 0.5 });
     expect(fades("a1")).toEqual([[0, 1]]);
@@ -141,7 +207,7 @@ describe("createCursorLayer", () => {
   });
 
   it("places a cursor from a snapshot without a fade", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
     layer.show("a1", { anchor: 0, x: 0.6, y: 0.5 });
     expect(fades("a1")).toEqual([]);
@@ -149,7 +215,7 @@ describe("createCursorLayer", () => {
   });
 
   it("fades out a cursor that leaves and takes it out of the DOM once faded", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
     const leaving = dot("a1");
     layer.remove("a1");
@@ -166,7 +232,7 @@ describe("createCursorLayer", () => {
   });
 
   it("clears a fading cursor at once rather than waiting for its fade", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
     layer.show("b2", { anchor: 0, x: 0.2, y: 0.5 });
     layer.remove("a1");
@@ -175,58 +241,96 @@ describe("createCursorLayer", () => {
     layer.dispose();
   });
 
-  it("flies a cursor that navigated away off its nearest edge, then removes it", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+  it("sends a departing cursor down its passage, then removes it", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
-    const flying = dot("a1");
-    layer.flyOff("a1");
+    const leaving = dot("a1");
+    layer.depart("a1", ["sideways", 1, 0]);
 
-    expect(
-      flying?.animations.map(({ keyframes }) => keyframes.map((key) => key.transform)),
-    ).toEqual([["translate(300px, 250px)", "translate(300px, -12px)"]]);
-    expect(flying?.animations[0]?.options.duration).toBeLessThanOrEqual(300);
-    expect(host.children).toEqual([flying]);
-    flying?.animations[0]?.onfinish?.();
-    expect(host.children).toHaveLength(0);
-    layer.dispose();
-  });
-
-  it("scatters every cursor away from a point and lets a clear leave them flying", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
-    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
-    layer.show("b2", { anchor: -1, x: 0.4, y: 0.5 }, { fade: false });
-    const [a1, b2] = [dot("a1"), dot("b2")];
-    layer.scatter({ x: 300, y: 400 });
-
-    expect(a1?.animations.map(({ keyframes }) => keyframes.map((key) => key.transform))).toEqual([
-      ["translate(300px, 250px)", "translate(300px, 90px)"],
-      [undefined, undefined],
+    const [animation] = leaving?.animations ?? [];
+    expect(animation?.keyframes).toEqual([
+      { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+      { transform: "translate(712px, 0px) scale(1)", opacity: 1 },
     ]);
-    expect(a1?.animations[1]?.keyframes.map((key) => key.opacity)).toEqual([1, 0]);
-    expect(b2?.animations[0]?.keyframes[1]?.transform).toBe("translate(560px, 400px)");
-
-    layer.clear();
-    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
-    expect(host.children).toHaveLength(3);
-    a1?.animations[0]?.onfinish?.();
-    expect(host.children).toHaveLength(2);
-    layer.dispose();
+    expect(animation?.options).toMatchObject({ duration: 450, easing: "cubic-bezier(0, 1, 0, 1)" });
+    expect(host.children).toEqual([leaving]);
+    animation?.onfinish?.();
     expect(host.children).toHaveLength(0);
+    layer.dispose();
   });
 
-  it("drops a hidden cursor at once rather than flying it", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+  it("brings an arriving cursor in from its passage instead of fading it", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
+    layer.expect("a1", ["back", 0, 0]);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
+    const [animation] = dot("a1")?.animations ?? [];
+    expect(animation?.keyframes).toEqual([
+      { transform: "translate(-400px, -300px) scale(3)", opacity: 0 },
+      { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+    ]);
+    expect(at("a1")).toEqual({ x: 300, y: 250 });
+    layer.dispose();
+  });
+
+  it("drops a hidden cursor at once rather than sending it down a passage", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     rect = { left: 0, top: 0, width: 0, height: 0 };
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
-    layer.show("b2", { anchor: 0, x: 0.2, y: 0.5 });
-    layer.flyOff("a1");
-    layer.scatter({ x: 0, y: 0 });
+    layer.depart("a1", ["deeper", 0, 0]);
+    expect(host.children).toHaveLength(0);
+    layer.dispose();
+  });
+
+  it("rides the leaving card, fading early, holds new cursors and restores them when it ends", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
+    const rider = dot("a1");
+    let card: LeavingCard | undefined = {
+      x: 0,
+      y: 0,
+      scale: 1,
+      opacity: 1,
+      t: 0,
+      origin: { x: 500, y: 400 },
+    };
+    layer.ride(() => card);
+    layer.clear();
+    layer.show("b2", { anchor: -1, x: 0.5, y: 0.5 });
+    const held = dot("b2");
+    expect(held?.style.opacity).toBe("0");
+    expect(held?.animations).toHaveLength(0);
+
+    step();
+    expect(rider?.style.translate).toBe("300px 250px");
+    expect(rider?.style.opacity).toBe("1");
+    card = { ...card, x: 0, y: -50, scale: 2, opacity: 1, t: 0.15 };
+    step();
+    expect(rider?.style.translate).toBe("100px 50px");
+    expect(rider?.style.transform).toBe("scale(2)");
+    expect(rider?.style.opacity).toBe("0.5");
+
+    card = undefined;
+    step();
+    expect(host.all()).not.toContain(rider);
+    expect(host.children).toEqual([held]);
+    expect(held?.style.opacity).toBe("");
+    expect(held?.animations.map(({ keyframes }) => keyframes.map((key) => key.opacity))).toEqual([
+      [0, 1],
+    ]);
+    layer.dispose();
+  });
+
+  it("ends a ride at once when no flight is running", () => {
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
+    layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 }, { fade: false });
+    layer.ride(() => undefined);
+    step();
     expect(host.children).toHaveLength(0);
     layer.dispose();
   });
 
   it("eases to each new point and stops its frame loop once there", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0, y: 0 });
     layer.show("a1", { anchor: 0, x: 1, y: 1 });
 
@@ -242,7 +346,7 @@ describe("createCursorLayer", () => {
   });
 
   it("re-projects every cursor when the page scrolls", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
 
     rect = { ...rect, top: -100 };
@@ -253,7 +357,7 @@ describe("createCursorLayer", () => {
   });
 
   it("follows an anchor that keeps moving after the reader's pointer moves", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
 
     window.dispatchEvent(new Event("pointermove"));
@@ -270,7 +374,7 @@ describe("createCursorLayer", () => {
   });
 
   it("hides a cursor whose anchor is not rendered and shows it again once it is", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     rect = { left: 0, top: 0, width: 0, height: 0 };
     layer.show("a1", { anchor: 0, x: 0.5, y: 0.5 });
     expect(dot("a1")?.hidden).toBe(true);
@@ -283,7 +387,7 @@ describe("createCursorLayer", () => {
   });
 
   it("removes one cursor, clears them all, and leaves no frame loop after dispose", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     layer.show("a1", { anchor: 0, x: 0, y: 0 });
     layer.show("b2", { anchor: -1, x: 0.5, y: 0.5 });
     layer.remove("a1");
@@ -301,7 +405,7 @@ describe("createCursorLayer", () => {
   });
 
   it("caps how many cursors it draws", () => {
-    const layer = createCursorLayer(host as unknown as HTMLElement);
+    const layer = createCursorLayer(host as unknown as HTMLElement, view);
     for (let index = 0; index < 40; index++) {
       layer.show(`p${index}`, { anchor: -1, x: 0.5, y: 0.5 });
     }

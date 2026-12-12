@@ -20,6 +20,7 @@ type FlightSession<T> = {
   advance(flight: Flight<T>, time: number): number | undefined;
   abandon(flight?: Flight<T>): Flight<T> | undefined;
   land(flight?: Flight<T>): Flight<T> | undefined;
+  progress(time: number): { flight: Flight<T>; t: number } | undefined;
   frame(time: number): FlightFrame | undefined;
 };
 
@@ -66,6 +67,10 @@ export function createFlightSession<T>(): FlightSession<T> {
     },
     abandon: (flight) => end(flight, "abandoned"),
     land: (flight) => end(flight, "landed"),
+    progress(time) {
+      const flight = flying();
+      return flight && { flight, t: elapsed(flight, time) / flight.route.ms };
+    },
     frame(time) {
       const flight = flying();
       return flight && frameAt(flight.route, elapsed(flight, time) / flight.route.ms);

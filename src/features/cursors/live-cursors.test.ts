@@ -195,44 +195,85 @@ describe("startLiveCursors", () => {
     expect(dots()).toHaveLength(0);
   });
 
-  it("flies a cursor off when its reader navigates away and removes it after", () => {
+  it("sends a cursor down its passage when its reader navigates away, then removes it", () => {
     start();
     socket.open();
     socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
-    socket.receive(["n", "a1"]);
-    const [flying] = dots();
-    expect(flying?.getAnimations()).toHaveLength(1);
-    for (const animation of flying?.getAnimations() ?? []) animation.finish();
+    socket.receive(["n", "a1", ["pan", 0.866, -0.5]]);
+    const [leaving] = dots();
+    const animations = leaving?.getAnimations() ?? [];
+    expect(animations).toHaveLength(1);
+    const effect = animations[0]?.effect as KeyframeEffect | undefined;
+    expect(String(effect?.getKeyframes().at(-1)?.opacity)).toBe("1");
+    for (const animation of animations) animation.finish();
     expect(dots()).toHaveLength(0);
   });
 
-  it("scatters cursors on its own navigation and keeps them flying through the swap", () => {
+  it("brings an arriving reader in from its passage on its first move, and only then", () => {
+    start();
+    socket.open();
+    socket.receive(["s", "/blog", []]);
+    socket.receive(["a", "a1", ["back", 0, 0.243]]);
+    expect(dots()).toHaveLength(0);
+
+    socket.receive(["m", "a1", -1, 0.5, 0.5]);
+    const [arrived] = dots();
+    const effect = arrived?.getAnimations()[0]?.effect as KeyframeEffect | undefined;
+    expect(String(effect?.getKeyframes()[0]?.opacity)).toBe("0");
+    expect(String(effect?.getKeyframes()[0]?.transform)).toContain("scale(3)");
+
+    socket.receive(["l", "a1"]);
+    socket.receive(["a", "b2", ["deeper", 0, 0]]);
+    socket.receive(["s", "/blog", []]);
+    socket.receive(["m", "b2", -1, 0.5, 0.5]);
+    const fade = dots()[0]?.getAnimations()[0]?.effect as KeyframeEffect | undefined;
+    expect(fade?.getKeyframes().map(({ opacity }) => String(opacity))).toEqual(["0", "1"]);
+  });
+
+  it("leaves the cursors in place and moving when a navigation starts but never swaps", () => {
     start();
     socket.open();
     socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
-    const layer = dots()[0]?.parentElement;
-    document.dispatchEvent(new MouseEvent("click", { clientX: 10, clientY: 10, detail: 1 }));
     document.dispatchEvent(new Event("astro:before-preparation"));
-    socket.receive(["m", "b2", -1, 0.2, 0.2]);
+    document.documentElement.dataset.flight = "forward";
+    delete document.documentElement.dataset.flight;
+    socket.receive(["m", "a1", -1, 0.2, 0.2]);
+    socket.receive(["m", "b2", -1, 0.4, 0.4]);
+    expect(dots()).toHaveLength(2);
+    expect(dots()[0]?.getAnimations()).toHaveLength(0);
+  });
 
-    const [scattered] = dots();
-    expect(dots()).toHaveLength(1);
-    expect(scattered?.getAnimations()).toHaveLength(2);
-    const effect = scattered?.getAnimations()[0]?.effect as KeyframeEffect | undefined;
-    const path = effect?.getKeyframes() ?? [];
-    expect(path.map(({ transform }) => transform)).toEqual([
-      "translate(512px, 384px)",
-      expect.stringMatching(/^translate\(6[\d.]+px, 4[\d.]+px\)$/),
-    ]);
+  it("rides the cursors left behind on its own flight and drops them when the flight ends", async () => {
+    let flying = true;
+    const card = vi.fn(() =>
+      flying ? { x: 0, y: 0, scale: 1, opacity: 1, t: 0, origin: { x: 0, y: 0 } } : undefined,
+    );
+    stop = startLiveCursors(openSocket as never, card);
+    socket.open();
+    socket.receive(["s", "/blog", [["a1", -1, 0.5, 0.5]]]);
+    const rider = document.querySelector<HTMLElement>('[data-live-cursor="a1"]');
 
+    document.documentElement.dataset.flight = "forward";
     document.dispatchEvent(new Event(BEFORE_SWAP_EVENT));
     history.pushState({}, "", "/about");
     document.dispatchEvent(new Event("astro:page-load"));
-    socket.receive(["s", "/about", []]);
-    expect(layer?.contains(scattered ?? null)).toBe(true);
+    socket.receive(["s", "/about", [["b2", -1, 0.5, 0.5]]]);
 
-    for (const animation of scattered?.getAnimations() ?? []) animation.finish();
-    expect(dots()).toHaveLength(0);
+    const ride = document.querySelector("[data-cursor-ride]");
+    expect(ride?.contains(rider ?? null)).toBe(true);
+    const held = document.querySelector<HTMLElement>('[data-live-cursor="b2"]');
+    expect(held?.style.opacity).toBe("0");
+
+    await vi.advanceTimersByTimeAsync(FRAME_MS * 2);
+    expect(card).toHaveBeenCalled();
+    expect(rider?.style.opacity).toBe("1");
+
+    flying = false;
+    delete document.documentElement.dataset.flight;
+    await vi.advanceTimersByTimeAsync(FRAME_MS * 2);
+    expect(document.querySelector("[data-cursor-ride]")).toBeNull();
+    expect([...dots()]).toEqual([held]);
+    expect(held?.style.opacity).toBe("");
   });
 
   it("fades in a cursor that arrives but not one from the snapshot", () => {

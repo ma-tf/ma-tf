@@ -1,4 +1,3 @@
-export const BEFORE_PREPARATION_EVENT = "astro:before-preparation";
 export const BEFORE_SWAP_EVENT = "astro:before-swap";
 export const AFTER_SWAP_EVENT = "astro:after-swap";
 const PAGE_LOAD_EVENT = "astro:page-load";

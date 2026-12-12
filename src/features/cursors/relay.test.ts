@@ -1,6 +1,7 @@
 import {
   BUCKET_SIZE,
   closePeer,
+  passageBetween,
   hashAddress,
   isRoom,
   openPeer,
@@ -45,6 +46,31 @@ function room() {
 }
 
 const idOf = (connection: Fake) => connection.state?.peer ?? "";
+
+describe("passageBetween", () => {
+  it("names a depth passage by its vanishing point, as seen from the first page", () => {
+    expect(passageBetween("/", "/blog")).toEqual(["deeper", 0, 0.243]);
+    expect(passageBetween("/", "/projects")).toEqual(["deeper", 0.21, 0.121]);
+    expect(passageBetween("/", "/photography")).toEqual(["deeper", 0.21, -0.121]);
+    expect(passageBetween("/", "/posts/hello")).toEqual(["deeper", 0, 0.121]);
+    expect(passageBetween("/blog", "/posts/hello")).toEqual(["deeper", 0, 0]);
+    expect(passageBetween("/projects", "/")).toEqual(["back", 0.21, 0.121]);
+    expect(passageBetween("/posts/hello", "/blog")).toEqual(["back", 0, 0]);
+  });
+
+  it("names a section pan by its chord and a sideways flight by its heading", () => {
+    expect(passageBetween("/blog", "/projects")).toEqual(["pan", 0.866, -0.5]);
+    expect(passageBetween("/projects", "/blog")).toEqual(["pan", -0.866, 0.5]);
+    expect(passageBetween("/", "/about")).toEqual(["sideways", 1, 0]);
+    expect(passageBetween("/about", "/")).toEqual(["sideways", -1, 0]);
+    expect(passageBetween("/blog", "/cv")).toEqual(["sideways", -1, 0]);
+  });
+
+  it("has no passage between pages at the same place", () => {
+    expect(passageBetween("/posts/one", "/posts/two")).toBeUndefined();
+    expect(passageBetween("/blog", "/blog")).toBeUndefined();
+  });
+});
 
 describe("rooms", () => {
   it("accepts only paths in the page inventory", () => {
@@ -107,20 +133,37 @@ describe("per-page fan-out", () => {
     expect(late.sent).toEqual([["s", "/blog", [[idOf(first), 1, 0.1, 0.2]]]]);
   });
 
-  it("tells the old room the socket navigated away and snapshots the new one", () => {
+  it("tells each room the way the socket went or came, never the page, and snapshots the new one", () => {
     const { peers, join } = room();
-    const mover = join("/blog");
+    const mover = join("/");
     receive(mover, "m1,0.1,0.2", 0, peers);
-    const oldNeighbour = join("/blog");
-    const newNeighbour = join("/about");
+    const oldNeighbour = join("/");
+    const newNeighbour = join("/blog");
     for (const peer of peers) peer.sent.length = 0;
 
-    receive(mover, "/about", 0, peers);
+    receive(mover, "/blog", 0, peers);
     receive(mover, "m0,0.3,0.3", 0, peers);
 
-    expect(oldNeighbour.sent).toEqual([["n", idOf(mover)]]);
-    expect(mover.sent).toEqual([["s", "/about", []]]);
-    expect(newNeighbour.sent).toEqual([["m", idOf(mover), 0, 0.3, 0.3]]);
+    expect(oldNeighbour.sent).toEqual([["n", idOf(mover), ["deeper", 0, 0.243]]]);
+    expect(mover.sent).toEqual([["s", "/blog", []]]);
+    expect(newNeighbour.sent).toEqual([
+      ["a", idOf(mover), ["back", 0, 0.243]],
+      ["m", idOf(mover), 0, 0.3, 0.3],
+    ]);
+    expect(JSON.stringify([...oldNeighbour.sent, ...newNeighbour.sent])).not.toContain("/");
+  });
+
+  it("fades a socket out of a room when its new page sits at the same place", () => {
+    const { peers, join } = room();
+    const mover = join("/posts/one");
+    const oldNeighbour = join("/posts/one");
+    const newNeighbour = join("/posts/two");
+    for (const peer of peers) peer.sent.length = 0;
+
+    receive(mover, "/posts/two", 0, peers);
+
+    expect(oldNeighbour.sent).toEqual([["l", idOf(mover)]]);
+    expect(newNeighbour.sent).toEqual([]);
   });
 
   it("tells the page when a socket's pointer leaves or the socket closes", () => {

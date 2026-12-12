@@ -1,5 +1,7 @@
 import {
   cardKeyframes,
+  cardPose,
+  type CardPose,
   focalPixels,
   type FlightFrame,
   type FlightRole,
@@ -74,6 +76,20 @@ export function sphereBounds(root: Document): Bounds {
 
 export function flightFrame(time: number): FlightFrame | undefined {
   return session.frame(time);
+}
+
+export type LeavingCard = CardPose & { t: number; origin: { x: number; y: number } };
+
+export function leavingCard(time: number): LeavingCard | undefined {
+  const at = session.progress(time);
+  if (!at) return undefined;
+  const { route, detail } = at.flight;
+  const { width, height, centre } = detail.bounds;
+  return {
+    ...cardPose(route, "leaving", at.t, focalPixels(width, height)),
+    t: at.t,
+    origin: { x: width / 2, y: centre },
+  };
 }
 
 const started = new WeakSet<Document>();
