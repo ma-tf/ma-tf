@@ -62,7 +62,7 @@ import { CDN_BASE } from "@lib/cdn";
 
         <section
           data-parallax={40}
-          class="text-base leading-relaxed flex flex-col gap-12 md:flex-row md:items-start md:gap-8 md:text-xs"
+          class="text-base leading-relaxed flex flex-col gap-12 md:flex-row md:gap-8 md:text-xs md:*:flex-1"
         >
           <DevelopersCard data-parallax={10} className="animation-delay-2450">
             <div class="relative flex flex-col px-4 pb-4 pt-6 leading-relaxed md:px-2 md:pb-2 md:pt-4">
@@ -78,15 +78,10 @@ import { CDN_BASE } from "@lib/cdn";
                     <>
                       {" "}
                       <code>POST {apiHref(askPath)}</code> and the <code>ask</code> tool on{" "}
-                      <code>POST {apiHref(mcpPath)}</code> are metered at{" "}
+                      <code>POST {apiHref(mcpPath)}</code> allow{" "}
                       <code>{askRateLimit.quota}</code> requests per minute per
-                      client and return <code>429 Too Many Requests</code> with{" "}
-                      <code>Retry-After</code> once past it. Metered responses
-                      carry <code>RateLimit</code>, <code>RateLimit-Policy</code>,{" "}
-                      <code>RateLimit-Limit</code>,{" "}
-                      <code>RateLimit-Remaining</code>, and{" "}
-                      <code>RateLimit-Reset</code> headers; a{" "}
-                      <code>429</code> adds <code>Retry-After</code>.
+                      client, then return <code>429</code> with{" "}
+                      <code>Retry-After</code>.
                     </>
                   )
                 }

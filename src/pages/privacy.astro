@@ -23,7 +23,9 @@ import { CDN_BASE } from "@lib/cdn";
         <p>
           The site has no analytics, advertising or tracking cookies. It keeps
           three anonymous counts: a hit per browser session, a daily unique
-          reader, and readers active in the last 90 seconds.
+          reader, and readers active in the last 90 seconds. The last two counts
+          use a salted, irreversible hash of the request address, which is never
+          stored.
         </p>
       </div>
     </StillLifeCard>
@@ -37,17 +39,10 @@ import { CDN_BASE } from "@lib/cdn";
         class="flex animate-fade-up flex-col gap-3 p-4 animation-delay-2450 md:p-2"
       >
         <p>
-          The last two counts use a salted, irreversible hash of the request
-          address, which is never stored. No cookie or identifier is written to
-          your device, and no forms collect personal information.
-        </p>
-        <p>
-          Where live cursors are shown, your pointer's position on the page goes
-          through Cloudflare to other readers of the same page. When you change
-          page, readers of both pages also see roughly where on the site you went
-          or came from, such as which section, but not the exact page.
-          Positions are not stored, and the hashed address that limits
-          connections is held only while you are connected.
+          Where live cursors are shown, your pointer's position goes through
+          Cloudflare to other readers of the same page, and a change of page
+          shows roughly which section you went to, never the exact page. Nothing
+          is stored beyond your connection.
         </p>
       </div>
     </StillLifeCard>
@@ -61,7 +56,8 @@ import { CDN_BASE } from "@lib/cdn";
         class="flex animate-fade-up flex-col gap-3 p-4 animation-delay-2600 md:p-2"
       >
         <p>
-          Some pages embed media from Bandcamp and Mixcloud under their own
+          No cookie or identifier is written to your device, and no forms
+          collect personal information. Some pages embed media from Bandcamp and Mixcloud under their own
           privacy policies, and the site loads Inter from Google Fonts. Privacy
           questions go to the <Link
             href="/contact"

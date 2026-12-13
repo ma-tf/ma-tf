@@ -31,6 +31,8 @@ A page under a supplementary page, such as the MCP server page under Developers,
 names it as `parent` in the page inventory; `parentOf` then keeps the page out
 of the site navigation and adds its parent to the breadcrumbs.
 
+About, Contact, Privacy and Developers each show three balanced cards in a row.
+
 ## Page scrollbar
 
 On desktop with a fine pointer an overlay rail replaces the native bar and takes
